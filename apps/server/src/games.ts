@@ -1,6 +1,7 @@
 import type { AnyGameModule } from '@arcade/game-sdk';
 import { cauldron } from '@arcade/cauldron';
 import { chess } from '@arcade/chess';
+import { chess3 } from '@arcade/chess3';
 import { compass } from '@arcade/compass';
 import { court } from '@arcade/court';
 import { cups } from '@arcade/cups';
@@ -23,6 +24,7 @@ const registry: Record<string, AnyGameModule> = {
   [cups.meta.id]: cups,
   [compass.meta.id]: compass,
   [chess.meta.id]: chess,
+  [chess3.meta.id]: chess3,
   [vinyl.meta.id]: vinyl,
 };
 

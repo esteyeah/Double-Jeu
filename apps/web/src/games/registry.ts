@@ -7,6 +7,9 @@ import CauldronClassic from '@arcade/cauldron/classic';
 import { chess } from '@arcade/chess';
 import ChessBoard, { skin as chessSkin } from '@arcade/chess/client';
 import ChessClassic from '@arcade/chess/classic';
+import { chess3 } from '@arcade/chess3';
+import Chess3Board, { skin as chess3Skin } from '@arcade/chess3/client';
+import Chess3Classic from '@arcade/chess3/classic';
 import { compass } from '@arcade/compass';
 import CompassBoard, { skin as compassSkin } from '@arcade/compass/client';
 import CompassClassic from '@arcade/compass/classic';
@@ -77,6 +80,7 @@ const games: Record<string, ClientGame> = {
   court: { module: court, Board: CourtBoard, Classic: CourtClassic, immersive: courtSkin, look: 'masked' },
   cauldron: { module: cauldron, Board: CauldronBoard, Classic: CauldronClassic, immersive: cauldronSkin, look: 'alchemist', table3d: true },
   cups: { module: cups, Board: CupsBoard, Classic: CupsClassic, immersive: cupsSkin, look: 'tavern', table3d: true },
+  chess3: { module: chess3, Board: Chess3Board, Classic: Chess3Classic, immersive: chess3Skin, look: 'council' },
   chess: { module: chess, Board: ChessBoard, Classic: ChessClassic, immersive: chessSkin, look: 'council' },
   vinyl: { module: vinyl, Board: VinylBoard, Classic: VinylClassic, immersive: vinylSkin, look: 'tavern' },
   compass: { module: compass, Board: CompassBoard, Classic: CompassClassic, immersive: compassSkin, look: 'explorer' },
@@ -183,6 +187,14 @@ export const catalog: CatalogEntry[] = [
     players: '2–8',
     ready: true,
     accent: 'from-key/25 via-tech/10',
+  },
+  {
+    id: 'chess3',
+    name: 'Échecs en Y',
+    tagline: 'Les échecs à trois sur un plateau hexagonal : Blancs, Rouges et Noirs, le dernier debout gagne.',
+    players: '3',
+    ready: true,
+    accent: 'from-sabo/25 via-key/10',
   },
   {
     id: 'vinyl',

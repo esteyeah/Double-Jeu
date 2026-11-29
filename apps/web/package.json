@@ -11,6 +11,7 @@
   "dependencies": {
     "@arcade/cauldron": "workspace:*",
     "@arcade/chess": "workspace:*",
+    "@arcade/chess3": "workspace:*",
     "@arcade/compass": "workspace:*",
     "@arcade/court": "workspace:*",
     "@arcade/cups": "workspace:*",

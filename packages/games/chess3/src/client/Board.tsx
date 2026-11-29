@@ -1,0 +1,267 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { BoardProps } from '@arcade/game-sdk';
+import { CHESS_CSS } from '@arcade/chess/theme';
+import { GEO, SEATS, type P } from '../geometry';
+import { GLYPH, PNAME, SIDE_NAME, cellName, type PieceType, type Y3Legal, type Y3Move, type Y3View } from '../shared';
+
+export { skin } from '@arcade/chess/skin';
+
+type Props = BoardProps<Y3View, Y3Move>;
+const glyph = (t: PieceType) => GLYPH[t] + '︎';
+const THEME_KEY = 'arcade-chess-theme';
+
+/** Couleurs des trois armées (remplissage, contour). */
+const ARMY: [string, string][] = [
+  ['#fbfaf6', '#1e2533'],
+  ['#d9483b', '#3a0d08'],
+  ['#161a23', '#b9c3d1'],
+];
+
+/** CSS propre au plateau hexagonal (le reste vient des Échecs Sournois). */
+const Y_CSS = `
+.y3-board{width:100%;aspect-ratio:1/1;display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.y3-cell{cursor:pointer;stroke:rgba(0,0,0,.25);stroke-width:.02}
+.y3-cell.lt{fill:var(--sq-l)}.y3-cell.dk{fill:var(--sq-d)}
+.y3-hl{pointer-events:none}
+.y3-pc{pointer-events:none;font-family:'Noto Sans Symbols 2','Segoe UI Symbol','DejaVu Sans',serif;paint-order:stroke fill}
+.y3-seat{display:flex;align-items:center;gap:8px;font-size:14px}
+.y3-dot{width:14px;height:14px;border-radius:50%;flex:none;border:1.5px solid var(--ch-muted)}
+`;
+
+export default function Chess3Board(props: Props) {
+  const [dark, setDark] = useState(true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(THEME_KEY) === 'light') setDark(false);
+    } catch {}
+  }, []);
+  const toggle = () =>
+    setDark((d) => {
+      try {
+        localStorage.setItem(THEME_KEY, d ? 'light' : 'dark');
+      } catch {}
+      return !d;
+    });
+  return (
+    <div className={dark ? 'ch dark' : 'ch'}>
+      <style href="arcade-chess-v1" precedence="default">
+        {CHESS_CSS}
+      </style>
+      <style href="arcade-chess3-v1" precedence="default">
+        {Y_CSS}
+      </style>
+      <Game {...props} dark={dark} toggleTheme={toggle} />
+    </div>
+  );
+}
+
+function Game({ view, actingAs, sendMove, dark, toggleTheme }: Props & { dark: boolean; toggleTheme: () => void }) {
+  const actor = view.players.findIndex((p) => p.id === actingAs);
+  const myTurn = actor >= 0 && actor === view.turn && !view.over;
+  const legal: Y3Legal[] = myTurn && view.legal ? view.legal : [];
+  const [sel, setSel] = useState<number | null>(null);
+  const [promo, setPromo] = useState<Y3Legal | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [msg, setMsg] = useState('');
+  // Le plateau tourne pour mettre mon camp en bas (sur l'écran partagé : le joueur au trait).
+  const seat: P = (view.me ?? (actor >= 0 ? actor : 0)) as P;
+  const plies = view.history.length;
+  useEffect(() => {
+    setSel(null);
+    setPromo(null);
+    setMsg('');
+  }, [plies]);
+
+  const angle = (-seat * 2 * Math.PI) / 3;
+  const rot = useMemo(() => {
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    return ([x, y]: [number, number]): [number, number] => [x * c - y * s, x * s + y * c];
+  }, [angle]);
+
+  function click(id: number) {
+    const p = view.board[id];
+    if (!myTurn) return;
+    if (sel !== null) {
+      const m = legal.find((x) => x.from === sel && x.to === id);
+      if (m) {
+        if (m.needPromo) return setPromo(m);
+        return sendMove({ t: 'move', from: m.from, to: m.to });
+      }
+    }
+    if (p && p.owner === view.turn && sel !== id) {
+      setSel(id);
+      setMsg(legal.some((m) => m.from === id) ? '' : 'Cette pièce n’a aucun coup possible.');
+    } else setSel(null);
+  }
+
+  const targets = sel !== null ? legal.filter((m) => m.from === sel) : [];
+  const checkKings = SEATS.filter((x) => view.check[x]).map((x) => view.board.findIndex((p) => p && p.owner === x && p.type === 'k'));
+  const lm = view.lastMove;
+
+  return (
+    <div className="ch-wrap">
+      <div className="ch-head">
+        <div className="ch-title">
+          Échecs <b>en Y</b>
+        </div>
+        <div className="ch-chips" style={{ alignItems: 'center' }}>
+          <span className="ch-chip">3 joueurs</span>
+          <button className="ch-btn" style={{ padding: '6px 12px' }} onClick={toggleTheme} aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}>
+            {dark ? '☀ Clair' : '☾ Sombre'}
+          </button>
+        </div>
+      </div>
+      <div className="ch-play">
+        <div className="ch-boardwrap">
+          <svg className="y3-board" viewBox="-10.6 -10.6 21.2 21.2" role="grid" aria-label="Plateau hexagonal">
+            {GEO.cells.map((c) => {
+              const pts = c.pts.map(rot);
+              const piece = view.board[c.id];
+              return (
+                <polygon
+                  key={c.id}
+                  className={`y3-cell ${c.dark ? 'dk' : 'lt'}`}
+                  points={pts.map((p) => p.join(',')).join(' ')}
+                  onClick={() => click(c.id)}
+                  role="button"
+                  aria-label={`${cellName(c.id)}${piece ? `, ${PNAME[piece.type]} ${SIDE_NAME[piece.owner].toLowerCase()}` : ''}`}
+                />
+              );
+            })}
+            {GEO.cells.map((c) => {
+              const pts = c.pts.map(rot).map((p) => p.join(',')).join(' ');
+              const fill =
+                sel === c.id ? 'var(--sel)' : checkKings.includes(c.id) ? 'var(--danger)' : lm && (lm.from === c.id || lm.to === c.id) ? 'var(--last)' : null;
+              return fill ? <polygon key={`h${c.id}`} className="y3-hl" points={pts} fill={fill} opacity={checkKings.includes(c.id) ? 0.6 : 1} /> : null;
+            })}
+            {targets.map((m) => {
+              const [x, y] = rot(GEO.cells[m.to]!.center);
+              return m.capture ? (
+                <circle key={`t${m.to}`} className="y3-hl" cx={x} cy={y} r={0.62} fill="none" stroke="var(--dot)" strokeWidth={0.12} />
+              ) : (
+                <circle key={`t${m.to}`} className="y3-hl" cx={x} cy={y} r={0.2} fill="var(--dot)" />
+              );
+            })}
+            {GEO.cells.map((c) => {
+              const p = view.board[c.id];
+              if (!p) return null;
+              const [x, y] = rot(c.center);
+              const [fill, stroke] = ARMY[p.owner]!;
+              return (
+                <text key={`p${c.id}`} className="y3-pc" x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={1.15} fill={fill} stroke={stroke} strokeWidth={0.05}>
+                  {glyph(p.type)}
+                </text>
+              );
+            })}
+          </svg>
+        </div>
+        <aside className="ch-side">
+          <div className="ch-panel">
+            <div className="ch-turn">
+              {view.over ? (
+                view.over.winner !== null ? `Victoire des ${SIDE_NAME[view.over.winner]}` : 'Partie nulle'
+              ) : (
+                <>
+                  <span className="ch-sw" style={{ background: ARMY[view.turn]![0] }} />
+                  {myTurn && view.me !== null ? 'À toi de jouer' : `Au tour des ${SIDE_NAME[view.turn]}`}
+                  {view.check[view.turn] && <span className="ch-badge">Échec</span>}
+                </>
+              )}
+            </div>
+            {view.over && <p className="ch-note warn">{view.over.reason}</p>}
+            {view.me !== null && !view.over && <p className="ch-sub">Tu as les {SIDE_NAME[view.me]}.</p>}
+            {msg && <p className="ch-note">{msg}</p>}
+            <div className="ch-list" style={{ marginTop: 12 }}>
+              {view.players.map((pl, i) => (
+                <div key={pl.id} className="y3-seat" style={{ opacity: view.alive[i] ? 1 : 0.45 }}>
+                  <span className="y3-dot" style={{ background: ARMY[i]![0] }} />
+                  <span style={{ fontWeight: i === view.turn && !view.over ? 700 : 400 }}>
+                    {SIDE_NAME[i]} : {pl.name}
+                    {!view.alive[i] ? ' (éliminé)' : view.check[i] ? ' (échec)' : ''}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="ch-panel">
+            <h3>Prises</h3>
+            <div className="ch-caps">
+              {SEATS.map((p) => (
+                <div key={p}>
+                  <span className="ch-lbl">{SIDE_NAME[p]}</span>
+                  <span className="ch-g">
+                    {view.taken[p]!.length ? (
+                      view.taken[p]!.map((x, i) => (
+                        <span key={i} style={{ color: ARMY[x.owner]![0], WebkitTextStroke: `.6px ${ARMY[x.owner]![1]}`, paintOrder: 'stroke fill' }}>
+                          {glyph(x.t)}
+                        </span>
+                      ))
+                    ) : (
+                      <span style={{ fontSize: 14, color: 'var(--ch-muted)' }}>—</span>
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="ch-panel">
+            <h3>Coups</h3>
+            <History view={view} />
+          </div>
+          {!view.over && actor >= 0 && view.alive[actor] && (
+            <div className="ch-row">
+              {confirm ? (
+                <button className="ch-btn danger" onClick={() => (sendMove({ t: 'resign' }), setConfirm(false))}>Confirmer l’abandon</button>
+              ) : (
+                <button className="ch-btn danger" onClick={() => setConfirm(true)}>Abandonner</button>
+              )}
+            </div>
+          )}
+        </aside>
+      </div>
+      {promo && (
+        <div className="ch-promo" role="dialog" aria-label="Promotion">
+          <div>
+            <strong style={{ fontSize: 22 }}>Promotion</strong>
+            <div className="opts">
+              {(['q', 'r', 'b', 'n'] as const).map((t) => (
+                <button
+                  key={t}
+                  aria-label={PNAME[t]}
+                  onClick={() => {
+                    sendMove({ t: 'move', from: promo.from, to: promo.to, promo: t });
+                    setPromo(null);
+                  }}
+                >
+                  <span style={{ color: ARMY[view.turn]![0], WebkitTextStroke: `1px ${ARMY[view.turn]![1]}`, paintOrder: 'stroke fill', fontSize: 44 }}>{glyph(t)}</span>
+                </button>
+              ))}
+            </div>
+            <button className="ch-btn" onClick={() => setPromo(null)}>Annuler</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function History({ view }: { view: Y3View }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
+  }, [view.history.length]);
+  if (!view.history.length) return <p className="ch-sub" style={{ margin: 0 }}>Aucun coup joué.</p>;
+  return (
+    <div className="ch-hist" ref={ref} style={{ gridTemplateColumns: 'auto 1fr' }}>
+      {view.history.map((h, i) => [
+        <span key={`n${i}`} className="n" style={{ color: ARMY[h.p]![0] === '#161a23' ? 'var(--ch-muted)' : ARMY[h.p]![0] }}>
+          {SIDE_NAME[h.p]}
+        </span>,
+        <span key={`e${i}`} className="e">{h.t}</span>,
+      ])}
+    </div>
+  );
+}

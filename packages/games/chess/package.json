@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client/Board.tsx",
-    "./classic": "./src/client/Classic.tsx"
+    "./classic": "./src/client/Classic.tsx",
+    "./theme": "./src/client/theme.ts",
+    "./skin": "./src/client/skin.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

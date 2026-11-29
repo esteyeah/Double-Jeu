@@ -15,6 +15,7 @@ Jeux disponibles :
 - **Boussole** (2 à 6 joueurs) : jeu coopératif d'association de mots. Chacun écrit en secret quatre indices pour relier les mots de ses cartes (Nord, Est, Sud, Ouest), puis l'équipe reconstitue chaque boussole (cartes à replacer et à tourner, avec un ou deux leurres) pendant que son auteur reste muet. 522 mots de base, plus ceux que l'administrateur ajoute depuis le site. Sans bots.
 - **Platine** (1 à 10 joueurs) : jeu musical de frise chronologique. Un extrait de 30 secondes est joué (aperçu public trouvé par le serveur sur iTunes, ou Deezer en secours) et le joueur le glisse à la bonne année sur sa frise. Les autres peuvent contester avec un jeton et rafler la carte s'ils ont raison ; annoncer l'année exacte rapporte un jeton. Thèmes combinables : chanson française, tubes internationaux, rap & hip-hop, musiques de films, disco/dance/électro, rock (environ 300 titres). Mode « titre affiché » sans le son. Bots possibles.
 - **Échecs Sournois** (2 à 8 joueurs, en équipes au-delà de 2 : équilibrées ou un contre tous) : les échecs complets, avec des modes combinables choisis par l'hôte : Freestyle / Chess960 (rangée arrière tirée au hasard), missions secrètes (contraintes cachées et mission, nombre de contraintes et récompense réglables), cases effondrées (une case se fissure à chaque passage et s'effondre au 3e ; option « roi enfermé = défaite »), imposteur (un pion et une pièce adverses qui changent de camp), échange (3 fois par partie, deux pièces du même type échangent leur place) et à l'aveugle. En ligne : prémoves et flèches au clic droit. Bot simple possible.
+- **Échecs en Y** (3 joueurs) : les échecs à trois sur un plateau hexagonal de 96 cases (Blancs, Rouges, Noirs). Lignes droites et diagonales suivent la géométrie du plateau ; au centre, une diagonale peut repartir dans plusieurs directions. Un joueur maté, bloqué ou dont le roi est pris est éliminé ; le dernier en jeu gagne. Bots possibles.
 
 ## Obtenir un lien à partager
 
@@ -144,6 +145,7 @@ packages/
     cups/           Gobelets : moteur, bots (probabilités binomiales), plateau, tests
     compass/        Boussole : moteur, liste de mots, plateau, tests
     vinyl/          Platine : catalogue de titres, moteur, bots, plateau, tests
+    chess3/         Échecs en Y : géométrie du plateau hexagonal, moteur, bot, plateau SVG, tests
     chess/          Échecs Sournois : moteur (règles complètes + variantes), bot, plateau, tests
 ```
 

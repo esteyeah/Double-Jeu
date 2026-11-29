@@ -17,6 +17,7 @@ const config: NextConfig = {
     '@arcade/compass',
     '@arcade/vinyl',
     '@arcade/chess',
+    '@arcade/chess3',
     '@arcade/tabletop',
   ],
 };
