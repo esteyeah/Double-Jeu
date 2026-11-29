@@ -175,8 +175,8 @@ export const catalog: CatalogEntry[] = [
   {
     id: 'chess',
     name: 'Échecs Sournois',
-    tagline: 'Les échecs à deux, avec missions secrètes, traîtres, échanges, plateau qui s’effondre ou partie à l’aveugle.',
-    players: '2',
+    tagline: 'Les échecs en duel ou en équipes (2 contre 1, 2 contre 2…), avec missions secrètes, traîtres, échanges, Freestyle ou partie à l’aveugle.',
+    players: '2–8',
     ready: true,
     accent: 'from-key/25 via-tech/10',
   },

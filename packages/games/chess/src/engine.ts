@@ -29,7 +29,8 @@ import {
 } from './shared';
 
 export interface ChessState {
-  players: Record<Color, { id: PlayerId; name: string }>;
+  /** Équipes : les joueurs d'un camp jouent un coup chacun, à tour de rôle. */
+  players: Record<Color, { id: PlayerId; name: string }[]>;
   core: Core;
   phase: 'pick' | 'play' | 'place' | 'over';
   picked: Record<Color, boolean>;
@@ -54,11 +55,19 @@ export const chessMeta: GameMeta = {
   name: 'Échecs Sournois',
   tagline: 'Les échecs, avec des secrets, des traîtres, des échanges et un plateau qui s’effondre.',
   minPlayers: 2,
-  maxPlayers: 2,
+  maxPlayers: 8,
   durationMinutes: [10, 40],
   supportsHotseat: true,
   supportsBots: true,
   settings: [
+    {
+      key: 'teams',
+      label: 'Équipes (à 3 joueurs ou plus)',
+      choices: [
+        { value: 'balanced', label: 'Équilibrées', hint: '2 contre 2, 3 contre 2… Chaque camp joue un coup par joueur, à tour de rôle.' },
+        { value: 'solo', label: 'Un contre tous', hint: '2 contre 1, 4 contre 1… Un joueur seul face à une équipe.' },
+      ],
+    },
     {
       key: 'modes',
       label: 'Modes (combinables)',
@@ -97,13 +106,17 @@ export const chessMeta: GameMeta = {
     'Imposteur : au début, chacun désigne en secret un pion et une pièce adverses (pas le roi). À ton tour, au lieu de jouer, tu peux faire passer un traître dans ton camp. Chaque traître ne sert qu’une fois.',
     'Échange : trois fois par partie, au lieu de jouer, échange la place d’une de tes pièces avec une pièce adverse du même type (pas le roi), si ton roi n’est pas en échec ensuite.',
     'À l’aveugle : les pièces sont invisibles. Tape tes coups (e2e4, O-O, e7e8=D) ou touche les cases.',
+    'Équipes : à 3 joueurs ou plus, les joueurs d’un même camp jouent un coup chacun, à tour de rôle (2 contre 1, 2 contre 2, 4 contre 1…). L’équipe partage les mêmes secrets.',
     'En ligne : prémove (touche une pièce puis sa case pendant le tour adverse) et flèches au clic droit, comme sur les sites d’échecs.',
   ],
-  hotseatDefaults: { modes: [], constraints: 2, reward: 'win', walled: true },
+  hotseatDefaults: { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced' },
 };
 
 const colorOf = (s: ChessState, id: PlayerId): Color | null =>
-  s.players.w.id === id ? 'w' : s.players.b.id === id ? 'b' : null;
+  s.players.w.some((p) => p.id === id) ? 'w' : s.players.b.some((p) => p.id === id) ? 'b' : null;
+/** Joueur de l'équipe qui doit jouer le prochain coup de ce camp. */
+const current = (s: ChessState, c: Color) => s.players[c][s.core.rot[c] % s.players[c].length]!;
+const teamNames = (s: ChessState, c: Color) => s.players[c].map((p) => p.name).join(', ');
 const secretsOn = (cfg: ChessConfig) => has(cfg, 'missions') || has(cfg, 'imposter');
 
 function legalFor(s: ChessState, c: Color): Legal | null {
@@ -129,15 +142,18 @@ function end(s: ChessState, over: { winner: Color | null; reason: string }): Che
 export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = {
   meta: chessMeta,
   configSchema,
-  defaultConfig: { modes: [], constraints: 2, reward: 'win', walled: true },
+  defaultConfig: { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced' },
   moveSchema,
 
   setup(players: PlayerInfo[], config, rng) {
-    const [a, b] = rng.shuffle(players);
+    const order = rng.shuffle(players).map((p) => ({ id: p.id, name: p.name }));
+    // Équipes équilibrées (2 contre 2, 3 contre 2…) ou un seul joueur contre tous les autres.
+    const cut = config.teams === 'solo' ? 1 : Math.ceil(order.length / 2);
+    const [first, second] = rng.pick([true, false]) ? [order.slice(0, cut), order.slice(cut)] : [order.slice(cut), order.slice(0, cut)];
     const core = newCore(config, rng);
     if (has(config, 'missions')) dealSecrets(core, rng);
     return {
-      players: { w: { id: a!.id, name: a!.name }, b: { id: b!.id, name: b!.name } },
+      players: { w: first, b: second },
       core,
       phase: has(config, 'imposter') ? 'pick' : 'play',
       picked: { w: false, b: false },
@@ -150,10 +166,10 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
 
   expectedActors(s) {
     if (s.phase === 'over') return [];
-    if (s.undoRequest) return [s.players[other(s.undoRequest)].id];
-    if (s.drawOffer) return [s.players[other(s.drawOffer)].id];
-    if (s.phase === 'pick') return (['w', 'b'] as const).filter((c) => !s.picked[c]).map((c) => s.players[c].id);
-    return [s.players[s.core.turn].id];
+    if (s.undoRequest) return [current(s, other(s.undoRequest)).id];
+    if (s.drawOffer) return [current(s, other(s.drawOffer)).id];
+    if (s.phase === 'pick') return (['w', 'b'] as const).filter((c) => !s.picked[c]).map((c) => current(s, c).id);
+    return [current(s, s.core.turn).id];
   },
 
   validate(s, by, mv) {
@@ -182,6 +198,7 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
       return null;
     }
     if (s.core.turn !== c) return 'Ce n’est pas ton tour.';
+    if (current(s, c).id !== by) return `C’est à ${current(s, c).name} de jouer ce coup pour ton équipe.`;
     if (mv.t === 'place') {
       if (s.phase !== 'place') return 'Pas de dame à poser.';
       return placeSquares(s.core, c).some(([r, cc]) => r === mv.r && cc === mv.c) ? null : 'Pose la dame sur une case vide, sans donner échec.';
@@ -244,10 +261,11 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
     const me = viewer ? colorOf(s, viewer) : null;
     const core = s.core;
     // Sans information secrète, l'écran partagé peut proposer les coups du joueur au trait.
-    const legalColor = me ?? (secretsOn(core.cfg) ? null : core.turn);
+    const legalColor = me ? (current(s, me).id === viewer ? me : null) : secretsOn(core.cfg) ? null : core.turn;
     return {
       phase: s.phase,
       players: s.players,
+      current: { w: current(s, 'w').id, b: current(s, 'b').id },
       me,
       config: core.cfg,
       board: core.board,
@@ -276,8 +294,8 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
     if (s.phase !== 'over' || !s.core.over) return null;
     const o = s.core.over;
     return {
-      winners: o.winner ? [s.players[o.winner].id] : [],
-      title: o.winner ? `Victoire des ${NAMES[o.winner]} (${s.players[o.winner].name})` : 'Partie nulle',
+      winners: o.winner ? s.players[o.winner].map((p) => p.id) : [],
+      title: o.winner ? `Victoire des ${NAMES[o.winner]} (${teamNames(s, o.winner)})` : 'Partie nulle',
       detail: o.reason,
     };
   },

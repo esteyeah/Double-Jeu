@@ -23,6 +23,8 @@ export const configSchema = z.object({
   constraints: z.number().int().min(0).max(5),
   reward: z.enum(['win', 'queen']),
   walled: z.boolean(),
+  /** Répartition des joueurs : équipes équilibrées, ou un joueur seul contre tous les autres. */
+  teams: z.enum(['balanced', 'solo']),
 });
 export type ChessConfig = z.infer<typeof configSchema>;
 
@@ -101,7 +103,10 @@ export interface Frame {
 
 export interface ChessView {
   phase: 'pick' | 'play' | 'place' | 'over';
-  players: Record<Color, { id: PlayerId; name: string }>;
+  /** Les équipes (un seul joueur par camp en partie classique). */
+  players: Record<Color, { id: PlayerId; name: string }[]>;
+  /** Joueur qui jouera le prochain coup de chaque camp. */
+  current: Record<Color, PlayerId>;
   /** Ma couleur (null = spectateur ou écran partagé). */
   me: Color | null;
   config: ChessConfig;

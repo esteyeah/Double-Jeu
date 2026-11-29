@@ -70,6 +70,8 @@ export interface Core {
   nextId: number;
   /** Demi-coups sans prise ni coup de pion (règle des 75 coups). */
   quiet: number;
+  /** Équipes : nombre de coups déjà joués par chaque camp (qui joue ensuite dans l'équipe). */
+  rot: Record<Color, number>;
 }
 export interface MoveFull extends LegalMove {
   pid: number;
@@ -328,6 +330,7 @@ export function newCore(cfg: ChessConfig, rng?: Rng): Core {
     lastMove: null,
     nextId: 100,
     quiet: 0,
+    rot: two(0),
   };
 }
 
@@ -697,6 +700,7 @@ function finish(s: Core, me: Color, text: string, cls: HistoryEntry['cls']): Cor
   const op = other(me),
     chk = inCheck(s, op);
   s.turn = op;
+  s.rot[me]++;
   if (!s.over) {
     const acts = allActions(s, op);
     const stuck = !acts.moves.length && !acts.flips.length && !acts.swaps.length;

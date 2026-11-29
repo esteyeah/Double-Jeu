@@ -59,8 +59,8 @@ export default function ChessBoard(props: Props) {
 function Game({ view, actingAs, mode, sendMove, dark, toggleTheme }: Props & { dark: boolean; toggleTheme: () => void }) {
   const cfg = view.config;
   // Couleur qui agit depuis cet écran (écran partagé sans secrets : le joueur au trait).
-  const actColor: Color | null = actingAs === view.players.w.id ? 'w' : actingAs === view.players.b.id ? 'b' : null;
-  const myTurn = !!actColor && view.turn === actColor && view.phase !== 'over' && view.phase !== 'pick';
+  const actColor: Color | null = view.players.w.some((p) => p.id === actingAs) ? 'w' : view.players.b.some((p) => p.id === actingAs) ? 'b' : null;
+  const myTurn = !!actColor && view.turn === actColor && view.current[view.turn] === actingAs && view.phase !== 'over' && view.phase !== 'pick';
   const legal = myTurn ? view.legal : null;
   const blind = has(cfg, 'blind') && view.phase !== 'over' && view.phase !== 'pick';
   const premoveOn = mode === 'online' && !!view.me && view.phase === 'play' && view.turn !== view.me;
@@ -586,7 +586,8 @@ function labelOf(view: ChessView, id: number | null) {
 function TurnLine({ view, actColor, mode, myTurn }: { view: ChessView; actColor: Color | null; mode: string; myTurn: boolean }) {
   if (view.phase === 'over') return <div className="ch-turn">{view.over?.winner ? <><span className={`ch-sw ${view.over.winner}`} />Victoire des {NAMES[view.over.winner]}</> : 'Partie nulle'}</div>;
   if (view.phase === 'pick') return <div className="ch-turn">Choix des traîtres</div>;
-  const name = view.players[view.turn].name;
+  const name = view.players[view.turn].find((p) => p.id === view.current[view.turn])?.name ?? '?';
+  const teams = view.players.w.length > 1 || view.players.b.length > 1;
   return (
     <>
       <div className="ch-turn">
@@ -595,6 +596,21 @@ function TurnLine({ view, actColor, mode, myTurn }: { view: ChessView; actColor:
         {view.check && <span className="ch-badge">Échec</span>}
       </div>
       {view.me && <p className="ch-sub">Tu as les {NAMES[view.me]}.</p>}
+      {teams && (
+        <p className="ch-sub">
+          {(['w', 'b'] as const).map((c) => (
+            <span key={c} style={{ display: 'block' }}>
+              <b style={{ fontWeight: 600 }}>{NAMES[c]} :</b>{' '}
+              {view.players[c].map((p, i) => (
+                <span key={p.id} style={p.id === view.current[c] ? { color: 'var(--ch-accent)', fontWeight: 600 } : undefined}>
+                  {i ? ', ' : ''}
+                  {p.name}
+                </span>
+              ))}
+            </span>
+          ))}
+        </p>
+      )}
       {!view.me && actColor && <p className="ch-sub">Touche une pièce pour voir ses coups.</p>}
     </>
   );
