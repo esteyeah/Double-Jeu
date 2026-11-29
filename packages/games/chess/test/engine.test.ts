@@ -7,7 +7,7 @@ const players: PlayerInfo[] = [
   { id: 'a', name: 'Alice', isBot: false },
   { id: 'b', name: 'Bob', isBot: false },
 ];
-const base: ChessConfig = { modes: [], constraints: 2, reward: 'win', walled: true };
+const base: ChessConfig = { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced' };
 
 function perft(s: Core, d: number): number {
   if (!d) return 1;
@@ -27,8 +27,8 @@ describe('échecs classiques', () => {
 
   it('refuse un coup hors tour et applique un coup légal', () => {
     let s = chess.setup(players, base, seededRng(1));
-    const white = s.players.w.id;
-    const black = s.players.b.id;
+    const white = s.players.w[0]!.id;
+    const black = s.players.b[0]!.id;
     expect(chess.validate(s, black, { t: 'move', fr: 1, fc: 4, tr: 3, tc: 4 })).toBe('Ce n’est pas ton tour.');
     const out = applyMove<ChessState>(chess, s, white, { t: 'move', fr: 6, fc: 4, tr: 4, tc: 4 }, seededRng(1));
     expect(out.ok).toBe(true);
@@ -38,10 +38,40 @@ describe('échecs classiques', () => {
 
   it('ne montre pas les secrets de l’adversaire', () => {
     const s = chess.setup(players, { ...base, modes: ['missions'] }, seededRng(3));
-    const v = chess.view(s, s.players.w.id);
+    const v = chess.view(s, s.players.w[0]!.id);
     expect(v.mine?.constraints.length).toBe(2);
     expect(v.reveal).toBeNull();
     expect(JSON.stringify(v)).not.toContain(s.core.secrets.b.mission!.text === s.core.secrets.w.mission!.text ? '§' : s.core.secrets.b.mission!.text);
+  });
+});
+
+describe('équipes', () => {
+  const many = (n: number): PlayerInfo[] => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `J${i}`, isBot: false }));
+  it('répartit 2 contre 1, 4 contre 1 et 2 contre 2', () => {
+    const s3 = chess.setup(many(3), base, seededRng(1));
+    expect([s3.players.w.length, s3.players.b.length].sort()).toEqual([1, 2]);
+    const s5 = chess.setup(many(5), { ...base, teams: 'solo' }, seededRng(2));
+    expect([s5.players.w.length, s5.players.b.length].sort()).toEqual([1, 4]);
+    const s4 = chess.setup(many(4), base, seededRng(3));
+    expect([s4.players.w.length, s4.players.b.length]).toEqual([2, 2]);
+  });
+  it('les coéquipiers jouent chacun leur tour', () => {
+    let s = chess.setup(many(4), base, seededRng(3));
+    const [w1, w2] = s.players.w.map((p) => p.id);
+    const [b1] = s.players.b.map((p) => p.id);
+    expect(chess.expectedActors(s)).toEqual([w1]);
+    expect(chess.validate(s, w2!, { t: 'move', fr: 6, fc: 4, tr: 4, tc: 4 })).toMatch(/équipe/);
+    const go = (st: ChessState, by: string, mv: unknown) => {
+      const out = applyMove<ChessState>(chess, st, by, mv, seededRng(1));
+      if (!out.ok) throw new Error(out.error);
+      return out.state;
+    };
+    s = go(s, w1!, { t: 'move', fr: 6, fc: 4, tr: 4, tc: 4 });
+    s = go(s, b1!, { t: 'move', fr: 1, fc: 4, tr: 3, tc: 4 });
+    expect(chess.expectedActors(s)).toEqual([w2]);
+  });
+  it('des parties en équipe entre bots se terminent', () => {
+    for (let i = 0; i < 20; i++) simulate<ChessState>(chess, many(2 + (i % 5)), seededRng(i), { config: { ...base, teams: i % 2 ? 'solo' : 'balanced' }, maxSteps: 3000 });
   });
 });
 
@@ -82,8 +112,8 @@ describe('retour en arrière et revue', () => {
   };
   it('annule un coup seulement si l’adversaire accepte', () => {
     let s = chess.setup(players, base, seededRng(2));
-    const w = s.players.w.id,
-      b = s.players.b.id;
+    const w = s.players.w[0]!.id,
+      b = s.players.b[0]!.id;
     s = go(s, w, { t: 'move', fr: 6, fc: 4, tr: 4, tc: 4 });
     s = go(s, w, { t: 'undo-request' });
     expect(chess.expectedActors(s)).toEqual([b]);
@@ -103,7 +133,7 @@ describe('retour en arrière et revue', () => {
   });
   it('donne toutes les positions en fin de partie', () => {
     let s = chess.setup(players, base, seededRng(5));
-    const w = s.players.w.id;
+    const w = s.players.w[0]!.id;
     expect(chess.view(s, w).frames).toBeNull();
     s = go(s, w, { t: 'move', fr: 6, fc: 4, tr: 4, tc: 4 });
     s = go(s, w, { t: 'resign' });
