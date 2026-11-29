@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { addWordsSchema } from '@arcade/protocol';
 import type { Accounts } from './accounts';
+import { clipUrl } from './clips';
 import { listGames } from './games';
 import type { RecordBook } from './records';
 import type { WordBank } from './words';
@@ -82,6 +83,7 @@ export interface ApiDeps {
  */
 export function createApi({ accounts, words, corsOrigin, persistent = true, records }: ApiDeps) {
   const authLimit = ipLimiter(10, 10);
+  const clipLimit = ipLimiter(60, 60);
 
   function cors(req: IncomingMessage, res: ServerResponse): void {
     const origin = req.headers.origin;
@@ -121,6 +123,16 @@ export function createApi({ accounts, words, corsOrigin, persistent = true, reco
         const user = await accounts.userForToken(bearer(req));
         return user ? send(res, 200, { ok: true, user }) : send(res, 401, { ok: false, error: 'Non connecté.' });
       }
+    }
+
+    if (path.startsWith('/api/clip/') && method === 'GET') {
+      // Extrait de Platine : redirection vers l'aperçu audio public du titre.
+      if (!clipLimit(clientIp(req))) throw new HttpError(429, 'Trop de demandes, réessaie dans une minute.');
+      const url = await clipUrl(decodeURIComponent(path.slice('/api/clip/'.length)));
+      if (!url) return send(res, 404, { ok: false, error: 'Extrait introuvable.' });
+      res.writeHead(302, { location: url, 'cache-control': 'private, max-age=600' });
+      res.end();
+      return;
     }
 
     if (path === '/api/status' && method === 'GET') {

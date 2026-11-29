@@ -9,6 +9,7 @@ import { interrogation } from '@arcade/interrogation';
 import { plunder } from '@arcade/plunder';
 import { reactor } from '@arcade/reactor';
 import { throne } from '@arcade/throne';
+import { vinyl } from '@arcade/vinyl';
 
 /** Registre des moteurs côté serveur. Ajouter un jeu = une ligne ici. */
 const registry: Record<string, AnyGameModule> = {
@@ -22,6 +23,7 @@ const registry: Record<string, AnyGameModule> = {
   [cups.meta.id]: cups,
   [compass.meta.id]: compass,
   [chess.meta.id]: chess,
+  [vinyl.meta.id]: vinyl,
 };
 
 export function getGame(id: string): AnyGameModule | undefined {

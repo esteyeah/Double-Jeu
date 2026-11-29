@@ -32,6 +32,9 @@ import { throne } from '@arcade/throne';
 import ThroneBoard, { skin as throneSkin } from '@arcade/throne/client';
 import ThroneClassic from '@arcade/throne/classic';
 
+import { vinyl } from '@arcade/vinyl';
+import VinylBoard, { skin as vinylSkin } from '@arcade/vinyl/client';
+import VinylClassic from '@arcade/vinyl/classic';
 export interface ClientGame {
   /** Le moteur sert au mode local (un seul téléphone) : en ligne, c'est le serveur qui l'exécute. */
   module: AnyGameModule;
@@ -75,6 +78,7 @@ const games: Record<string, ClientGame> = {
   cauldron: { module: cauldron, Board: CauldronBoard, Classic: CauldronClassic, immersive: cauldronSkin, look: 'alchemist', table3d: true },
   cups: { module: cups, Board: CupsBoard, Classic: CupsClassic, immersive: cupsSkin, look: 'tavern', table3d: true },
   chess: { module: chess, Board: ChessBoard, Classic: ChessClassic, immersive: chessSkin, look: 'council' },
+  vinyl: { module: vinyl, Board: VinylBoard, Classic: VinylClassic, immersive: vinylSkin, look: 'tavern' },
   compass: { module: compass, Board: CompassBoard, Classic: CompassClassic, immersive: compassSkin, look: 'explorer' },
 };
 
@@ -179,5 +183,13 @@ export const catalog: CatalogEntry[] = [
     players: '2',
     ready: true,
     accent: 'from-key/25 via-tech/10',
+  },
+  {
+    id: 'vinyl',
+    name: 'Platine',
+    tagline: 'Écoutez l’extrait et glissez-le à la bonne année sur votre frise. Chanson française, rap, films, rock…',
+    players: '1–10',
+    ready: true,
+    accent: 'from-key/30 via-accent/10',
   },
 ];
