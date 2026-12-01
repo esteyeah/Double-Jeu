@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardProps } from '@arcade/game-sdk';
 import { CHESS_CSS } from '@arcade/chess/theme';
-import { Clocks, FILLED, HOLLOW, LETTER, PieceSelect, usePieceStyle, type PieceStyle } from '@arcade/chess/pieces';
+import { BoardSelect, Clocks, FILLED, HOLLOW, LETTER, PieceSelect, pieceUrl, useBoardTheme, usePieceStyle, type BoardTheme, type PieceStyle } from '@arcade/chess/pieces';
 import { GEO, SEATS, type P } from '../geometry';
 import { GLYPH, PNAME, SIDE_NAME, cellName, type PieceType, type Y3Legal, type Y3Move, type Y3View } from '../shared';
 
@@ -33,6 +33,7 @@ const Y_CSS = `
 
 export default function Chess3Board(props: Props) {
   const [dark, setDark] = useState(true);
+  const [boardTheme, setBoardTheme] = useBoardTheme();
   useEffect(() => {
     try {
       if (localStorage.getItem(THEME_KEY) === 'light') setDark(false);
@@ -46,19 +47,19 @@ export default function Chess3Board(props: Props) {
       return !d;
     });
   return (
-    <div className={dark ? 'ch dark' : 'ch'}>
+    <div className={dark ? 'ch dark' : 'ch'} data-board={boardTheme}>
       <style href="arcade-chess-v1" precedence="default">
         {CHESS_CSS}
       </style>
       <style href="arcade-chess3-v1" precedence="default">
         {Y_CSS}
       </style>
-      <Game {...props} dark={dark} toggleTheme={toggle} />
+      <Game {...props} dark={dark} toggleTheme={toggle} boardTheme={boardTheme} setBoardTheme={setBoardTheme} />
     </div>
   );
 }
 
-function Game({ view, actingAs, sendMove, dark, toggleTheme }: Props & { dark: boolean; toggleTheme: () => void }) {
+function Game({ view, actingAs, sendMove, dark, toggleTheme, boardTheme, setBoardTheme }: Props & { dark: boolean; toggleTheme: () => void; boardTheme: BoardTheme; setBoardTheme: (b: BoardTheme) => void }) {
   const [pieceStyle, setPieceStyle] = usePieceStyle();
   const actor = view.players.findIndex((p) => p.id === actingAs);
   const myTurn = actor >= 0 && actor === view.turn && !view.over;
@@ -111,6 +112,7 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme }: Props & { dark: b
         </div>
         <div className="ch-chips" style={{ alignItems: 'center' }}>
           <span className="ch-chip">3 joueurs</span>
+          <BoardSelect value={boardTheme} onChange={setBoardTheme} />
           <PieceSelect value={pieceStyle} onChange={setPieceStyle} />
           <button className="ch-btn" style={{ padding: '6px 12px' }} onClick={toggleTheme} aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}>
             {dark ? '☀ Clair' : '☾ Sombre'}
@@ -121,6 +123,9 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme }: Props & { dark: b
         <div className="ch-boardwrap">
           <svg className="y3-board" viewBox="-10.6 -10.6 21.2 21.2" role="grid" aria-label="Plateau hexagonal">
             <defs>
+              <filter id="y3-red">
+                <feColorMatrix type="matrix" values="0.92 0 0 0 0.04  0 0.2 0 0 0  0 0 0.17 0 0  0 0 0 1 0" />
+              </filter>
               <filter id="y3-glow" x="-50%" y="-50%" width="200%" height="200%">
                 <feGaussianBlur stdDeviation="0.12" result="b" />
                 <feMerge>
@@ -266,7 +271,11 @@ const NEON = ['#5fe8ff', '#ffb13b', '#ff5fa8'];
 /** Une pièce sur le plateau en Y, dans le style choisi. */
 function SvgPiece({ x, y, t, owner, style }: { x: number; y: number; t: PieceType; owner: P; style: PieceStyle }) {
   const [fill, stroke] = ARMY[owner]!;
-  const common = { className: 'y3-pc', x, y, textAnchor: 'middle' as const, dominantBaseline: 'central' as const };
+  const common = { className: 'y3-pc', x, y: y - 0.05, textAnchor: 'middle' as const, dominantBaseline: 'central' as const };
+  if (style === 'standard') {
+    const href = pieceUrl(t, owner === 2 ? 'b' : 'w');
+    return <image className="y3-hl" href={href} x={x - 0.62} y={y - 0.62} width={1.24} height={1.24} filter={owner === 1 ? 'url(#y3-red)' : undefined} />;
+  }
   if (style === 'tokens')
     return (
       <g className="y3-hl">

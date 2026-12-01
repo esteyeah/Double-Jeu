@@ -230,6 +230,7 @@ commissariat des années 70 (Garde à vue), table de cartographe (Boussole).
 
 ## Crédits
 
+- Pièces d'échecs « Standard » (Échecs Sournois, Échecs en Y) : jeu de Colin M. L. Burnett ([cburnett](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces)), sous licence BSD / GPL / CC BY-SA, dans `apps/web/public/themes/chess/cburnett/`.
 - Icônes : [game-icons.net](https://game-icons.net), par Lorc, Delapouite et leurs contributeurs, sous licence
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (colorées et mises en relief pour les plateaux).
 - Textures : [Poly Haven](https://polyhaven.com) et [ambientCG](https://ambientcg.com), domaine public (CC0), retouchées.

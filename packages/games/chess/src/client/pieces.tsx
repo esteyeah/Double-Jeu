@@ -5,8 +5,9 @@ import type { PieceType } from '../shared';
 import type { ClockView } from '../clock';
 
 /** Styles de pièces au choix (retenu sur l'appareil, commun aux deux jeux d'échecs). */
-export type PieceStyle = 'classic' | 'diagram' | 'tokens' | 'neon';
+export type PieceStyle = 'standard' | 'classic' | 'diagram' | 'tokens' | 'neon';
 export const PIECE_STYLES: { id: PieceStyle; label: string }[] = [
+  { id: 'standard', label: 'Standard' },
   { id: 'classic', label: 'Classiques' },
   { id: 'diagram', label: 'Diagramme' },
   { id: 'tokens', label: 'Jetons' },
@@ -15,7 +16,7 @@ export const PIECE_STYLES: { id: PieceStyle; label: string }[] = [
 const KEY = 'arcade-chess-pieces';
 
 export function usePieceStyle(): [PieceStyle, (s: PieceStyle) => void] {
-  const [style, setStyle] = useState<PieceStyle>('classic');
+  const [style, setStyle] = useState<PieceStyle>('standard');
   useEffect(() => {
     try {
       const v = localStorage.getItem(KEY);
@@ -52,10 +53,52 @@ export const HOLLOW: Record<PieceType, string> = { k: '♔', q: '♕', r: '♖',
 export const LETTER: Record<PieceType, string> = { k: 'R', q: 'D', r: 'T', b: 'F', n: 'C', p: 'P' };
 
 /** Une pièce sur l'échiquier classique (HTML). */
+/** Pièces dessinées « Standard » : jeu de Colin M. L. Burnett (licence BSD / GPL / CC BY-SA). */
+export const pieceUrl = (t: PieceType, c: 'w' | 'b') => `/themes/chess/cburnett/${c}${t.toUpperCase()}.svg`;
+
 export function PieceGlyph({ t, c, style }: { t: PieceType; c: 'w' | 'b'; style: PieceStyle }) {
+  if (style === 'standard') return <img className="ch-img" src={pieceUrl(t, c)} alt="" draggable={false} />;
   if (style === 'tokens') return <span className={`ch-tok ${c}`}>{LETTER[t]}</span>;
   const g = (style === 'diagram' && c === 'w' ? HOLLOW[t] : FILLED[t]) + '︎';
   return <span className={`ch-pc ${c} ps-${style}`}>{g}</span>;
+}
+
+/** Couleurs d'échiquier au choix (retenues sur l'appareil). */
+export type BoardTheme = 'green' | 'slate' | 'wood';
+export const BOARD_THEMES: { id: BoardTheme; label: string }[] = [
+  { id: 'green', label: 'Vert' },
+  { id: 'slate', label: 'Ardoise' },
+  { id: 'wood', label: 'Bois' },
+];
+export function useBoardTheme(): [BoardTheme, (b: BoardTheme) => void] {
+  const [theme, setTheme] = useState<BoardTheme>('green');
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem('arcade-chess-board');
+      if (v && BOARD_THEMES.some((b) => b.id === v)) setTheme(v as BoardTheme);
+    } catch {}
+  }, []);
+  const set = (b: BoardTheme) => {
+    setTheme(b);
+    try {
+      localStorage.setItem('arcade-chess-board', b);
+    } catch {}
+  };
+  return [theme, set];
+}
+export function BoardSelect({ value, onChange }: { value: BoardTheme; onChange: (b: BoardTheme) => void }) {
+  return (
+    <label className="ch-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+      Échiquier
+      <select className="ch-select" value={value} onChange={(e) => onChange(e.target.value as BoardTheme)} aria-label="Couleurs de l’échiquier">
+        {BOARD_THEMES.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
 /** Temps affiché d'une pendule : mm:ss, ou s,d sous les 10 secondes. */

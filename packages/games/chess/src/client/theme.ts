@@ -124,5 +124,14 @@ export const CHESS_CSS = `
 .ch-clock-name{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ch-muted)}
 .ch-clock-name i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ch-muted)}
 .ch-clock-tc{width:100%;font-size:12px;color:var(--ch-muted)}
+.ch-img{position:relative;z-index:1;width:92%;height:92%;pointer-events:none;user-select:none;-webkit-user-drag:none;transition:transform .12s;filter:drop-shadow(0 .25cqi .2cqi rgba(0,0,0,.25))}
+.ch-cell.sel .ch-img{transform:scale(1.06)}
+.ch[data-board="green"]{--sq-l:#ebecd0;--sq-d:#739552;--last:rgba(245,246,130,.55);--sel:rgba(245,246,130,.75)}
+.ch[data-board="wood"]{--sq-l:#f0d9b5;--sq-d:#b58863;--last:rgba(205,210,106,.55);--sel:rgba(205,210,106,.8)}
+.ch.dark[data-board="green"]{--sq-l:#ebecd0;--sq-d:#739552}
+.ch.dark[data-board="wood"]{--sq-l:#f0d9b5;--sq-d:#b58863}
+.ch-cell .ch-pc{display:block;line-height:1;transform:translateY(-.06em)}
+.ch-cell.sel .ch-pc{transform:translateY(-.06em) scale(1.08)}
+.ch-cell .ch-img{display:block;margin:auto}
 @media (prefers-reduced-motion:reduce){.ch *{transition:none!important;animation:none!important}}
 `;

@@ -22,7 +22,7 @@ import {
   type Sq,
 } from '../shared';
 import { CHESS_CSS } from './theme';
-import { Clocks, PieceGlyph, PieceSelect, usePieceStyle } from './pieces';
+import { BoardSelect, Clocks, PieceGlyph, PieceSelect, useBoardTheme, usePieceStyle, type BoardTheme } from './pieces';
 
 export { skin } from './skin';
 
@@ -35,6 +35,7 @@ const THEME_KEY = 'arcade-chess-theme';
 export default function ChessBoard(props: Props) {
   // Sombre par défaut ; le choix est retenu sur cet appareil.
   const [dark, setDark] = useState(true);
+  const [boardTheme, setBoardTheme] = useBoardTheme();
   useEffect(() => {
     try {
       if (localStorage.getItem(THEME_KEY) === 'light') setDark(false);
@@ -48,16 +49,16 @@ export default function ChessBoard(props: Props) {
       return !d;
     });
   return (
-    <div className={dark ? 'ch dark' : 'ch'}>
+    <div className={dark ? 'ch dark' : 'ch'} data-board={boardTheme}>
       <style href="arcade-chess-v1" precedence="default">
         {CHESS_CSS}
       </style>
-      <Game {...props} dark={dark} toggleTheme={toggle} />
+      <Game {...props} dark={dark} toggleTheme={toggle} boardTheme={boardTheme} setBoardTheme={setBoardTheme} />
     </div>
   );
 }
 
-function Game({ view, actingAs, mode, sendMove, dark, toggleTheme }: Props & { dark: boolean; toggleTheme: () => void }) {
+function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, setBoardTheme }: Props & { dark: boolean; toggleTheme: () => void; boardTheme: BoardTheme; setBoardTheme: (b: BoardTheme) => void }) {
   const [pieceStyle, setPieceStyle] = usePieceStyle();
   const cfg = view.config;
   // Couleur qui agit depuis cet écran (écran partagé sans secrets : le joueur au trait).
@@ -309,6 +310,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme }: Props & { d
         </div>
         <div className="ch-chips" style={{ alignItems: 'center' }}>
           {chips.length ? chips : <span className="ch-chip">Classique</span>}
+          <BoardSelect value={boardTheme} onChange={setBoardTheme} />
           <PieceSelect value={pieceStyle} onChange={setPieceStyle} />
           <button className="ch-btn" style={{ padding: '6px 12px' }} onClick={toggleTheme} aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}>
             {dark ? '☀ Clair' : '☾ Sombre'}

@@ -46,6 +46,20 @@ export interface Secrets {
   traitors: number[];
   used: number[];
 }
+export interface Stats {
+  cap: Record<PieceType, number>;
+  checks: number;
+  promos: number;
+  kingCaps: number;
+  /** Prises en passant. */
+  ep: number;
+  /** Promotions en cavalier. */
+  promoN: number;
+  /** Échecs donnés par un cavalier. */
+  knightChecks: number;
+  /** Prises « pièce qui prend > pièce prise » (ex. « p>r »). */
+  capPairs: string[];
+}
 export interface Core {
   board: any;
   turn: Color;
@@ -60,7 +74,7 @@ export interface Core {
   swaps: Record<Color, number>;
   voidLost: Record<Color, number>;
   moveCount: Record<Color, number>;
-  stats: Record<Color, { cap: Record<PieceType, number>; checks: number; promos: number; kingCaps: number }>;
+  stats: Record<Color, Stats>;
   taken: { w: { t: PieceType; c: Color }[]; b: { t: PieceType; c: Color }[]; void: { t: PieceType; c: Color }[] };
   history: HistoryEntry[];
   cfg: ChessConfig;
@@ -216,6 +230,36 @@ export const MDEF: Record<string, MDef> = {
     hold: 2,
     cond: (s, c) => pieces(s, c, 'q').some(([r]) => rel(c, r) === 7),
   },
+  enpassant: { text: 'Fais une prise en passant', done: (s, c) => s.stats[c].ep >= 1 },
+  underpromo: { text: 'Fais promouvoir un pion en cavalier', done: (s, c) => s.stats[c].promoN >= 1 },
+  twoqueens: { text: 'Aie deux dames en même temps sur l’échiquier', done: (s, c) => pieces(s, c, 'q').length >= 2 },
+  allcap: {
+    text: 'Capture une pièce avec chacun de tes types de pièces (pion, cavalier, fou, tour, dame et roi)',
+    conflicts: ['queencap', 'kingcap', 'bishopcap', 'knightcap', 'rookcap'],
+    done: (s, c) => new Set(s.stats[c].capPairs.map((x) => x[0])).size >= 6,
+    progress: (s, c) => `${new Set(s.stats[c].capPairs.map((x) => x[0])).size}/6`,
+  },
+  knightchecks: {
+    text: 'Mets le roi adverse en échec 3 fois avec un cavalier',
+    conflicts: ['nocheck'],
+    done: (s, c) => s.stats[c].knightChecks >= 3,
+    progress: (s, c) => `${s.stats[c].knightChecks}/3`,
+  },
+  pawnbig: {
+    text: 'Capture une tour ou la dame adverse avec un pion',
+    done: (s, c) => s.stats[c].capPairs.some((x) => x === 'p>r' || x === 'p>q'),
+  },
+  kingcenter: {
+    text: 'Amène ton roi sur d4, e4, d5 ou e5',
+    conflicts: ['kingstill', 'nofile', 'norank'],
+    done: (s, c) => pieces(s, c, 'k').some(([r, f]) => (r === 3 || r === 4) && (f === 3 || f === 4)),
+  },
+  pawnstorm: {
+    text: 'Garde 3 pions dans la moitié adverse pendant 2 de tes tours',
+    conflicts: ['norank'],
+    hold: 2,
+    cond: (s, c) => pieces(s, c, 'p').filter(([r]) => rel(c, r) >= 4).length >= 3,
+  },
   twobishops: {
     text: 'Garde tes deux fous jusqu’à ton 25e coup',
     done: (s, c) => s.moveCount[c] >= 25 && pieces(s, c, 'b').length >= 2,
@@ -299,7 +343,7 @@ export function newCore(cfg: ChessConfig, rng?: Rng): Core {
     board[7][c] = mk(backRank[c] as PieceType, 'w');
   }
   const grid = <T,>(v: T) => Array.from({ length: 8 }, () => Array<T>(8).fill(v));
-  const st = () => ({ cap: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 }, checks: 0, promos: 0, kingCaps: 0 });
+  const st = (): Stats => ({ cap: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 }, checks: 0, promos: 0, kingCaps: 0, ep: 0, promoN: 0, knightChecks: 0, capPairs: [] });
   const sec = (): Secrets => ({ constraints: [], mission: null, done: false, traitors: [], used: [] });
   const two = <T,>(v: T): Record<Color, T> => ({ w: v, b: v });
   return {
@@ -657,6 +701,13 @@ export function play(s0: Core, act: Action): { s: Core; pending: { text: string;
       if (a.type === 'k') s.stats[me].kingCaps++;
     }
     if (a.promo) s.stats[me].promos++;
+    if (a.promo === 'n') s.stats[me].promoN++;
+    if (a.ep) s.stats[me].ep++;
+    if (info.captured) {
+      const pair = `${a.type}>${info.captured.type}`;
+      if (!s.stats[me].capPairs.includes(pair)) s.stats[me].capPairs.push(pair);
+    }
+    if (a.type === 'n' && inCheck(s, op)) s.stats[me].knightChecks++;
     s.quiet = info.captured || a.type === 'p' ? 0 : s.quiet + 1;
     s.last[me] = a.pid;
     s.lastType[me] = a.type;
