@@ -41,7 +41,8 @@ export interface Constraint {
 }
 export interface Secrets {
   constraints: Constraint[];
-  mission: { key: string; text: string } | null;
+  /** Mission secrète ; `sq` = case tirée au hasard pour les missions qui en ont une. */
+  mission: { key: string; text: string; sq?: Sq } | null;
   done: boolean;
   traitors: number[];
   used: number[];
@@ -59,6 +60,10 @@ export interface Stats {
   knightChecks: number;
   /** Prises « pièce qui prend > pièce prise » (ex. « p>r »). */
   capPairs: string[];
+  /** Plus longue série de coups de pion d'affilée. */
+  maxPawnStreak: number;
+  /** Cases où ce camp a capturé (ligne × 8 + colonne). */
+  capSquares: number[];
 }
 export interface Core {
   board: any;
@@ -175,10 +180,16 @@ interface MDef {
   text: string;
   conflicts?: string[];
   hold?: number;
-  cond?: (s: Core, c: Color) => boolean;
-  done?: (s: Core, c: Color) => boolean;
+  cond?: (s: Core, c: Color, sq?: Sq) => boolean;
+  done?: (s: Core, c: Color, sq?: Sq) => boolean;
   progress?: (s: Core, c: Color) => string;
+  /** Tire une case pour les missions qui en ont besoin ; `{sq}` dans le texte est remplacé par son nom. */
+  pickSq?: (rng: Rng) => Sq;
 }
+const CENTRALISH: Sq[] = [2, 3, 4, 5].flatMap((r) => [2, 3, 4, 5].map((c) => [r, c] as Sq));
+const ANY_MID: Sq[] = [2, 3, 4, 5].flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7].map((c) => [r, c] as Sq));
+const at = (s: Core, sq?: Sq) => (sq ? s.board[sq[0]][sq[1]] : null);
+const near = (a: [number, number, any], b: [number, number, any]) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) === 1;
 const capPoints = (s: Core, c: Color) => (Object.entries(s.stats[c].cap) as [PieceType, number][]).reduce((a, [t, n]) => a + VAL[t] * n, 0);
 export const MDEF: Record<string, MDef> = {
   queen: { text: 'Capture la dame adverse', done: (s, c) => s.stats[c].cap.q >= 1 },
@@ -260,6 +271,77 @@ export const MDEF: Record<string, MDef> = {
     hold: 2,
     cond: (s, c) => pieces(s, c, 'p').filter(([r]) => rel(c, r) >= 4).length >= 3,
   },
+  // ───── Missions loufoques ─────
+  holdsq: {
+    text: 'Garde une de tes pièces sur la case {sq} pendant 5 de tes tours',
+    hold: 5,
+    pickSq: (rng) => rng.pick(CENTRALISH),
+    cond: (s, c, q) => at(s, q)?.color === c,
+  },
+  capsq: {
+    text: 'Capture une pièce adverse sur la case {sq}',
+    pickSq: (rng) => rng.pick(ANY_MID),
+    done: (s, c, q) => !!q && s.stats[c].capSquares.includes(q[0] * 8 + q[1]),
+  },
+  knightsq: {
+    text: 'Pose un cavalier sur la case {sq} et garde-le 3 de tes tours',
+    hold: 3,
+    pickSq: (rng) => rng.pick(CENTRALISH),
+    cond: (s, c, q) => {
+      const p = at(s, q);
+      return !!p && p.color === c && p.type === 'n';
+    },
+  },
+  kingcorner: {
+    text: 'Amène ton roi dans un coin de l’échiquier (a1, h1, a8 ou h8)',
+    conflicts: ['kingstill', 'edges'],
+    done: (s, c) => pieces(s, c, 'k').some(([r, f]) => (r === 0 || r === 7) && (f === 0 || f === 7)),
+  },
+  lazyking: {
+    text: 'Ne bouge jamais ton roi (ni roque) pendant tes 25 premiers coups',
+    done: (s, c) => s.moveCount[c] >= 25 && pieces(s, c, 'k').some(([, , p]) => !p.moved),
+    progress: (s, c) => (pieces(s, c, 'k').some(([, , p]) => !p.moved) ? `${Math.min(s.moveCount[c], 25)}/25` : 'ratée'),
+  },
+  rimknights: {
+    text: 'Garde tes deux cavaliers sur le bord de l’échiquier en même temps pendant 3 de tes tours',
+    conflicts: ['edges'],
+    hold: 3,
+    cond: (s, c) => {
+      const ns = pieces(s, c, 'n');
+      return ns.length >= 2 && ns.every(([r, f]) => r === 0 || r === 7 || f === 0 || f === 7);
+    },
+  },
+  hug: {
+    text: 'Garde ta dame collée à ton roi pendant 4 de tes tours',
+    hold: 4,
+    cond: (s, c) => {
+      const k = pieces(s, c, 'k')[0];
+      return !!k && pieces(s, c, 'q').some((q) => near(q, k));
+    },
+  },
+  doubledrooks: {
+    text: 'Aligne tes deux tours sur la même colonne pendant 3 de tes tours',
+    hold: 3,
+    cond: (s, c) => {
+      const rs = pieces(s, c, 'r');
+      return rs.length >= 2 && rs.some((a, i) => rs.some((b, j) => i !== j && a[1] === b[1]));
+    },
+  },
+  pawnparade: {
+    text: 'Joue 6 coups de pion d’affilée',
+    conflicts: ['pawnstreak', 'sametype', 'nodouble'],
+    done: (s, c) => s.stats[c].maxPawnStreak >= 6,
+    progress: (s, c) => `${Math.min(s.stats[c].maxPawnStreak, 6)}/6`,
+  },
+  pawndiag: {
+    text: 'Forme une chaîne de 4 pions en diagonale qui se touchent',
+    done: (s, c) => {
+      const has = (r: number, f: number) => !!s.board[r]?.[f] && s.board[r][f].color === c && s.board[r][f].type === 'p';
+      for (const [r, f] of pieces(s, c, 'p'))
+        for (const df of [-1, 1]) if ([1, 2, 3].every((i) => has(r + i, f + i * df))) return true;
+      return false;
+    },
+  },
   twobishops: {
     text: 'Garde tes deux fous jusqu’à ton 25e coup',
     done: (s, c) => s.moveCount[c] >= 25 && pieces(s, c, 'b').length >= 2,
@@ -270,7 +352,7 @@ export function missionDone(s: Core, c: Color): boolean {
   const m = s.secrets[c].mission;
   if (!m) return false;
   const d = MDEF[m.key]!;
-  return d.hold ? s.hold[c] >= d.hold : d.done!(s, c);
+  return d.hold ? s.hold[c] >= d.hold : d.done!(s, c, m.sq);
 }
 export function missionProgress(s: Core, c: Color): string {
   const m = s.secrets[c].mission;
@@ -293,9 +375,13 @@ export function dealSecrets(s: Core, rng: Rng): void {
       if (g) groups.push(g);
     }
     s.secrets[c].constraints = keys.map((k) => ({ key: k, ...CDEF[k]!.gen(rng) }));
-    const pool = Object.keys(MDEF).filter((m) => !(MDEF[m]!.conflicts ?? []).some((k) => keys.includes(k)));
+    // Les deux camps ont toujours des missions différentes.
+    const otherKey = s.secrets[c === 'w' ? 'b' : 'w'].mission?.key;
+    const pool = Object.keys(MDEF).filter((m) => m !== otherKey && !(MDEF[m]!.conflicts ?? []).some((k) => keys.includes(k)));
     const mk = rng.pick(pool);
-    s.secrets[c].mission = { key: mk, text: MDEF[mk]!.text };
+    const d = MDEF[mk]!;
+    const msq = d.pickSq?.(rng);
+    s.secrets[c].mission = { key: mk, text: msq ? d.text.replace('{sq}', sq(msq[0], msq[1])) : d.text, ...(msq ? { sq: msq } : {}) };
   }
 }
 function updateHolds(s: Core, me: Color): void {
@@ -304,7 +390,7 @@ function updateHolds(s: Core, me: Color): void {
     if (!m || s.secrets[c].done) continue;
     const d = MDEF[m.key]!;
     if (!d.hold) continue;
-    const ok = d.cond!(s, c);
+    const ok = d.cond!(s, c, m.sq);
     if (c === me) s.hold[c] = ok ? s.hold[c] + 1 : 0;
     else if (!ok) s.hold[c] = 0;
   }
@@ -343,7 +429,7 @@ export function newCore(cfg: ChessConfig, rng?: Rng): Core {
     board[7][c] = mk(backRank[c] as PieceType, 'w');
   }
   const grid = <T,>(v: T) => Array.from({ length: 8 }, () => Array<T>(8).fill(v));
-  const st = (): Stats => ({ cap: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 }, checks: 0, promos: 0, kingCaps: 0, ep: 0, promoN: 0, knightChecks: 0, capPairs: [] });
+  const st = (): Stats => ({ cap: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 }, checks: 0, promos: 0, kingCaps: 0, ep: 0, promoN: 0, knightChecks: 0, capPairs: [], maxPawnStreak: 0, capSquares: [] });
   const sec = (): Secrets => ({ constraints: [], mission: null, done: false, traitors: [], used: [] });
   const two = <T,>(v: T): Record<Color, T> => ({ w: v, b: v });
   return {
@@ -713,6 +799,8 @@ export function play(s0: Core, act: Action): { s: Core; pending: { text: string;
     s.lastType[me] = a.type;
     s.lastCap[me] = !!info.captured;
     s.pawnStreak[me] = a.type === 'p' ? s0.pawnStreak[me] + 1 : 0;
+    s.stats[me].maxPawnStreak = Math.max(s.stats[me].maxPawnStreak, s.pawnStreak[me]);
+    if (info.captured) s.stats[me].capSquares.push(a.tr * 8 + a.tc);
     text = a.castle
       ? a.castle === 'K'
         ? 'O-O'

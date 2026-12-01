@@ -103,6 +103,16 @@ describe('pendules', () => {
   });
 });
 
+describe('missions', () => {
+  it('les deux camps ont toujours des missions différentes', () => {
+    for (let i = 0; i < 300; i++) {
+      const s = chess.setup(players, { ...base, modes: ['missions'] }, seededRng(i));
+      expect(s.core.secrets.w.mission!.key).not.toBe(s.core.secrets.b.mission!.key);
+      expect(s.core.secrets.w.mission!.text).not.toContain('{sq}');
+    }
+  });
+});
+
 describe('freestyle', () => {
   it('tire une position de Chess960 valide et permet de roquer', () => {
     const cfg: ChessConfig = { ...base, modes: ['freestyle'] };
