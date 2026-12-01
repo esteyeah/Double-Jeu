@@ -1,4 +1,5 @@
 import type { GameMeta, GameModule, PlayerId, PlayerInfo } from '@arcade/game-sdk';
+import { clockDeadline, clockView, newClock, passTurn, timeSetting, timeoutReason, type Clock } from './clock';
 import { chessBot } from './bot';
 import {
   allActions,
@@ -37,6 +38,7 @@ export interface ChessState {
   pending: { text: string; cls: HistoryEntry['cls'] } | null;
   drawOffer: Color | null;
   undoRequest: Color | null;
+  clock: Clock;
   /** États avant chaque action, pour revenir en arrière et revoir la partie. */
   stack: Core[];
 }
@@ -60,6 +62,7 @@ export const chessMeta: GameMeta = {
   supportsHotseat: true,
   supportsBots: true,
   settings: [
+    timeSetting,
     {
       key: 'teams',
       label: 'Équipes (à 3 joueurs ou plus)',
@@ -109,7 +112,7 @@ export const chessMeta: GameMeta = {
     'Équipes : à 3 joueurs ou plus, les joueurs d’un même camp jouent un coup chacun, à tour de rôle (2 contre 1, 2 contre 2, 4 contre 1…). L’équipe partage les mêmes secrets.',
     'En ligne : prémove (touche une pièce puis sa case pendant le tour adverse) et flèches au clic droit, comme sur les sites d’échecs.',
   ],
-  hotseatDefaults: { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced' },
+  hotseatDefaults: { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced', time: 'none' },
 };
 
 const colorOf = (s: ChessState, id: PlayerId): Color | null =>
@@ -139,10 +142,61 @@ function end(s: ChessState, over: { winner: Color | null; reason: string }): Che
   return { ...s, phase: 'over', drawOffer: null, core: { ...s.core, over } };
 }
 
+// Applique un coup (sans la pendule, gérée par `tick`).
+function applyInner(s: ChessState, by: PlayerId, mv: ChessMove): ChessState {
+  const c = colorOf(s, by)!;
+  if (mv.t === 'resign') return end(s, { winner: other(c), reason: `Les ${NAMES[c]} abandonnent` });
+  if (mv.t === 'draw-offer') return { ...s, drawOffer: c };
+  if (mv.t === 'draw-accept') return end(s, { winner: null, reason: 'Nulle d’un commun accord' });
+  if (mv.t === 'draw-decline') return { ...s, drawOffer: null };
+  if (mv.t === 'undo-request') return { ...s, undoRequest: c };
+  if (mv.t === 'undo-decline') return { ...s, undoRequest: null };
+  if (mv.t === 'undo-accept') {
+    const n = undoDepth(s, other(c));
+    const stack = s.stack.slice(0, s.stack.length - n);
+    return { ...s, core: s.stack[s.stack.length - n]!, stack, undoRequest: null, drawOffer: null, pending: null, phase: 'play' };
+  }
+  if (mv.t === 'pick') {
+    const core = structuredClone(s.core);
+    core.secrets[c].traitors = [mv.pawn, mv.piece];
+    const picked = { ...s.picked, [c]: true };
+    return { ...s, core, picked, phase: picked.w && picked.b ? 'play' : 'pick' };
+  }
+  let core: Core;
+  let pending: ChessState['pending'] = null;
+  const stack = mv.t === 'place' ? s.stack : [...s.stack, s.core];
+  if (mv.t === 'place') core = placeQueen(s.core, mv.r, mv.c, s.pending!);
+  else {
+    const a = allActions(s.core, c);
+    let out;
+    if (mv.t === 'move') {
+      const m = a.moves.find((x) => x.fr === mv.fr && x.fc === mv.fc && x.tr === mv.tr && x.tc === mv.tc)!;
+      const full: MoveFull = m.needPromo ? { ...m, promo: mv.promo ?? 'q' } : m;
+      out = play(s.core, { t: 'move', m: full });
+    } else if (mv.t === 'flip') out = play(s.core, { t: 'flip', a: a.flips.find((x) => x.id === mv.id)! });
+    else out = play(s.core, { t: 'swap', a: a.swaps.find((x) => x.fr === mv.fr && x.fc === mv.fc && x.tr === mv.tr && x.tc === mv.tc)! });
+    core = out.s;
+    pending = out.pending;
+  }
+  return { ...s, core, stack, pending, drawOffer: null, undoRequest: null, phase: core.over ? 'over' : pending ? 'place' : 'play' };
+}
+
+const seat = (c: Color) => (c === 'w' ? 0 : 1);
+/** Pendule : le camp qui vient de finir son tour est débité, celle de l'autre démarre. */
+function tick(prev: ChessState, next: ChessState, now: number): ChessState {
+  if (next.clock.tc === 'none') return next;
+  if (next.phase === 'over') return { ...next, clock: passTurn(next.clock, seat(prev.core.turn), now, false) };
+  if (next.phase === 'pick') return next;
+  // Fin de la phase des traîtres, ou premier coup joué : la pendule démarre.
+  if (next.clock.turnStart === null) return prev.phase === 'pick' ? next : { ...next, clock: { ...next.clock, turnStart: now } };
+  if (next.core.turn !== prev.core.turn) return { ...next, clock: passTurn(next.clock, seat(prev.core.turn), now) };
+  return next;
+}
+
 export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = {
   meta: chessMeta,
   configSchema,
-  defaultConfig: { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced' },
+  defaultConfig: { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced', time: 'none' },
   moveSchema,
 
   setup(players: PlayerInfo[], config, rng) {
@@ -161,6 +215,7 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
       drawOffer: null,
       undoRequest: null,
       stack: [],
+      clock: newClock(config.time, 2),
     };
   },
 
@@ -219,42 +274,18 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
     return 'Coup inconnu.';
   },
 
-  apply(s, by, mv) {
-    const c = colorOf(s, by)!;
-    if (mv.t === 'resign') return end(s, { winner: other(c), reason: `Les ${NAMES[c]} abandonnent` });
-    if (mv.t === 'draw-offer') return { ...s, drawOffer: c };
-    if (mv.t === 'draw-accept') return end(s, { winner: null, reason: 'Nulle d’un commun accord' });
-    if (mv.t === 'draw-decline') return { ...s, drawOffer: null };
-    if (mv.t === 'undo-request') return { ...s, undoRequest: c };
-    if (mv.t === 'undo-decline') return { ...s, undoRequest: null };
-    if (mv.t === 'undo-accept') {
-      const n = undoDepth(s, other(c));
-      const stack = s.stack.slice(0, s.stack.length - n);
-      return { ...s, core: s.stack[s.stack.length - n]!, stack, undoRequest: null, drawOffer: null, pending: null, phase: 'play' };
-    }
-    if (mv.t === 'pick') {
-      const core = structuredClone(s.core);
-      core.secrets[c].traitors = [mv.pawn, mv.piece];
-      const picked = { ...s.picked, [c]: true };
-      return { ...s, core, picked, phase: picked.w && picked.b ? 'play' : 'pick' };
-    }
-    let core: Core;
-    let pending: ChessState['pending'] = null;
-    const stack = mv.t === 'place' ? s.stack : [...s.stack, s.core];
-    if (mv.t === 'place') core = placeQueen(s.core, mv.r, mv.c, s.pending!);
-    else {
-      const a = allActions(s.core, c);
-      let out;
-      if (mv.t === 'move') {
-        const m = a.moves.find((x) => x.fr === mv.fr && x.fc === mv.fc && x.tr === mv.tr && x.tc === mv.tc)!;
-        const full: MoveFull = m.needPromo ? { ...m, promo: mv.promo ?? 'q' } : m;
-        out = play(s.core, { t: 'move', m: full });
-      } else if (mv.t === 'flip') out = play(s.core, { t: 'flip', a: a.flips.find((x) => x.id === mv.id)! });
-      else out = play(s.core, { t: 'swap', a: a.swaps.find((x) => x.fr === mv.fr && x.fc === mv.fc && x.tr === mv.tr && x.tc === mv.tc)! });
-      core = out.s;
-      pending = out.pending;
-    }
-    return { ...s, core, stack, pending, drawOffer: null, undoRequest: null, phase: core.over ? 'over' : pending ? 'place' : 'play' };
+  apply(s, by, mv, _rng, now) {
+    return tick(s, applyInner(s, by, mv), now);
+  },
+
+  deadline(s) {
+    if (s.phase === 'over' || s.phase === 'pick') return null;
+    return clockDeadline(s.clock, seat(s.core.turn));
+  },
+
+  onDeadline(s, _rng, now) {
+    const t = s.core.turn;
+    return { ...end(s, { winner: other(t), reason: timeoutReason(s.clock, NAMES[t]) }), clock: passTurn(s.clock, seat(t), now, false) };
   },
 
   view(s, viewer) {
@@ -279,6 +310,7 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
       check: s.phase !== 'over' && inCheck(core, core.turn),
       drawOffer: s.drawOffer,
       undoRequest: s.undoRequest,
+      clock: clockView(s.clock),
       canUndo: { w: s.phase === 'play' && s.stack.length >= undoDepth(s, 'w'), b: s.phase === 'play' && s.stack.length >= undoDepth(s, 'b') },
       frames: s.phase === 'over' ? [...s.stack, core].map((k) => ({ board: k.board, holes: k.holes, visits: k.visits, lastMove: k.lastMove })) : null,
       picked: s.picked,

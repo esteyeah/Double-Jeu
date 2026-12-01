@@ -22,6 +22,7 @@ import {
   type Sq,
 } from '../shared';
 import { CHESS_CSS } from './theme';
+import { Clocks, PieceGlyph, PieceSelect, usePieceStyle } from './pieces';
 
 export { skin } from './skin';
 
@@ -57,6 +58,7 @@ export default function ChessBoard(props: Props) {
 }
 
 function Game({ view, actingAs, mode, sendMove, dark, toggleTheme }: Props & { dark: boolean; toggleTheme: () => void }) {
+  const [pieceStyle, setPieceStyle] = usePieceStyle();
   const cfg = view.config;
   // Couleur qui agit depuis cet écran (écran partagé sans secrets : le joueur au trait).
   const actColor: Color | null = view.players.w.some((p) => p.id === actingAs) ? 'w' : view.players.b.some((p) => p.id === actingAs) ? 'b' : null;
@@ -282,7 +284,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme }: Props & { d
           tabIndex={hole ? -1 : 0}
         >
           {has(cfg, 'vanish') && !hole && visits > 0 && <span className={`ch-crack c${Math.min(visits, VANISH_AT - 1)} v${(r * 5 + c * 3) % 4}`} />}
-          {showPiece && <span className={`ch-pc ${p.color}`}>{glyph(p.type)}</span>}
+          {showPiece && <PieceGlyph t={p.type} c={p.color} style={pieceStyle} />}
           {vr === 7 && <span className="ch-coord f">{FILES[c]}</span>}
           {vc === 0 && <span className="ch-coord r">{8 - r}</span>}
         </button>,
@@ -307,6 +309,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme }: Props & { d
         </div>
         <div className="ch-chips" style={{ alignItems: 'center' }}>
           {chips.length ? chips : <span className="ch-chip">Classique</span>}
+          <PieceSelect value={pieceStyle} onChange={setPieceStyle} />
           <button className="ch-btn" style={{ padding: '6px 12px' }} onClick={toggleTheme} aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}>
             {dark ? '☀ Clair' : '☾ Sombre'}
           </button>
@@ -322,6 +325,13 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme }: Props & { d
         <aside className="ch-side">
           <div className="ch-panel">
             <TurnLine view={view} actColor={actColor} mode={mode} myTurn={myTurn} />
+            {view.clock && (
+              <Clocks
+                clock={view.clock}
+                running={view.clock.turnStart !== null && (view.phase === 'play' || view.phase === 'place') ? (view.turn === 'w' ? 0 : 1) : null}
+                labels={(['w', 'b'] as const).map((c) => ({ name: NAMES[c], color: c === 'w' ? 'var(--pw)' : 'var(--pb)' }))}
+              />
+            )}
             {view.phase === 'pick' && view.me && actingAs && !view.picked[view.me] && (
               <>
                 <p className="ch-sub">Touche un pion et une pièce des {NAMES[other(view.me)]} (pas le roi). Ce seront tes traîtres secrets.</p>
@@ -553,7 +563,9 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme }: Props & { d
                     setPromo(null);
                   }}
                 >
-                  <span className={`ch-pc ${view.turn}`} style={{ fontSize: 44 }}>{glyph(t)}</span>
+                  <span style={{ fontSize: 44, display: 'grid', placeItems: 'center' }}>
+                    <PieceGlyph t={t} c={view.turn} style={pieceStyle} />
+                  </span>
                 </button>
               ))}
             </div>

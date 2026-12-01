@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PlayerId } from '@arcade/game-sdk';
+import { timeSchema, type ClockView } from '@arcade/chess';
 import { GEO, type P } from './geometry';
 
 export type PieceType = 'k' | 'q' | 'r' | 'b' | 'n' | 'p';
@@ -10,7 +11,7 @@ export interface Piece {
   moved: boolean;
 }
 
-export const configSchema = z.object({});
+export const configSchema = z.object({ time: timeSchema });
 export type Y3Config = z.infer<typeof configSchema>;
 
 export const moveSchema = z.discriminatedUnion('t', [
@@ -38,6 +39,8 @@ export interface Y3View {
   history: { p: P; t: string }[];
   taken: { t: PieceType; owner: P }[][];
   over: { winner: P | null; reason: string } | null;
+  /** Pendule (null = sans pendule), un temps par joueur. */
+  clock: ClockView | null;
   /** Coups légaux du joueur au trait (pour lui seul, ou pour l'écran partagé). */
   legal: Y3Legal[] | null;
 }

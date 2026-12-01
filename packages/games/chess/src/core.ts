@@ -181,11 +181,6 @@ export const MDEF: Record<string, MDef> = {
   promote: { text: 'Fais promouvoir un pion', done: (s, c) => s.stats[c].promos >= 1 },
   checks: { text: 'Mets le roi adverse en échec 5 fois', done: (s, c) => s.stats[c].checks >= 5, progress: (s, c) => `${s.stats[c].checks}/5` },
   kingcap: { text: 'Capture une pièce avec ton roi', conflicts: ['kingcap', 'kingstill'], done: (s, c) => s.stats[c].kingCaps >= 1 },
-  untouched: {
-    text: 'Ne perds aucune pièce avant la fin de ton 12e coup',
-    done: (s, c) => s.moveCount[c] >= 12 && s.taken[other(c)].length === 0 && s.voidLost[c] === 0,
-    progress: (s, c) => (s.taken[other(c)].length || s.voidLost[c] ? 'ratée' : `${Math.min(s.moveCount[c], 12)}/12`),
-  },
   kingwalk: {
     text: 'Garde ton roi dans la moitié adverse pendant 2 de tes tours',
     conflicts: ['kingstill'],

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardProps } from '@arcade/game-sdk';
 import { CHESS_CSS } from '@arcade/chess/theme';
+import { Clocks, FILLED, HOLLOW, LETTER, PieceSelect, usePieceStyle, type PieceStyle } from '@arcade/chess/pieces';
 import { GEO, SEATS, type P } from '../geometry';
 import { GLYPH, PNAME, SIDE_NAME, cellName, type PieceType, type Y3Legal, type Y3Move, type Y3View } from '../shared';
 
@@ -58,6 +59,7 @@ export default function Chess3Board(props: Props) {
 }
 
 function Game({ view, actingAs, sendMove, dark, toggleTheme }: Props & { dark: boolean; toggleTheme: () => void }) {
+  const [pieceStyle, setPieceStyle] = usePieceStyle();
   const actor = view.players.findIndex((p) => p.id === actingAs);
   const myTurn = actor >= 0 && actor === view.turn && !view.over;
   const legal: Y3Legal[] = myTurn && view.legal ? view.legal : [];
@@ -109,6 +111,7 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme }: Props & { dark: b
         </div>
         <div className="ch-chips" style={{ alignItems: 'center' }}>
           <span className="ch-chip">3 joueurs</span>
+          <PieceSelect value={pieceStyle} onChange={setPieceStyle} />
           <button className="ch-btn" style={{ padding: '6px 12px' }} onClick={toggleTheme} aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}>
             {dark ? '☀ Clair' : '☾ Sombre'}
           </button>
@@ -117,6 +120,15 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme }: Props & { dark: b
       <div className="ch-play">
         <div className="ch-boardwrap">
           <svg className="y3-board" viewBox="-10.6 -10.6 21.2 21.2" role="grid" aria-label="Plateau hexagonal">
+            <defs>
+              <filter id="y3-glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="0.12" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
             {GEO.cells.map((c) => {
               const pts = c.pts.map(rot);
               const piece = view.board[c.id];
@@ -149,12 +161,7 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme }: Props & { dark: b
               const p = view.board[c.id];
               if (!p) return null;
               const [x, y] = rot(c.center);
-              const [fill, stroke] = ARMY[p.owner]!;
-              return (
-                <text key={`p${c.id}`} className="y3-pc" x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={1.15} fill={fill} stroke={stroke} strokeWidth={0.05}>
-                  {glyph(p.type)}
-                </text>
-              );
+              return <SvgPiece key={`p${c.id}`} x={x} y={y} t={p.type} owner={p.owner} style={pieceStyle} />;
             })}
           </svg>
         </div>
@@ -171,6 +178,13 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme }: Props & { dark: b
                 </>
               )}
             </div>
+            {view.clock && (
+              <Clocks
+                clock={view.clock}
+                running={view.clock.turnStart !== null && !view.over ? view.turn : null}
+                labels={view.players.map((_, i) => ({ name: SIDE_NAME[i]!, color: ARMY[i]![0] }))}
+              />
+            )}
             {view.over && <p className="ch-note warn">{view.over.reason}</p>}
             {view.me !== null && !view.over && <p className="ch-sub">Tu as les {SIDE_NAME[view.me]}.</p>}
             {msg && <p className="ch-note">{msg}</p>}
@@ -245,6 +259,39 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme }: Props & { dark: b
         </div>
       )}
     </div>
+  );
+}
+
+const NEON = ['#5fe8ff', '#ffb13b', '#ff5fa8'];
+/** Une pièce sur le plateau en Y, dans le style choisi. */
+function SvgPiece({ x, y, t, owner, style }: { x: number; y: number; t: PieceType; owner: P; style: PieceStyle }) {
+  const [fill, stroke] = ARMY[owner]!;
+  const common = { className: 'y3-pc', x, y, textAnchor: 'middle' as const, dominantBaseline: 'central' as const };
+  if (style === 'tokens')
+    return (
+      <g className="y3-hl">
+        <circle cx={x} cy={y} r={0.5} fill={fill} stroke={stroke} strokeWidth={0.07} />
+        <text {...common} fontSize={0.55} fontWeight={800} fill={stroke} style={{ fontFamily: "'Bricolage Grotesque', system-ui, sans-serif" }}>
+          {LETTER[t]}
+        </text>
+      </g>
+    );
+  if (style === 'neon')
+    return (
+      <text {...common} fontSize={1.15} fill="none" stroke={NEON[owner]} strokeWidth={0.06} filter="url(#y3-glow)">
+        {FILLED[t] + '\uFE0E'}
+      </text>
+    );
+  if (style === 'diagram')
+    return (
+      <text {...common} fontSize={1.15} fill={owner === 0 ? '#1e2533' : fill} stroke="none">
+        {(owner === 0 ? HOLLOW[t] : FILLED[t]) + '\uFE0E'}
+      </text>
+    );
+  return (
+    <text {...common} fontSize={1.15} fill={fill} stroke={stroke} strokeWidth={0.05}>
+      {glyph(t)}
+    </text>
   );
 }
 

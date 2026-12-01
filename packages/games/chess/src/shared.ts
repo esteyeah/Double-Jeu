@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PlayerId } from '@arcade/game-sdk';
+import { timeSchema, type ClockView } from './clock';
 
 export type Color = 'w' | 'b';
 export type PieceType = 'k' | 'q' | 'r' | 'b' | 'n' | 'p';
@@ -25,6 +26,7 @@ export const configSchema = z.object({
   walled: z.boolean(),
   /** Répartition des joueurs : équipes équilibrées, ou un joueur seul contre tous les autres. */
   teams: z.enum(['balanced', 'solo']),
+  time: timeSchema,
 });
 export type ChessConfig = z.infer<typeof configSchema>;
 
@@ -122,6 +124,8 @@ export interface ChessView {
   drawOffer: Color | null;
   /** Demande de retour au coup précédent, en attente de l'adversaire. */
   undoRequest: Color | null;
+  /** Pendule (null = sans pendule). Index 0 = Blancs, 1 = Noirs. */
+  clock: ClockView | null;
   /** Le demandeur peut-il revenir en arrière maintenant ? */
   canUndo: Record<Color, boolean>;
   /** Fin de partie : toutes les positions, pour revoir la partie. */

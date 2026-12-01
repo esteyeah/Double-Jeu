@@ -33,6 +33,17 @@ export function OnlineGame({
     return () => clearTimeout(t);
   }, [error]);
 
+  // Fin de partie : Échap ramène tout le monde au salon, avec le même code.
+  const ended = !!snapshot?.result;
+  useEffect(() => {
+    if (!ended) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') void request('room:backToLobby', {});
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ended]);
+
   if (!game || !snapshot) return <p className="text-muted">Chargement de la partie…</p>;
 
   const seated = room.seats.some((s) => s.id === me && !s.isBot);
@@ -77,10 +88,10 @@ export function OnlineGame({
               <Button variant="primary" onClick={() => request('room:start', {})}>
                 Rejouer
               </Button>
-              <Button onClick={() => request('room:backToLobby', {})}>Retour au salon</Button>
+              <Button onClick={() => request('room:backToLobby', {})}>Retour au salon (Échap)</Button>
             </div>
           ) : (
-            <p className="text-center text-sm text-muted">En attente de l’hôte pour la suite…</p>
+            <Button onClick={() => request('room:backToLobby', {})}>Retour au salon (Échap)</Button>
           )}
         </>
       )}
@@ -198,11 +209,13 @@ function ImmersiveOnline({
               <>
                 <StageButton onClick={() => request('room:start', {})}>Rejouer</StageButton>
                 <StageButton tone="secondary" onClick={() => request('room:backToLobby', {})}>
-                  Retour au salon
+                  Retour au salon (Échap)
                 </StageButton>
               </>
             ) : (
-              <p className="text-sm opacity-75">En attente de l’hôte pour la suite…</p>
+              <StageButton tone="secondary" onClick={() => request('room:backToLobby', {})}>
+                Retour au salon (Échap)
+              </StageButton>
             )
           }
         />

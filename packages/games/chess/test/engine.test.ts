@@ -7,7 +7,7 @@ const players: PlayerInfo[] = [
   { id: 'a', name: 'Alice', isBot: false },
   { id: 'b', name: 'Bob', isBot: false },
 ];
-const base: ChessConfig = { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced' };
+const base: ChessConfig = { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced', time: 'none' };
 
 function perft(s: Core, d: number): number {
   if (!d) return 1;
@@ -72,6 +72,34 @@ describe('équipes', () => {
   });
   it('des parties en équipe entre bots se terminent', () => {
     for (let i = 0; i < 20; i++) simulate<ChessState>(chess, many(2 + (i % 5)), seededRng(i), { config: { ...base, teams: i % 2 ? 'solo' : 'balanced' }, maxSteps: 3000 });
+  });
+});
+
+describe('pendules', () => {
+  const play = (st: ChessState, by: string, mv: unknown, now: number) => {
+    const out = applyMove<ChessState>(chess, st, by, mv, seededRng(1), now);
+    if (!out.ok) throw new Error(out.error);
+    return out.state;
+  };
+  it('temps total : débite le joueur, ajoute l’incrément, perd au temps', () => {
+    let s = chess.setup(players, { ...base, time: 'blitz3' }, seededRng(1));
+    const w = s.players.w[0]!.id,
+      b = s.players.b[0]!.id;
+    expect(chess.deadline!(s)).toBeNull(); // premier coup libre
+    s = play(s, w, { t: 'move', fr: 6, fc: 4, tr: 4, tc: 4 }, 1_000);
+    expect(chess.deadline!(s)).toBe(1_000 + 180_000);
+    s = play(s, b, { t: 'move', fr: 1, fc: 4, tr: 3, tc: 4 }, 11_000);
+    expect(s.clock.left[1]).toBe(180_000 - 10_000 + 2_000);
+    const lost = chess.onDeadline!(s, seededRng(1), 999_999);
+    expect(lost.core.over?.winner).toBe('b');
+  });
+  it('temps par coup : le délai repart à chaque coup', () => {
+    let s = chess.setup(players, { ...base, time: 'move15' }, seededRng(1));
+    const w = s.players.w[0]!.id,
+      b = s.players.b[0]!.id;
+    s = play(s, w, { t: 'move', fr: 6, fc: 4, tr: 4, tc: 4 }, 0);
+    s = play(s, b, { t: 'move', fr: 1, fc: 4, tr: 3, tc: 4 }, 14_000);
+    expect(chess.deadline!(s)).toBe(14_000 + 15_000);
   });
 });
 

@@ -319,7 +319,9 @@ export class Room {
   }
 
   backToLobby(playerId: PlayerId): Ack {
-    const denied = this.requireHost(playerId);
+    // Partie terminée : n'importe quel joueur peut ramener tout le monde au salon (même code).
+    // Pendant une partie, seul l'hôte peut l'interrompre.
+    const denied = this.status === 'playing' ? this.requireHost(playerId) : null;
     if (denied) return denied;
     if (this.status === 'lobby') return ok;
     const aborted = this.status === 'playing';

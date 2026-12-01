@@ -8,7 +8,8 @@
     "./client": "./src/client/Board.tsx",
     "./classic": "./src/client/Classic.tsx",
     "./theme": "./src/client/theme.ts",
-    "./skin": "./src/client/skin.tsx"
+    "./skin": "./src/client/skin.tsx",
+    "./pieces": "./src/client/pieces.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -22,12 +22,12 @@ describe('plateau en Y', () => {
     GEO.ortho.forEach((ns, a) => ns.forEach((b) => expect(GEO.cells[a]!.dark).not.toBe(GEO.cells[b]!.dark)));
   });
   it('propose 20 coups à chaque camp au départ', () => {
-    const s = chess3.setup(players, {}, seededRng(1));
+    const s = chess3.setup(players, { time: 'none' }, seededRng(1));
     for (const p of SEATS) expect(legalMoves({ ...s, turn: p }, p).length).toBe(20);
   });
   it('des centaines de parties à trois entre bots se terminent sans erreur', () => {
     for (let i = 0; i < 150; i++) {
-      const { state } = simulate<Y3State>(chess3, players, seededRng(i), { maxSteps: 5000 });
+      const { state } = simulate<Y3State>(chess3, players, seededRng(i), { maxSteps: 5000, config: { time: i % 3 ? 'none' : 'move30' } });
       expect(state.over).not.toBeNull();
     }
   }, 300_000);

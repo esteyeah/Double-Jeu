@@ -1,4 +1,5 @@
 import type { GameMeta, GameModule, PlayerId, PlayerInfo } from '@arcade/game-sdk';
+import { clockDeadline, clockView, newClock, passTurn, timeSetting, timeoutReason, type Clock } from '@arcade/chess';
 import { GEO, SEATS, type P } from './geometry';
 import { chess3Bot } from './bot';
 import {
@@ -26,6 +27,7 @@ export interface Y3State {
   over: { winner: P | null; reason: string } | null;
   /** Demi-coups sans prise ni coup de pion (règle des 75 coups, comptée par tour de table). */
   quiet: number;
+  clock: Clock;
 }
 
 interface Full extends Y3Legal {
@@ -43,6 +45,8 @@ export const chess3Meta: GameMeta = {
   durationMinutes: [15, 45],
   supportsHotseat: true,
   supportsBots: true,
+  settings: [timeSetting],
+  hotseatDefaults: { time: 'none' },
   rules: [
     'Trois joueurs, trois armées, un plateau hexagonal de 96 cases. On joue à tour de rôle : Blancs, Rouges, puis Noirs.',
     'Les pièces se déplacent comme aux échecs. Une ligne droite continue tout droit d’une case à l’autre ; une diagonale passe par les coins. Au centre, six cases se touchent par un coin : une diagonale qui le traverse peut repartir dans plusieurs directions.',
@@ -207,13 +211,52 @@ function advance(s: Y3State, from: P, notes: string[]): Y3State {
   return { ...s, turn: t };
 }
 
+function applyInner(s: Y3State, by: PlayerId, mv: Y3Move): Y3State {
+  const p = s.players.findIndex((x) => x.id === by) as P;
+  const notes: string[] = [];
+  if (mv.t === 'resign') {
+    let n = eliminate({ ...s, history: [...s.history, { p, t: 'abandonne' }] }, p);
+    if (s.turn === p) return advance(n, p, notes);
+    const left = SEATS.filter((x) => n.alive[x]);
+    if (left.length === 1) n = { ...n, over: { winner: left[0]!, reason: `${SIDE_NAME[left[0]!]} sont les derniers en jeu` } };
+    return n;
+  }
+  const m = legalMoves(s, p).find((x) => x.from === mv.from && x.to === mv.to)!;
+  const type = s.board[m.from]!.type;
+  const out = doMove(s, m, mv.promo ?? 'q');
+  let n = out.s;
+  const taken = s.taken.map((x) => x.slice());
+  if (out.captured) taken[p]!.push({ t: out.captured.type, owner: out.captured.owner });
+  let text = m.castle ? (GEO.backRank[p]!.indexOf(m.to) === 6 ? 'O-O' : 'O-O-O') : `${FR[type]}${cellName(m.from)}${m.capture ? '×' : '–'}${cellName(m.to)}${m.needPromo ? '=' + FR[mv.promo ?? 'q'] : ''}`;
+  n = { ...n, taken, lastMove: { from: m.from, to: m.to }, quiet: out.captured || type === 'p' ? 0 : s.quiet + 1 };
+  // Roi pris : son camp est éliminé.
+  if (out.captured?.type === 'k') {
+    notes.push(`roi des ${SIDE_NAME[out.captured.owner]} pris : éliminés`);
+    n = eliminate(n, out.captured.owner);
+  }
+  if (SEATS.some((x) => x !== p && n.alive[x] && inCheck(n, x))) text += '+';
+  n = advance(n, p, notes);
+  if (notes.length) text += ` (${notes.join(', ')})`;
+  return { ...n, history: [...s.history, { p, t: text }] };
+}
+
+/** Pendule : le joueur qui vient de jouer est débité, celle du suivant démarre (le 1er coup n'est pas compté). */
+function tick(prev: Y3State, next: Y3State, now: number, timedOut = false): Y3State {
+  if (next.clock.tc === 'none') return next;
+  if (next.over) return { ...next, clock: passTurn(next.clock, prev.turn, now, false) };
+  if (timedOut) return { ...next, clock: { ...next.clock, turnStart: now } };
+  if (next.clock.turnStart === null) return { ...next, clock: { ...next.clock, turnStart: now } };
+  if (next.turn !== prev.turn) return { ...next, clock: passTurn(next.clock, prev.turn, now) };
+  return next;
+}
+
 export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
   meta: chess3Meta,
   configSchema,
-  defaultConfig: {},
+  defaultConfig: { time: 'none' },
   moveSchema,
 
-  setup(players: PlayerInfo[], _config, rng) {
+  setup(players: PlayerInfo[], config, rng) {
     const order = rng.shuffle(players).map((p) => ({ id: p.id, name: p.name }));
     const board: (Piece | null)[] = Array(GEO.cells.length).fill(null);
     let id = 0;
@@ -223,7 +266,7 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
         board[cell] = { id: ++id, type: back[f]!, owner: p, moved: false };
         board[GEO.forward[p]!.get(cell)!] = { id: ++id, type: 'p', owner: p, moved: false };
       });
-    return { players: order, board, turn: 0, alive: [true, true, true], lastMove: null, history: [], taken: [[], [], []], over: null, quiet: 0 };
+    return { players: order, board, turn: 0, alive: [true, true, true], lastMove: null, history: [], taken: [[], [], []], over: null, quiet: 0, clock: newClock(config.time, 3) };
   },
 
   expectedActors(s) {
@@ -240,33 +283,22 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
     return legalMoves(s, p).some((m) => m.from === mv.from && m.to === mv.to) ? null : 'Coup impossible.';
   },
 
-  apply(s, by, mv) {
-    const p = s.players.findIndex((x) => x.id === by) as P;
+  apply(s, by, mv, _rng, now) {
+    return tick(s, applyInner(s, by, mv), now);
+  },
+
+  deadline(s) {
+    return s.over ? null : clockDeadline(s.clock, s.turn);
+  },
+
+  onDeadline(s, _rng, now) {
+    // Temps écoulé : le joueur au trait est éliminé, la partie continue entre les autres.
+    const p = s.turn;
     const notes: string[] = [];
-    if (mv.t === 'resign') {
-      let n = eliminate({ ...s, history: [...s.history, { p, t: 'abandonne' }] }, p);
-      if (s.turn === p) return advance(n, p, notes);
-      const left = SEATS.filter((x) => n.alive[x]);
-      if (left.length === 1) n = { ...n, over: { winner: left[0]!, reason: `${SIDE_NAME[left[0]!]} sont les derniers en jeu` } };
-      return n;
-    }
-    const m = legalMoves(s, p).find((x) => x.from === mv.from && x.to === mv.to)!;
-    const type = s.board[m.from]!.type;
-    const out = doMove(s, m, mv.promo ?? 'q');
-    let n = out.s;
-    const taken = s.taken.map((x) => x.slice());
-    if (out.captured) taken[p]!.push({ t: out.captured.type, owner: out.captured.owner });
-    let text = m.castle ? (GEO.backRank[p]!.indexOf(m.to) === 6 ? 'O-O' : 'O-O-O') : `${FR[type]}${cellName(m.from)}${m.capture ? '×' : '–'}${cellName(m.to)}${m.needPromo ? '=' + FR[mv.promo ?? 'q'] : ''}`;
-    n = { ...n, taken, lastMove: { from: m.from, to: m.to }, quiet: out.captured || type === 'p' ? 0 : s.quiet + 1 };
-    // Roi pris : son camp est éliminé.
-    if (out.captured?.type === 'k') {
-      notes.push(`roi des ${SIDE_NAME[out.captured.owner]} pris : éliminés`);
-      n = eliminate(n, out.captured.owner);
-    }
-    if (SEATS.some((x) => x !== p && n.alive[x] && inCheck(n, x))) text += '+';
+    let n = eliminate({ ...s, clock: passTurn(s.clock, p, now) }, p);
     n = advance(n, p, notes);
-    if (notes.length) text += ` (${notes.join(', ')})`;
-    return { ...n, history: [...s.history, { p, t: text }] };
+    const text = [timeoutReason(s.clock, SIDE_NAME[p]) + ' : éliminés', ...notes].join(', ');
+    return tick(s, { ...n, history: [...s.history, { p, t: text }] }, now, true);
   },
 
   view(s, viewer) {
@@ -288,6 +320,7 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
       taken: s.taken,
       over: s.over,
       legal,
+      clock: clockView(s.clock),
     };
   },
 

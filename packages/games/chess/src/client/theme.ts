@@ -106,5 +106,23 @@ export const CHESS_CSS = `
 .ch-promo .opts button{aspect-ratio:1;border-radius:12px;border:1px solid var(--ch-line);background:var(--sq-l);cursor:pointer;font-family:'Noto Sans Symbols 2','Segoe UI Symbol','DejaVu Sans',serif;font-size:44px;line-height:1}
 .ch-reveal{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:620px){.ch-reveal{grid-template-columns:1fr}}
+.ch-select{font:inherit;font-size:12px;text-transform:none;letter-spacing:0;color:var(--ch-accent);background:transparent;border:0;cursor:pointer}
+.ch-select option{color:#18202d;background:#fff}
+.ch-pc.ps-diagram{color:#1e2533;-webkit-text-stroke:0;filter:none}
+.ch-pc.ps-diagram.w{color:#1e2533}
+.ch-pc.ps-neon.w{color:transparent;-webkit-text-stroke:.45cqi #5fe8ff;filter:drop-shadow(0 0 .6cqi #5fe8ff)}
+.ch-pc.ps-neon.b{color:transparent;-webkit-text-stroke:.45cqi #ff5fa8;filter:drop-shadow(0 0 .6cqi #ff5fa8)}
+.ch-tok{position:relative;z-index:1;pointer-events:none;display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;
+  font-family:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;font-weight:800;font-size:.55em;line-height:1;box-shadow:0 .3cqi .6cqi rgba(0,0,0,.35)}
+.ch-tok.w{background:var(--pw);color:#1e2533;border:.35cqi solid #1e2533}
+.ch-tok.b{background:#1a1f2b;color:#f2f4f7;border:.35cqi solid #c9d2de}
+.ch-clocks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:stretch}
+.ch-clock{flex:1 1 120px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--ch-line);background:var(--ch-surface2);opacity:.75}
+.ch-clock b{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:22px;font-variant-numeric:tabular-nums}
+.ch-clock.on{opacity:1;border-color:var(--ch-accent);box-shadow:0 0 0 1px var(--ch-accent)}
+.ch-clock.low b{color:var(--danger)}
+.ch-clock-name{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ch-muted)}
+.ch-clock-name i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ch-muted)}
+.ch-clock-tc{width:100%;font-size:12px;color:var(--ch-muted)}
 @media (prefers-reduced-motion:reduce){.ch *{transition:none!important;animation:none!important}}
 `;
