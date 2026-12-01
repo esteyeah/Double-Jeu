@@ -178,6 +178,8 @@ export const CDEF: Record<string, CDef> = {
    si l'adversaire la casse entre-temps, le compteur repart à zéro. */
 interface MDef {
   text: string;
+  /** Difficulté : 1 facile, 2 moyenne, 3 difficile. Les deux camps tirent dans le même niveau. */
+  tier?: 1 | 2 | 3;
   conflicts?: string[];
   hold?: number;
   cond?: (s: Core, c: Color, sq?: Sq) => boolean;
@@ -192,27 +194,39 @@ const at = (s: Core, sq?: Sq) => (sq ? s.board[sq[0]][sq[1]] : null);
 const near = (a: [number, number, any], b: [number, number, any]) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) === 1;
 const capPoints = (s: Core, c: Color) => (Object.entries(s.stats[c].cap) as [PieceType, number][]).reduce((a, [t, n]) => a + VAL[t] * n, 0);
 export const MDEF: Record<string, MDef> = {
-  queen: { text: 'Capture la dame adverse', done: (s, c) => s.stats[c].cap.q >= 1 },
-  rooks: { text: 'Capture les deux tours adverses', done: (s, c) => s.stats[c].cap.r >= 2 },
-  bishops: { text: 'Capture les deux fous adverses', done: (s, c) => s.stats[c].cap.b >= 2 },
-  knights: { text: 'Capture les deux cavaliers adverses', done: (s, c) => s.stats[c].cap.n >= 2 },
-  minors: { text: 'Capture 3 pièces mineures (fous ou cavaliers)', done: (s, c) => s.stats[c].cap.b + s.stats[c].cap.n >= 3 },
-  pawns: { text: 'Capture 6 pions adverses', done: (s, c) => s.stats[c].cap.p >= 6, progress: (s, c) => `${s.stats[c].cap.p}/6` },
+  queen: {
+    tier: 2, text: 'Capture la dame adverse', done: (s, c) => s.stats[c].cap.q >= 1 },
+  rooks: {
+    tier: 3, text: 'Capture les deux tours adverses', done: (s, c) => s.stats[c].cap.r >= 2 },
+  bishops: {
+    tier: 2, text: 'Capture les deux fous adverses', done: (s, c) => s.stats[c].cap.b >= 2 },
+  knights: {
+    tier: 2, text: 'Capture les deux cavaliers adverses', done: (s, c) => s.stats[c].cap.n >= 2 },
+  minors: {
+    tier: 2, text: 'Capture 3 pièces mineures (fous ou cavaliers)', done: (s, c) => s.stats[c].cap.b + s.stats[c].cap.n >= 3 },
+  pawns: {
+    tier: 2, text: 'Capture 6 pions adverses', done: (s, c) => s.stats[c].cap.p >= 6, progress: (s, c) => `${s.stats[c].cap.p}/6` },
   material: {
+    tier: 2,
     text: 'Capture 15 points de matériel (pion 1, cavalier et fou 3, tour 5, dame 9)',
     done: (s, c) => capPoints(s, c) >= 15,
     progress: (s, c) => `${capPoints(s, c)}/15`,
   },
-  promote: { text: 'Fais promouvoir un pion', done: (s, c) => s.stats[c].promos >= 1 },
-  checks: { text: 'Mets le roi adverse en échec 5 fois', done: (s, c) => s.stats[c].checks >= 5, progress: (s, c) => `${s.stats[c].checks}/5` },
-  kingcap: { text: 'Capture une pièce avec ton roi', conflicts: ['kingcap', 'kingstill'], done: (s, c) => s.stats[c].kingCaps >= 1 },
+  promote: {
+    tier: 2, text: 'Fais promouvoir un pion', done: (s, c) => s.stats[c].promos >= 1 },
+  checks: {
+    tier: 2, text: 'Mets le roi adverse en échec 5 fois', done: (s, c) => s.stats[c].checks >= 5, progress: (s, c) => `${s.stats[c].checks}/5` },
+  kingcap: {
+    tier: 2, text: 'Capture une pièce avec ton roi', conflicts: ['kingcap', 'kingstill'], done: (s, c) => s.stats[c].kingCaps >= 1 },
   kingwalk: {
+    tier: 3,
     text: 'Garde ton roi dans la moitié adverse pendant 2 de tes tours',
     conflicts: ['kingstill'],
     hold: 2,
     cond: (s, c) => pieces(s, c, 'k').some(([r]) => rel(c, r) >= 4),
   },
   center: {
+    tier: 3,
     text: 'Occupe d4, e4, d5 et e5 en même temps pendant 3 de tes tours',
     conflicts: ['nofile', 'norank'],
     hold: 3,
@@ -223,49 +237,61 @@ export const MDEF: Record<string, MDef> = {
       }),
   },
   rook7: {
+    tier: 3,
     text: 'Garde une tour sur ta 7e rangée (la 2e des adversaires) pendant 3 de tes tours',
     conflicts: ['norank', 'rooklate'],
     hold: 3,
     cond: (s, c) => pieces(s, c, 'r').some(([r]) => rel(c, r) === 6),
   },
-  outpost: { text: 'Garde un cavalier dans la moitié adverse pendant 4 de tes tours', hold: 4, cond: (s, c) => pieces(s, c, 'n').some(([r]) => rel(c, r) >= 4) },
+  outpost: {
+    tier: 2, text: 'Garde un cavalier dans la moitié adverse pendant 4 de tes tours', hold: 4, cond: (s, c) => pieces(s, c, 'n').some(([r]) => rel(c, r) >= 4) },
   pawnwall: {
+    tier: 2,
     text: 'Aie 3 pions sur ta 5e rangée en même temps pendant 3 de tes tours',
     conflicts: ['norank'],
     hold: 3,
     cond: (s, c) => pieces(s, c, 'p').filter(([r]) => rel(c, r) === 4).length >= 3,
   },
   queendeep: {
+    tier: 3,
     text: 'Garde ta dame sur la dernière rangée adverse pendant 2 de tes tours',
     conflicts: ['queenlate', 'queendark'],
     hold: 2,
     cond: (s, c) => pieces(s, c, 'q').some(([r]) => rel(c, r) === 7),
   },
-  enpassant: { text: 'Fais une prise en passant', done: (s, c) => s.stats[c].ep >= 1 },
-  underpromo: { text: 'Fais promouvoir un pion en cavalier', done: (s, c) => s.stats[c].promoN >= 1 },
-  twoqueens: { text: 'Aie deux dames en même temps sur l’échiquier', done: (s, c) => pieces(s, c, 'q').length >= 2 },
+  enpassant: {
+    tier: 2, text: 'Fais une prise en passant', done: (s, c) => s.stats[c].ep >= 1 },
+  underpromo: {
+    tier: 3, text: 'Fais promouvoir un pion en cavalier', done: (s, c) => s.stats[c].promoN >= 1 },
+  twoqueens: {
+    tier: 3, text: 'Aie deux dames en même temps sur l’échiquier', done: (s, c) => pieces(s, c, 'q').length >= 2 },
   allcap: {
+    tier: 3,
     text: 'Capture une pièce avec chacun de tes types de pièces (pion, cavalier, fou, tour, dame et roi)',
     conflicts: ['queencap', 'kingcap', 'bishopcap', 'knightcap', 'rookcap'],
     done: (s, c) => new Set(s.stats[c].capPairs.map((x) => x[0])).size >= 6,
     progress: (s, c) => `${new Set(s.stats[c].capPairs.map((x) => x[0])).size}/6`,
   },
   knightchecks: {
+    tier: 2,
     text: 'Mets le roi adverse en échec 3 fois avec un cavalier',
     conflicts: ['nocheck'],
     done: (s, c) => s.stats[c].knightChecks >= 3,
     progress: (s, c) => `${s.stats[c].knightChecks}/3`,
   },
   pawnbig: {
+    tier: 2,
     text: 'Capture une tour ou la dame adverse avec un pion',
     done: (s, c) => s.stats[c].capPairs.some((x) => x === 'p>r' || x === 'p>q'),
   },
   kingcenter: {
+    tier: 3,
     text: 'Amène ton roi sur d4, e4, d5 ou e5',
     conflicts: ['kingstill', 'nofile', 'norank'],
     done: (s, c) => pieces(s, c, 'k').some(([r, f]) => (r === 3 || r === 4) && (f === 3 || f === 4)),
   },
   pawnstorm: {
+    tier: 2,
     text: 'Garde 3 pions dans la moitié adverse pendant 2 de tes tours',
     conflicts: ['norank'],
     hold: 2,
@@ -273,17 +299,20 @@ export const MDEF: Record<string, MDef> = {
   },
   // ───── Missions loufoques ─────
   holdsq: {
+    tier: 2,
     text: 'Garde une de tes pièces sur la case {sq} pendant 5 de tes tours',
     hold: 5,
     pickSq: (rng) => rng.pick(CENTRALISH),
     cond: (s, c, q) => at(s, q)?.color === c,
   },
   capsq: {
+    tier: 2,
     text: 'Capture une pièce adverse sur la case {sq}',
     pickSq: (rng) => rng.pick(ANY_MID),
     done: (s, c, q) => !!q && s.stats[c].capSquares.includes(q[0] * 8 + q[1]),
   },
   knightsq: {
+    tier: 2,
     text: 'Pose un cavalier sur la case {sq} et garde-le 3 de tes tours',
     hold: 3,
     pickSq: (rng) => rng.pick(CENTRALISH),
@@ -293,16 +322,19 @@ export const MDEF: Record<string, MDef> = {
     },
   },
   kingcorner: {
-    text: 'Amène ton roi dans un coin de l’échiquier (a1, h1, a8 ou h8)',
+    tier: 3,
+    text: 'Amène ton roi dans un coin du camp adverse (a8 ou h8 pour les Blancs, a1 ou h1 pour les Noirs)',
     conflicts: ['kingstill', 'edges'],
-    done: (s, c) => pieces(s, c, 'k').some(([r, f]) => (r === 0 || r === 7) && (f === 0 || f === 7)),
+    done: (s, c) => pieces(s, c, 'k').some(([r, f]) => rel(c, r) === 7 && (f === 0 || f === 7)),
   },
   lazyking: {
+    tier: 2,
     text: 'Ne bouge jamais ton roi (ni roque) pendant tes 25 premiers coups',
     done: (s, c) => s.moveCount[c] >= 25 && pieces(s, c, 'k').some(([, , p]) => !p.moved),
     progress: (s, c) => (pieces(s, c, 'k').some(([, , p]) => !p.moved) ? `${Math.min(s.moveCount[c], 25)}/25` : 'ratée'),
   },
   rimknights: {
+    tier: 1,
     text: 'Garde tes deux cavaliers sur le bord de l’échiquier en même temps pendant 3 de tes tours',
     conflicts: ['edges'],
     hold: 3,
@@ -312,6 +344,7 @@ export const MDEF: Record<string, MDef> = {
     },
   },
   hug: {
+    tier: 1,
     text: 'Garde ta dame collée à ton roi pendant 4 de tes tours',
     hold: 4,
     cond: (s, c) => {
@@ -320,6 +353,7 @@ export const MDEF: Record<string, MDef> = {
     },
   },
   doubledrooks: {
+    tier: 1,
     text: 'Aligne tes deux tours sur la même colonne pendant 3 de tes tours',
     hold: 3,
     cond: (s, c) => {
@@ -328,12 +362,14 @@ export const MDEF: Record<string, MDef> = {
     },
   },
   pawnparade: {
+    tier: 1,
     text: 'Joue 6 coups de pion d’affilée',
     conflicts: ['pawnstreak', 'sametype', 'nodouble'],
     done: (s, c) => s.stats[c].maxPawnStreak >= 6,
     progress: (s, c) => `${Math.min(s.stats[c].maxPawnStreak, 6)}/6`,
   },
   pawndiag: {
+    tier: 1,
     text: 'Forme une chaîne de 4 pions en diagonale qui se touchent',
     done: (s, c) => {
       const has = (r: number, f: number) => !!s.board[r]?.[f] && s.board[r][f].color === c && s.board[r][f].type === 'p';
@@ -343,6 +379,7 @@ export const MDEF: Record<string, MDef> = {
     },
   },
   twobishops: {
+    tier: 2,
     text: 'Garde tes deux fous jusqu’à ton 25e coup',
     done: (s, c) => s.moveCount[c] >= 25 && pieces(s, c, 'b').length >= 2,
     progress: (s, c) => `${Math.min(s.moveCount[c], 25)}/25`,
@@ -364,6 +401,7 @@ export function missionProgress(s: Core, c: Color): string {
 }
 export function dealSecrets(s: Core, rng: Rng): void {
   const n = s.cfg.constraints;
+  const tier = rng.pick([1, 2, 2, 3] as const);
   for (const c of ['w', 'b'] as const) {
     const keys: string[] = [];
     const groups: string[] = [];
@@ -377,7 +415,10 @@ export function dealSecrets(s: Core, rng: Rng): void {
     s.secrets[c].constraints = keys.map((k) => ({ key: k, ...CDEF[k]!.gen(rng) }));
     // Les deux camps ont toujours des missions différentes.
     const otherKey = s.secrets[c === 'w' ? 'b' : 'w'].mission?.key;
-    const pool = Object.keys(MDEF).filter((m) => m !== otherKey && !(MDEF[m]!.conflicts ?? []).some((k) => keys.includes(k)));
+    const fits = (m: string) => m !== otherKey && !(MDEF[m]!.conflicts ?? []).some((k) => keys.includes(k));
+    // Même niveau de difficulté pour les deux camps (repli sur un niveau voisin si rien ne convient).
+    const tiers = [tier, tier === 2 ? 1 : 2, 3, 1];
+    const pool = tiers.map((t) => Object.keys(MDEF).filter((m) => (MDEF[m]!.tier ?? 2) === t && fits(m))).find((p) => p.length)!;
     const mk = rng.pick(pool);
     const d = MDEF[mk]!;
     const msq = d.pickSq?.(rng);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyMove, seededRng, simulate, type PlayerInfo } from '@arcade/game-sdk';
 import { chess, type ChessConfig, type ChessState } from '../src';
-import { legalMoves, newCore, simMove, type Core } from '../src/core';
+import { MDEF, legalMoves, newCore, simMove, type Core } from '../src/core';
 
 const players: PlayerInfo[] = [
   { id: 'a', name: 'Alice', isBot: false },
@@ -109,6 +109,7 @@ describe('missions', () => {
       const s = chess.setup(players, { ...base, modes: ['missions'] }, seededRng(i));
       expect(s.core.secrets.w.mission!.key).not.toBe(s.core.secrets.b.mission!.key);
       expect(s.core.secrets.w.mission!.text).not.toContain('{sq}');
+      expect(MDEF[s.core.secrets.w.mission!.key]!.tier).toBe(MDEF[s.core.secrets.b.mission!.key]!.tier);
     }
   });
 });
