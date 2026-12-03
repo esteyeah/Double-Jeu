@@ -17,7 +17,7 @@ function bluffRound(s: GmState, tag: string): GmState {
   return play(s, b[1]!, { type: 'fake', text: `${tag} faux deux` });
 }
 
-describe('Gobe-Mouches', () => {
+describe('Mise en Boîte', () => {
   it('l’équipe qui bluffe voit la réponse, pas l’autre', () => {
     const s = gobe.setup(players(5), CFG, seededRng(2));
     const [b, g] = [s.teams[s.bluffer].members, s.teams[1 - s.bluffer]!.members];

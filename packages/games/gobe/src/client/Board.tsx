@@ -55,7 +55,7 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
       </style>
       <div className="gm-wrap">
         <header className="gm-head">
-          <h1 className="gm-title">Gobe-Mouches</h1>
+          <h1 className="gm-title">Mise en Boîte</h1>
           <div className="gm-chips">
             <span className="gm-chip">
               Tour <b>{view.round}</b>
@@ -153,7 +153,7 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
                       </>
                     ) : shown ? (
                       <b className="gm-bet">
-                        {shown[i]} 🪙{open && o.truth === false && shown[i]! > 0 ? ' gobés' : ''}
+                        {shown[i]} 🪙{open && o.truth === false && shown[i]! > 0 ? ' raflés' : ''}
                       </b>
                     ) : null}
                   </div>
@@ -191,7 +191,7 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
             <>
               <p>
                 {mode === 'hotseat' ? `${G.name}, ` : ''}répartissez vos {purse} jetons
-                <small>{left > 0 ? `Encore ${left} jeton${left > 1 ? 's' : ''} à placer.` : 'Les jetons posés sur un mensonge seront gobés par l’autre équipe.'}</small>
+                <small>{left > 0 ? `Encore ${left} jeton${left > 1 ? 's' : ''} à placer.` : 'Les jetons posés sur un mensonge seront raflés par l’autre équipe.'}</small>
               </p>
               <button type="button" className="gm-btn ghost" onClick={() => setStakes(stakes.map((_, k) => Math.floor(purse / OPTIONS) + (k < purse % OPTIONS ? 1 : 0)))}>
                 Répartir
@@ -209,7 +209,7 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
           {open && (
             <>
               <p>
-                {view.lost === 0 ? `Bien joué ! Les ${G.name} ne perdent aucun jeton.` : `Les ${B.name} gobent ${view.lost} jeton${view.lost > 1 ? 's' : ''} des ${G.name} 🪰`}
+                {view.lost === 0 ? `Bien joué ! Les ${G.name} ne perdent aucun jeton.` : `Les ${B.name} mettent les ${G.name} en boîte : ${view.lost} jeton${view.lost > 1 ? 's' : ''} raflé${view.lost > 1 ? 's' : ''} 📦`}
                 <small>{view.phase === 'over' ? 'Fin de la partie.' : 'Les rôles s’inversent au prochain tour.'}</small>
               </p>
               {view.phase === 'reveal' && actingAs && (

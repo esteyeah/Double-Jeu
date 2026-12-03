@@ -1,6 +1,6 @@
 /**
  * Questions peu connues (voire loufoques), avec leur vraie réponse, courte.
- * Partagées avec Gobe-Mouches. Les réponses doivent rester vraies : en cas de doute, on retire.
+ * Partagées avec Mise en Boîte. Les réponses doivent rester vraies : en cas de doute, on retire.
  */
 export interface Question {
   q: string;

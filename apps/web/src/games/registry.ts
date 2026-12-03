@@ -282,7 +282,7 @@ export const catalog: CatalogEntry[] = [
   },
   {
     id: 'gobe',
-    name: 'Gobe-Mouches',
+    name: 'Mise en Boîte',
     tagline: 'Deux équipes, une question insolite, trois réponses : misez vos jetons sur la vraie !',
     players: '4–12',
     ready: true,

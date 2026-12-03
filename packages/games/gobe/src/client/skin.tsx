@@ -42,10 +42,10 @@ export const skin: StageSkin = {
   },
   icons: { win: <Glyph size={84} />, lose: <Glyph size={70} />, handoff: <Glyph size={64} /> },
   words: {
-    handoffKicker: 'Gobe-Mouches',
+    handoffKicker: 'Mise en Boîte',
     handoffLead: 'Passe le téléphone à',
     handoffWarning: 'L’autre équipe ne doit pas voir la réponse !',
     win: 'Personne ne vous la fait !',
-    lose: 'Vous avez tout gobé…',
+    lose: 'Vous vous êtes fait mettre en boîte…',
   },
 };

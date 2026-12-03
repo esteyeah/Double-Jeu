@@ -29,8 +29,8 @@ export interface GmState {
 
 export const gobeMeta: GameMeta = {
   id: 'gobe',
-  name: 'Gobe-Mouches',
-  tagline: 'Deux équipes, une question insolite, trois réponses : saurez-vous ne pas gober les mensonges ?',
+  name: 'Mise en Boîte',
+  tagline: 'Deux équipes, une question insolite, trois réponses : misez vos jetons sur la vraie sans vous faire mettre en boîte !',
   minPlayers: 4,
   maxPlayers: 12,
   durationMinutes: [15, 30],
@@ -60,7 +60,7 @@ export const gobeMeta: GameMeta = {
     'Deux équipes (joueurs 1, 3, 5… contre 2, 4, 6…), chacune avec un tas de jetons (15 par défaut).',
     `À chaque tour, une équipe découvre en secret une question insolite ET sa vraie réponse. Ses membres inventent ${FAKES} fausses réponses bien crédibles.`,
     'L’autre équipe voit les 3 réponses mélangées, en discute, puis répartit TOUS ses jetons sur les réponses de son choix : tout sur une seule si elle est sûre d’elle, ou réparti pour limiter les dégâts.',
-    'Les jetons posés sur la vraie réponse sont gardés. Ceux posés sur un mensonge sont gobés : ils passent à l’équipe qui a bluffé.',
+    'Les jetons posés sur la vraie réponse sont gardés. Ceux posés sur un mensonge sont raflés : ils passent à l’équipe qui a bluffé.',
     'Les rôles s’inversent à chaque tour. Une équipe sans jeton a perdu ; sinon, l’équipe la plus riche gagne à la fin des questions (en cas d’égalité, on continue).',
   ],
   hotseatDefaults: { tokens: 15, rounds: 8 },
@@ -210,7 +210,7 @@ export const gobe: GameModule<GmState, GmMove, GmView, GmConfig> = {
     return {
       winners: w.members,
       title: `Les ${w.name} gagnent !`,
-      detail: l.tokens <= 0 ? `Les ${l.name} ont gobé tous leurs jetons.` : `${w.tokens} jetons contre ${l.tokens}.`,
+      detail: l.tokens <= 0 ? `Les ${l.name} se sont fait rafler tous leurs jetons.` : `${w.tokens} jetons contre ${l.tokens}.`,
     };
   },
 
