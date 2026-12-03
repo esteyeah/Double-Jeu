@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyMove, seededRng, type PlayerInfo } from '@arcade/game-sdk';
-import { CARD_COUNT, QUESTIONS, bluff, cardArt, isTruth, type FsState } from '../src';
+import { CARD_COUNT, QUESTIONS, bluff, isTruth, type FsState } from '../src';
+import { CARD_TOTAL, cardInfo, cardSvg } from '../src/art';
 
 const players = (n: number): PlayerInfo[] => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `J${i}`, isBot: false }));
 function play(s: FsState, by: string, move: unknown): FsState {
@@ -15,8 +16,25 @@ describe('Trompe-l’Œil', () => {
   it('banque de questions et cartes', () => {
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(100);
     expect(new Set(QUESTIONS.map((q) => q.q)).size).toBe(QUESTIONS.length);
-    const looks = new Set(Array.from({ length: CARD_COUNT }, (_, i) => JSON.stringify({ ...cardArt(i), id: 0 })));
-    expect(looks.size).toBe(CARD_COUNT);
+  });
+
+  it('158 illustrations, toutes différentes, dans les quatre styles', () => {
+    expect(CARD_TOTAL).toBe(CARD_COUNT);
+    expect(CARD_COUNT).toBe(158);
+    const count: Record<string, number> = {};
+    const svgs = new Set<string>();
+    for (let i = 0; i < CARD_COUNT; i++) {
+      const { style } = cardInfo(i);
+      count[style] = (count[style] ?? 0) + 1;
+      const svg = cardSvg(i);
+      expect(svg.length).toBeGreaterThan(2000);
+      expect(svg).not.toMatch(/NaN|undefined/);
+      // les identifiants internes sont propres à la carte (plusieurs cartes cohabitent dans la page)
+      for (const m of svg.matchAll(/id="([^"]+)"/g)) expect(m[1]!.startsWith(`t${i}-`)).toBe(true);
+      svgs.add(svg.replace(new RegExp(`t${i}-`, 'g'), ''));
+    }
+    expect(count).toEqual({ conte: 90, abstrait: 30, collage: 30, papier: 8 });
+    expect(svgs.size).toBe(CARD_COUNT);
   });
 
   it('isTruth reconnaît la vraie réponse sous d’autres formes', () => {
