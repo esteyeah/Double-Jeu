@@ -16,6 +16,13 @@ Jeux disponibles :
 - **Platine** (1 à 10 joueurs) : jeu musical de frise chronologique. Un extrait de 30 secondes est joué (aperçu public trouvé par le serveur sur iTunes, ou Deezer en secours) et le joueur le glisse à la bonne année sur sa frise. Les autres peuvent contester avec un jeton et rafler la carte s'ils ont raison ; annoncer l'année exacte rapporte un jeton. Thèmes combinables : chanson française, tubes internationaux, rap & hip-hop, musiques de films, disco/dance/électro, rock (environ 300 titres). Mode « titre affiché » sans le son. Bots possibles.
 - **Échecs Sournois** (2 à 8 joueurs, en équipes au-delà de 2 : équilibrées ou un contre tous) : les échecs complets, avec des modes combinables choisis par l'hôte : Freestyle / Chess960 (rangée arrière tirée au hasard), missions secrètes (contraintes cachées et mission, nombre de contraintes et récompense réglables), cases effondrées (une case se fissure à chaque passage et s'effondre au 3e ; option « roi enfermé = défaite »), imposteur (un pion et une pièce adverses qui changent de camp), échange (3 fois par partie, deux pièces du même type échangent leur place) et à l'aveugle. En ligne : prémoves et flèches au clic droit. Bot simple possible.
 - **Échecs en Y** (3 joueurs) : les échecs à trois sur un plateau hexagonal de 96 cases (Blancs, Rouges, Noirs). Lignes droites et diagonales suivent la géométrie du plateau ; au centre, une diagonale peut repartir dans plusieurs directions. Un joueur maté, bloqué ou dont le roi est pris est éliminé ; le dernier en jeu gagne. Bots possibles.
+- **Écho** (3 à 8 joueurs) : coopératif. Chacun écrit en secret un indice d'un mot pour faire deviner un mot mystère ; les indices identiques ou trop proches s'annulent. Sans bots.
+- **Coffres Piégés** (3 à 6 joueurs) : bluff. On pose des coffres d'or ou piégés face cachée, on enchérit sur le nombre de coffres qu'on ouvrira sans piège. Bots possibles.
+- **Dessine-moi l'Absurde** (3 à 10 joueurs) : un joueur dessine un sujet absurde (en direct en ligne), les autres inventent de fausses réponses, puis chacun vote pour la vraie.
+- **Histoires en Chaîne** (2 à 12 joueurs) : chacun écrit une phrase en ne voyant que la précédente ; lecture de toutes les histoires et vote pour la meilleure phrase.
+- **À Demi-Mot** (4 à 12 joueurs, deux équipes) : les deux donneurs voient le même mot et le font deviner à leur équipe en même temps. 3 essais par équipe ; dès qu'une équipe trouve, l'autre a quelques secondes de rattrapage. Trouvé seul : 3 points ; rattrapé : 1 point. À voix haute (le donneur valide) ou par écrit (vérification automatique). Mots, expressions, mots ajoutés depuis le site, et mots personnalisés que chaque joueur glisse dans la pioche en début de partie.
+- **Faux-Semblants** (3 à 8 joueurs) : deux variantes. Images : un conteur donne un indice sur une de ses cartes « rêves » (108 illustrations générées), les autres glissent une carte qui colle, puis on retrouve celle du conteur. Questions : une question peu connue, chacun invente une fausse réponse, puis on vote pour la vraie (+2 si on la trouve, +1 par joueur tombé dans son mensonge).
+- **Gobe-Mouches** (4 à 12 joueurs, deux équipes) : une équipe connaît la réponse d'une question insolite et invente deux mensonges ; l'autre doit retrouver la vraie parmi les trois. L'équipe trompée (ou démasquée) avale une mouche ; trop de mouches et c'est perdu.
 
 ## Obtenir un lien à partager
 
@@ -148,6 +155,9 @@ packages/
     traps/          Coffres Piégés : moteur, bots, plateau, tests
     doodle/         Dessine-moi l'Absurde : moteur, sujets, dessin en direct, tests
     chain/          Histoires en Chaîne : moteur, thèmes, plateau, tests
+    demimot/        À Demi-Mot : moteur (course en équipes, délai de rattrapage), expressions, tests
+    bluff/          Faux-Semblants : cartes « rêves » générées, banque de questions, moteur, tests
+    gobe/           Gobe-Mouches : moteur (bluff en équipes), plateau, tests
     vinyl/          Platine : catalogue de titres, moteur, bots, plateau, tests
     chess3/         Échecs en Y : géométrie du plateau hexagonal, moteur, bot, plateau SVG, tests
     chess/          Échecs Sournois : moteur (règles complètes + variantes), bot, plateau, tests

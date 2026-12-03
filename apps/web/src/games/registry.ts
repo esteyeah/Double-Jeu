@@ -47,6 +47,15 @@ import DoodleClassic from '@arcade/doodle/classic';
 import { chain } from '@arcade/chain';
 import ChainBoard, { skin as chainSkin } from '@arcade/chain/client';
 import ChainClassic from '@arcade/chain/classic';
+import { demimot } from '@arcade/demimot';
+import DemiMotBoard, { skin as demimotSkin } from '@arcade/demimot/client';
+import DemiMotClassic from '@arcade/demimot/classic';
+import { bluff } from '@arcade/bluff';
+import BluffBoard, { skin as bluffSkin } from '@arcade/bluff/client';
+import BluffClassic from '@arcade/bluff/classic';
+import { gobe } from '@arcade/gobe';
+import GobeBoard, { skin as gobeSkin } from '@arcade/gobe/client';
+import GobeClassic from '@arcade/gobe/classic';
 import { vinyl } from '@arcade/vinyl';
 import VinylBoard, { skin as vinylSkin } from '@arcade/vinyl/client';
 import VinylClassic from '@arcade/vinyl/classic';
@@ -98,6 +107,9 @@ const games: Record<string, ClientGame> = {
   traps: { module: traps, Board: TrapsBoard, Classic: TrapsClassic, immersive: trapsSkin, look: 'pirate' },
   doodle: { module: doodle, Board: DoodleBoard, Classic: DoodleClassic, immersive: doodleSkin, look: 'tavern' },
   chain: { module: chain, Board: ChainBoard, Classic: ChainClassic, immersive: chainSkin, look: 'council' },
+  demimot: { module: demimot, Board: DemiMotBoard, Classic: DemiMotClassic, immersive: demimotSkin, look: 'crew' },
+  bluff: { module: bluff, Board: BluffBoard, Classic: BluffClassic, immersive: bluffSkin, look: 'masked' },
+  gobe: { module: gobe, Board: GobeBoard, Classic: GobeClassic, immersive: gobeSkin, look: 'tavern' },
   vinyl: { module: vinyl, Board: VinylBoard, Classic: VinylClassic, immersive: vinylSkin, look: 'tavern' },
   compass: { module: compass, Board: CompassBoard, Classic: CompassClassic, immersive: compassSkin, look: 'explorer' },
 };
@@ -251,5 +263,29 @@ export const catalog: CatalogEntry[] = [
     players: '2–12',
     ready: true,
     accent: 'from-accent/25 via-muted/10',
+  },
+  {
+    id: 'demimot',
+    name: 'À Demi-Mot',
+    tagline: 'Deux équipes, un même mot : fais-le deviner à ton complice avant les autres. Mots perso possibles !',
+    players: '4–12',
+    ready: true,
+    accent: 'from-key/25 via-accent/10',
+  },
+  {
+    id: 'bluff',
+    name: 'Faux-Semblants',
+    tagline: 'Images oniriques ou questions loufoques : trouve le vrai, et fais gober tes mensonges.',
+    players: '3–8',
+    ready: true,
+    accent: 'from-accent/25 via-key/10',
+  },
+  {
+    id: 'gobe',
+    name: 'Gobe-Mouches',
+    tagline: 'Deux équipes, une question insolite, trois réponses : ne gobez pas les mensonges !',
+    players: '4–12',
+    ready: true,
+    accent: 'from-good/25 via-accent/10',
   },
 ];

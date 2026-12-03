@@ -14,6 +14,9 @@ import { echo } from '@arcade/echo';
 import { traps } from '@arcade/traps';
 import { doodle } from '@arcade/doodle';
 import { chain } from '@arcade/chain';
+import { demimot } from '@arcade/demimot';
+import { bluff } from '@arcade/bluff';
+import { gobe } from '@arcade/gobe';
 import { vinyl } from '@arcade/vinyl';
 
 /** Registre des moteurs côté serveur. Ajouter un jeu = une ligne ici. */
@@ -34,6 +37,9 @@ const registry: Record<string, AnyGameModule> = {
   [doodle.meta.id]: doodle,
   [traps.meta.id]: traps,
   [echo.meta.id]: echo,
+  [demimot.meta.id]: demimot,
+  [bluff.meta.id]: bluff,
+  [gobe.meta.id]: gobe,
 };
 
 export function getGame(id: string): AnyGameModule | undefined {

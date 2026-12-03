@@ -10,6 +10,9 @@ importers:
 
   apps/server:
     dependencies:
+      '@arcade/bluff':
+        specifier: workspace:*
+        version: link:../../packages/games/bluff
       '@arcade/cauldron':
         specifier: workspace:*
         version: link:../../packages/games/cauldron
@@ -31,6 +34,9 @@ importers:
       '@arcade/cups':
         specifier: workspace:*
         version: link:../../packages/games/cups
+      '@arcade/demimot':
+        specifier: workspace:*
+        version: link:../../packages/games/demimot
       '@arcade/doodle':
         specifier: workspace:*
         version: link:../../packages/games/doodle
@@ -43,6 +49,9 @@ importers:
       '@arcade/game-sdk':
         specifier: workspace:*
         version: link:../../packages/game-sdk
+      '@arcade/gobe':
+        specifier: workspace:*
+        version: link:../../packages/games/gobe
       '@arcade/interrogation':
         specifier: workspace:*
         version: link:../../packages/games/interrogation
@@ -98,6 +107,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@arcade/bluff':
+        specifier: workspace:*
+        version: link:../../packages/games/bluff
       '@arcade/cauldron':
         specifier: workspace:*
         version: link:../../packages/games/cauldron
@@ -119,6 +131,9 @@ importers:
       '@arcade/cups':
         specifier: workspace:*
         version: link:../../packages/games/cups
+      '@arcade/demimot':
+        specifier: workspace:*
+        version: link:../../packages/games/demimot
       '@arcade/doodle':
         specifier: workspace:*
         version: link:../../packages/games/doodle
@@ -131,6 +146,9 @@ importers:
       '@arcade/game-sdk':
         specifier: workspace:*
         version: link:../../packages/game-sdk
+      '@arcade/gobe':
+        specifier: workspace:*
+        version: link:../../packages/games/gobe
       '@arcade/interrogation':
         specifier: workspace:*
         version: link:../../packages/games/interrogation
@@ -244,6 +262,37 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/games/bluff:
+    dependencies:
+      '@arcade/echo':
+        specifier: workspace:*
+        version: link:../echo
+      '@arcade/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@arcade/protocol':
+        specifier: workspace:*
+        version: link:../../protocol
+      '@arcade/tabletop':
+        specifier: workspace:*
+        version: link:../../tabletop
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
@@ -435,6 +484,40 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/games/demimot:
+    dependencies:
+      '@arcade/compass':
+        specifier: workspace:*
+        version: link:../compass
+      '@arcade/echo':
+        specifier: workspace:*
+        version: link:../echo
+      '@arcade/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@arcade/protocol':
+        specifier: workspace:*
+        version: link:../../protocol
+      '@arcade/tabletop':
+        specifier: workspace:*
+        version: link:../../tabletop
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/games/doodle:
     dependencies:
       '@arcade/game-sdk':
@@ -499,6 +582,40 @@ importers:
       '@arcade/game-sdk':
         specifier: workspace:*
         version: link:../../game-sdk
+      '@arcade/tabletop':
+        specifier: workspace:*
+        version: link:../../tabletop
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/games/gobe:
+    dependencies:
+      '@arcade/bluff':
+        specifier: workspace:*
+        version: link:../bluff
+      '@arcade/echo':
+        specifier: workspace:*
+        version: link:../echo
+      '@arcade/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@arcade/protocol':
+        specifier: workspace:*
+        version: link:../../protocol
       '@arcade/tabletop':
         specifier: workspace:*
         version: link:../../tabletop
