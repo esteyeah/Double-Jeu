@@ -13,6 +13,9 @@ importers:
       '@arcade/cauldron':
         specifier: workspace:*
         version: link:../../packages/games/cauldron
+      '@arcade/chain':
+        specifier: workspace:*
+        version: link:../../packages/games/chain
       '@arcade/chess':
         specifier: workspace:*
         version: link:../../packages/games/chess
@@ -28,6 +31,12 @@ importers:
       '@arcade/cups':
         specifier: workspace:*
         version: link:../../packages/games/cups
+      '@arcade/doodle':
+        specifier: workspace:*
+        version: link:../../packages/games/doodle
+      '@arcade/echo':
+        specifier: workspace:*
+        version: link:../../packages/games/echo
       '@arcade/expedition':
         specifier: workspace:*
         version: link:../../packages/games/expedition
@@ -49,6 +58,9 @@ importers:
       '@arcade/throne':
         specifier: workspace:*
         version: link:../../packages/games/throne
+      '@arcade/traps':
+        specifier: workspace:*
+        version: link:../../packages/games/traps
       '@arcade/vinyl':
         specifier: workspace:*
         version: link:../../packages/games/vinyl
@@ -89,6 +101,9 @@ importers:
       '@arcade/cauldron':
         specifier: workspace:*
         version: link:../../packages/games/cauldron
+      '@arcade/chain':
+        specifier: workspace:*
+        version: link:../../packages/games/chain
       '@arcade/chess':
         specifier: workspace:*
         version: link:../../packages/games/chess
@@ -104,6 +119,12 @@ importers:
       '@arcade/cups':
         specifier: workspace:*
         version: link:../../packages/games/cups
+      '@arcade/doodle':
+        specifier: workspace:*
+        version: link:../../packages/games/doodle
+      '@arcade/echo':
+        specifier: workspace:*
+        version: link:../../packages/games/echo
       '@arcade/expedition':
         specifier: workspace:*
         version: link:../../packages/games/expedition
@@ -128,6 +149,9 @@ importers:
       '@arcade/throne':
         specifier: workspace:*
         version: link:../../packages/games/throne
+      '@arcade/traps':
+        specifier: workspace:*
+        version: link:../../packages/games/traps
       '@arcade/vinyl':
         specifier: workspace:*
         version: link:../../packages/games/vinyl
@@ -232,6 +256,34 @@ importers:
       '@arcade/game-sdk':
         specifier: workspace:*
         version: link:../../game-sdk
+      '@arcade/tabletop':
+        specifier: workspace:*
+        version: link:../../tabletop
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/games/chain:
+    dependencies:
+      '@arcade/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@arcade/protocol':
+        specifier: workspace:*
+        version: link:../../protocol
       '@arcade/tabletop':
         specifier: workspace:*
         version: link:../../tabletop
@@ -383,6 +435,65 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/games/doodle:
+    dependencies:
+      '@arcade/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@arcade/protocol':
+        specifier: workspace:*
+        version: link:../../protocol
+      '@arcade/tabletop':
+        specifier: workspace:*
+        version: link:../../tabletop
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/games/echo:
+    dependencies:
+      '@arcade/compass':
+        specifier: workspace:*
+        version: link:../compass
+      '@arcade/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@arcade/protocol':
+        specifier: workspace:*
+        version: link:../../protocol
+      '@arcade/tabletop':
+        specifier: workspace:*
+        version: link:../../tabletop
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/games/expedition:
     dependencies:
       '@arcade/game-sdk':
@@ -488,6 +599,34 @@ importers:
       '@arcade/game-sdk':
         specifier: workspace:*
         version: link:../../game-sdk
+      '@arcade/tabletop':
+        specifier: workspace:*
+        version: link:../../tabletop
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/games/traps:
+    dependencies:
+      '@arcade/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@arcade/protocol':
+        specifier: workspace:*
+        version: link:../../protocol
       '@arcade/tabletop':
         specifier: workspace:*
         version: link:../../tabletop

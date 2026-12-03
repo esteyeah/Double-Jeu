@@ -144,6 +144,10 @@ packages/
     cauldron/       Le Chaudron : moteur, bots (indices tirés des dégustations), plateau, tests
     cups/           Gobelets : moteur, bots (probabilités binomiales), plateau, tests
     compass/        Boussole : moteur, liste de mots, plateau, tests
+    echo/           Écho : moteur (annulation des indices), plateau, tests
+    traps/          Coffres Piégés : moteur, bots, plateau, tests
+    doodle/         Dessine-moi l'Absurde : moteur, sujets, dessin en direct, tests
+    chain/          Histoires en Chaîne : moteur, thèmes, plateau, tests
     vinyl/          Platine : catalogue de titres, moteur, bots, plateau, tests
     chess3/         Échecs en Y : géométrie du plateau hexagonal, moteur, bot, plateau SVG, tests
     chess/          Échecs Sournois : moteur (règles complètes + variantes), bot, plateau, tests

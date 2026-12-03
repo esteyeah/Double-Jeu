@@ -108,7 +108,10 @@ export function LocalGame({
     if (!out.ok) return setError(out.error);
     setError(null);
     setState(out.state);
-    setUnlockedFor(null); // après chaque action, l'écran privé se referme
+    // Après chaque action, l'écran privé se referme… sauf si c'est encore au même
+    // joueur d'agir (ex. : l'artiste qui enchaîne les traits de son dessin).
+    const nextHuman = mod.expectedActors(out.state).find((id) => humans.includes(id)) ?? null;
+    if (nextHuman !== by || mod.result(out.state)) setUnlockedFor(null);
   };
   const noop = () => {};
 

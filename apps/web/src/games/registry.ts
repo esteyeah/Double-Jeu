@@ -35,6 +35,18 @@ import { throne } from '@arcade/throne';
 import ThroneBoard, { skin as throneSkin } from '@arcade/throne/client';
 import ThroneClassic from '@arcade/throne/classic';
 
+import { echo } from '@arcade/echo';
+import EchoBoard, { skin as echoSkin } from '@arcade/echo/client';
+import EchoClassic from '@arcade/echo/classic';
+import { traps } from '@arcade/traps';
+import TrapsBoard, { skin as trapsSkin } from '@arcade/traps/client';
+import TrapsClassic from '@arcade/traps/classic';
+import { doodle } from '@arcade/doodle';
+import DoodleBoard, { skin as doodleSkin } from '@arcade/doodle/client';
+import DoodleClassic from '@arcade/doodle/classic';
+import { chain } from '@arcade/chain';
+import ChainBoard, { skin as chainSkin } from '@arcade/chain/client';
+import ChainClassic from '@arcade/chain/classic';
 import { vinyl } from '@arcade/vinyl';
 import VinylBoard, { skin as vinylSkin } from '@arcade/vinyl/client';
 import VinylClassic from '@arcade/vinyl/classic';
@@ -82,6 +94,10 @@ const games: Record<string, ClientGame> = {
   cups: { module: cups, Board: CupsBoard, Classic: CupsClassic, immersive: cupsSkin, look: 'tavern', table3d: true },
   chess3: { module: chess3, Board: Chess3Board, Classic: Chess3Classic, immersive: chess3Skin, look: 'council' },
   chess: { module: chess, Board: ChessBoard, Classic: ChessClassic, immersive: chessSkin, look: 'council' },
+  echo: { module: echo, Board: EchoBoard, Classic: EchoClassic, immersive: echoSkin, look: 'explorer' },
+  traps: { module: traps, Board: TrapsBoard, Classic: TrapsClassic, immersive: trapsSkin, look: 'pirate' },
+  doodle: { module: doodle, Board: DoodleBoard, Classic: DoodleClassic, immersive: doodleSkin, look: 'tavern' },
+  chain: { module: chain, Board: ChainBoard, Classic: ChainClassic, immersive: chainSkin, look: 'council' },
   vinyl: { module: vinyl, Board: VinylBoard, Classic: VinylClassic, immersive: vinylSkin, look: 'tavern' },
   compass: { module: compass, Board: CompassBoard, Classic: CompassClassic, immersive: compassSkin, look: 'explorer' },
 };
@@ -203,5 +219,37 @@ export const catalog: CatalogEntry[] = [
     players: '1–10',
     ready: true,
     accent: 'from-key/30 via-accent/10',
+  },
+  {
+    id: 'echo',
+    name: 'Écho',
+    tagline: 'Un mot chacun pour faire deviner le mystère… mais les indices en double s’annulent. Coopératif.',
+    players: '3–8',
+    ready: true,
+    accent: 'from-good/25 via-tech/10',
+  },
+  {
+    id: 'traps',
+    name: 'Coffres Piégés',
+    tagline: 'De l’or et un piège caché : posez, misez, ouvrez les coffres des autres sans trembler. Bluff.',
+    players: '3–6',
+    ready: true,
+    accent: 'from-key/30',
+  },
+  {
+    id: 'doodle',
+    name: 'Dessine-moi l’Absurde',
+    tagline: 'Un dessin absurde, des fausses réponses à foison : retrouvez la vraie et piégez les autres.',
+    players: '3–10',
+    ready: true,
+    accent: 'from-sabo/25 via-key/10',
+  },
+  {
+    id: 'chain',
+    name: 'Histoires en Chaîne',
+    tagline: 'Chacun écrit une phrase en ne voyant que la précédente. La lecture finale est un régal.',
+    players: '2–12',
+    ready: true,
+    accent: 'from-accent/25 via-muted/10',
   },
 ];

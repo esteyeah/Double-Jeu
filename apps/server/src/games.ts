@@ -10,6 +10,10 @@ import { interrogation } from '@arcade/interrogation';
 import { plunder } from '@arcade/plunder';
 import { reactor } from '@arcade/reactor';
 import { throne } from '@arcade/throne';
+import { echo } from '@arcade/echo';
+import { traps } from '@arcade/traps';
+import { doodle } from '@arcade/doodle';
+import { chain } from '@arcade/chain';
 import { vinyl } from '@arcade/vinyl';
 
 /** Registre des moteurs côté serveur. Ajouter un jeu = une ligne ici. */
@@ -26,6 +30,10 @@ const registry: Record<string, AnyGameModule> = {
   [chess.meta.id]: chess,
   [chess3.meta.id]: chess3,
   [vinyl.meta.id]: vinyl,
+  [chain.meta.id]: chain,
+  [doodle.meta.id]: doodle,
+  [traps.meta.id]: traps,
+  [echo.meta.id]: echo,
 };
 
 export function getGame(id: string): AnyGameModule | undefined {

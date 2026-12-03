@@ -25,6 +25,10 @@
     "@arcade/reactor": "workspace:*",
     "@arcade/throne": "workspace:*",
     "@arcade/vinyl": "workspace:*",
+    "@arcade/chain": "workspace:*",
+    "@arcade/doodle": "workspace:*",
+    "@arcade/traps": "workspace:*",
+    "@arcade/echo": "workspace:*",
     "pg": "^8.23.1",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"
