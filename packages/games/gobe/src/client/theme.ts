@@ -65,4 +65,21 @@ export const GM_CSS = `
 .gm-text{font-size:1.1rem;font-weight:700}
 .gm-meta{grid-column:2;color:var(--muted);font-size:12.5px}
 .gm-act form p{flex:1 1 100%}
+.gm-purse{margin:8px 0 4px;font-weight:700;color:var(--muted)}
+.gm-purse b{font-family:var(--display);font-size:1.8rem;color:var(--team);margin-right:4px}
+.gm-purse em{font-style:normal;font-weight:800;margin-left:8px}
+.gm-purse em.up{color:#4ade80}.gm-purse em.down{color:#fb7185}
+.gm-coins{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:10px;min-height:12px}
+.gm-coins i{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6b0,#eab308 60%,#a16207);box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.gm-opt{grid-template-columns:auto 1fr auto;cursor:default}
+.gm-opt .gm-meta{grid-column:2}
+.gm-stake{grid-column:3;grid-row:1 / span 2;display:flex;align-items:center;gap:6px}
+.gm-stake b{min-width:28px;text-align:center;font-family:var(--display);font-size:1.4rem}
+.gm-step{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:1.2rem;font-weight:800;cursor:pointer}
+.gm-step:disabled{opacity:.35;cursor:default}
+.gm-all{border:1px dashed var(--accent);background:none;color:var(--accent);border-radius:10px;padding:6px 8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.gm-bet{font-size:1.05rem!important;white-space:nowrap}
+.gm-opt.lie .gm-bet{color:#fb7185}
+.gm-opt.truth .gm-bet{color:#4ade80}
+@media (max-width:560px){.gm-opt{grid-template-columns:auto 1fr}.gm-stake{grid-column:1 / -1;grid-row:auto;justify-content:flex-end}}
 `;

@@ -22,7 +22,7 @@ Jeux disponibles :
 - **Histoires en Chaîne** (2 à 12 joueurs) : chacun écrit une phrase en ne voyant que la précédente ; lecture de toutes les histoires et vote pour la meilleure phrase.
 - **À Demi-Mot** (4 à 12 joueurs, deux équipes) : les deux donneurs voient le même mot et le font deviner à leur équipe en même temps. 3 essais par équipe ; dès qu'une équipe trouve, l'autre a quelques secondes de rattrapage. Trouvé seul : 3 points ; rattrapé : 1 point. À voix haute (le donneur valide) ou par écrit (vérification automatique). Mots, expressions, mots ajoutés depuis le site, et mots personnalisés que chaque joueur glisse dans la pioche en début de partie.
 - **Faux-Semblants** (3 à 8 joueurs) : deux variantes. Images : un conteur donne un indice sur une de ses cartes « rêves » (108 illustrations générées), les autres glissent une carte qui colle, puis on retrouve celle du conteur. Questions : une question peu connue, chacun invente une fausse réponse, puis on vote pour la vraie (+2 si on la trouve, +1 par joueur tombé dans son mensonge).
-- **Gobe-Mouches** (4 à 12 joueurs, deux équipes) : une équipe connaît la réponse d'une question insolite et invente deux mensonges ; l'autre doit retrouver la vraie parmi les trois. L'équipe trompée (ou démasquée) avale une mouche ; trop de mouches et c'est perdu.
+- **Gobe-Mouches** (4 à 12 joueurs, deux équipes) : une équipe connaît la réponse d'une question insolite et invente deux mensonges ; l'autre répartit tous ses jetons (15 au départ) sur les trois réponses : ceux posés sur un mensonge sont gobés par l'équipe qui a bluffé. Une équipe sans jeton a perdu ; sinon la plus riche gagne au bout de 8 ou 12 questions.
 
 ## Obtenir un lien à partager
 

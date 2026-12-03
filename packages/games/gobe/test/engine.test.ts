@@ -10,52 +10,71 @@ function play(s: GmState, by: string, move: unknown): GmState {
   return out.state;
 }
 const ok = (s: GmState, by: string, move: unknown) => applyMove(gobe, s, by, move, seededRng(1), 1000).ok;
+const CFG = { tokens: 15, rounds: 0 } as const;
+function bluffRound(s: GmState, tag: string): GmState {
+  const b = s.teams[s.bluffer].members;
+  s = play(s, b[0]!, { type: 'fake', text: `${tag} faux un` });
+  return play(s, b[1]!, { type: 'fake', text: `${tag} faux deux` });
+}
 
 describe('Gobe-Mouches', () => {
   it('l’équipe qui bluffe voit la réponse, pas l’autre', () => {
-    const s = gobe.setup(players(5), { flies: 3 }, seededRng(2));
+    const s = gobe.setup(players(5), CFG, seededRng(2));
     const [b, g] = [s.teams[s.bluffer].members, s.teams[1 - s.bluffer]!.members];
     expect(gobe.view(s, b[0]!).answer).toBe(QUESTIONS[s.q]!.a);
     expect(gobe.view(s, g[0]!).answer).toBeNull();
     expect(gobe.view(s, null).answer).toBeNull();
     expect(ok(s, g[0]!, { type: 'fake', text: 'nope' })).toBe(false);
     expect(ok(s, b[0]!, { type: 'fake', text: QUESTIONS[s.q]!.a })).toBe(false);
+    expect(s.teams.every((t) => t.tokens === 15)).toBe(true);
   });
 
-  it('bernés → les devineurs avalent une mouche ; démasqués → les bluffeurs', () => {
-    let s = gobe.setup(players(4), { flies: 3 }, seededRng(3));
+  it('les jetons misés sur les mensonges passent aux bluffeurs', () => {
+    let s = bluffRound(gobe.setup(players(4), CFG, seededRng(3)), 'a');
     const bl = s.bluffer;
-    const [b, g] = [s.teams[bl].members, s.teams[1 - bl]!.members];
-    s = play(s, b[0]!, { type: 'fake', text: 'mensonge un' });
-    expect(ok(s, b[0]!, { type: 'fake', text: 'encore' })).toBe(false);
-    expect(ok(s, b[1]!, { type: 'fake', text: 'Mensonge un' })).toBe(false);
-    s = play(s, b[1]!, { type: 'fake', text: 'mensonge deux' });
+    const g = s.teams[1 - bl]!.members;
     expect(s.phase).toBe('guess');
-    const v = gobe.view(s, g[0]!);
-    expect(v.options).toHaveLength(3);
-    expect(v.options.every((o) => o.truth === undefined)).toBe(true);
-    const lie = s.order.findIndex((k) => k !== 0);
-    s = play(s, g[1]!, { type: 'choose', option: lie });
-    expect(s.teams[1 - bl]!.flies).toBe(1);
+    expect(gobe.view(s, g[0]!).options.every((o) => o.truth === undefined)).toBe(true);
+    const t = s.order.indexOf(0);
+    const stakes = [0, 0, 0];
+    stakes[t] = 10;
+    stakes[(t + 1) % 3] = 5;
+    expect(ok(s, g[0]!, { type: 'bet', stakes: [1, 1, 1] })).toBe(false); // il faut tout miser
+    expect(ok(s, s.teams[bl].members[0]!, { type: 'bet', stakes })).toBe(false);
+    s = play(s, g[1]!, { type: 'bet', stakes });
+    expect(s.teams[1 - bl]!.tokens).toBe(10);
+    expect(s.teams[bl].tokens).toBe(20);
+    expect(s.lost).toBe(5);
     s = play(s, 'p0', { type: 'next' });
     expect(s.bluffer).toBe(1 - bl);
-    const [b2, g2] = [s.teams[s.bluffer].members, s.teams[1 - s.bluffer]!.members];
-    s = play(s, b2[0]!, { type: 'fake', text: 'aaa faux' });
-    s = play(s, b2[1]!, { type: 'fake', text: 'bbb faux' });
-    s = play(s, g2[0]!, { type: 'choose', option: s.order.indexOf(0) });
-    expect(s.teams[s.bluffer].flies).toBe(2); // déjà une mouche au tour précédent
+    s = bluffRound(s, 'b');
+    const all = [0, 0, 0];
+    all[s.order.indexOf(0)] = 20; // tout sur la vraie : rien de perdu
+    s = play(s, s.teams[1 - s.bluffer]!.members[0]!, { type: 'bet', stakes: all });
+    expect(s.teams[bl].tokens).toBe(20);
   });
 
-  it('la partie se termine à la dernière mouche', () => {
-    let s = gobe.setup(players(6), { flies: 3 }, seededRng(4));
-    for (let r = 0; r < 20 && s.phase !== 'over'; r++) {
-      const b = s.teams[s.bluffer].members;
-      s = play(s, b[0]!, { type: 'fake', text: `x${r} faux un` });
-      s = play(s, b[1]!, { type: 'fake', text: `x${r} faux deux` });
-      s = play(s, s.teams[1 - s.bluffer]!.members[0]!, { type: 'choose', option: s.order.indexOf(1) });
+  it('une équipe sans jeton a perdu', () => {
+    let s = bluffRound(gobe.setup(players(6), CFG, seededRng(4)), 'c');
+    const stakes = [0, 0, 0];
+    stakes[s.order.indexOf(1)] = 15;
+    s = play(s, s.teams[1 - s.bluffer]!.members[0]!, { type: 'bet', stakes });
+    expect(s.phase).toBe('over');
+    expect(gobe.result(s)!.winners).toEqual(s.teams[s.bluffer].members);
+  });
+
+  it('fin au nombre de questions : l’équipe la plus riche gagne', () => {
+    let s = gobe.setup(players(4), { tokens: 10, rounds: 8 }, seededRng(5));
+    for (let r = 0; r < 30 && s.phase !== 'over'; r++) {
+      s = bluffRound(s, `r${r}`);
+      const have = s.teams[1 - s.bluffer]!.tokens;
+      const stakes = [0, 0, 0];
+      stakes[s.order.indexOf(0)] = have - 1;
+      stakes[s.order.indexOf(1)] = 1;
+      s = play(s, s.teams[1 - s.bluffer]!.members[0]!, { type: 'bet', stakes });
       if (s.phase === 'reveal') s = play(s, 'p0', { type: 'next' });
     }
     expect(s.phase).toBe('over');
-    expect(gobe.result(s)!.winners).toHaveLength(3);
+    expect(s.round).toBeGreaterThanOrEqual(8);
   });
 });

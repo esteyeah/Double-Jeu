@@ -3,10 +3,16 @@ import { QUESTIONS, isTruth } from '@arcade/bluff';
 import { norm } from '@arcade/echo';
 import { FAKES, configSchema, moveSchema, type GmConfig, type GmMove, type GmView, type Phase, type TeamIx } from './shared';
 
+interface Team {
+  name: string;
+  members: PlayerId[];
+  tokens: number;
+}
+
 export interface GmState {
   config: GmConfig;
   players: { id: PlayerId; name: string }[];
-  teams: [{ name: string; members: PlayerId[]; flies: number }, { name: string; members: PlayerId[]; flies: number }];
+  teams: [Team, Team];
   phase: Phase;
   round: number;
   bluffer: TeamIx;
@@ -15,9 +21,10 @@ export interface GmState {
   fakes: { by: PlayerId; text: string }[];
   /** Ordre d'affichage : index dans [vraie, mensonge 1, mensonge 2]. */
   order: number[];
-  chosen: number | null;
-  chosenBy: PlayerId | null;
-  loser: TeamIx | null;
+  stakes: number[] | null;
+  betBy: PlayerId | null;
+  lost: number;
+  winner: TeamIx | null;
 }
 
 export const gobeMeta: GameMeta = {
@@ -31,23 +38,32 @@ export const gobeMeta: GameMeta = {
   supportsBots: false,
   settings: [
     {
-      key: 'flies',
-      label: 'Mouches avant de perdre',
+      key: 'tokens',
+      label: 'Jetons de départ',
       choices: [
-        { value: 3, label: '3 mouches', hint: 'Partie express.' },
-        { value: 5, label: '5 mouches' },
-        { value: 7, label: '7 mouches', hint: 'Longue partie.' },
+        { value: 10, label: '10 jetons', hint: 'Partie plus courte.' },
+        { value: 15, label: '15 jetons' },
+        { value: 20, label: '20 jetons' },
+      ],
+    },
+    {
+      key: 'rounds',
+      label: 'Durée',
+      choices: [
+        { value: 8, label: '8 questions', hint: 'L’équipe qui a le plus de jetons à la fin gagne.' },
+        { value: 12, label: '12 questions' },
+        { value: 0, label: 'Jusqu’au bout', hint: 'On joue jusqu’à ce qu’une équipe n’ait plus aucun jeton.' },
       ],
     },
   ],
   rules: [
-    'Deux équipes (joueurs 1, 3, 5… contre 2, 4, 6…). À chaque tour, une équipe découvre en secret une question insolite ET sa vraie réponse.',
-    `Ses membres inventent ${FAKES} fausses réponses bien crédibles.`,
-    'L’autre équipe voit les 3 réponses mélangées, en discute à voix haute, puis choisit celle qu’elle croit vraie.',
-    'Bernés ? Les devineurs avalent une mouche. Démasqués ? Ce sont les bluffeurs qui l’avalent.',
-    'Les rôles s’inversent à chaque tour. La première équipe qui a avalé trop de mouches perd la partie !',
+    'Deux équipes (joueurs 1, 3, 5… contre 2, 4, 6…), chacune avec un tas de jetons (15 par défaut).',
+    `À chaque tour, une équipe découvre en secret une question insolite ET sa vraie réponse. Ses membres inventent ${FAKES} fausses réponses bien crédibles.`,
+    'L’autre équipe voit les 3 réponses mélangées, en discute, puis répartit TOUS ses jetons sur les réponses de son choix : tout sur une seule si elle est sûre d’elle, ou réparti pour limiter les dégâts.',
+    'Les jetons posés sur la vraie réponse sont gardés. Ceux posés sur un mensonge sont gobés : ils passent à l’équipe qui a bluffé.',
+    'Les rôles s’inversent à chaque tour. Une équipe sans jeton a perdu ; sinon, l’équipe la plus riche gagne à la fin des questions (en cas d’égalité, on continue).',
   ],
-  hotseatDefaults: { flies: 5 },
+  hotseatDefaults: { tokens: 15, rounds: 8 },
 };
 
 const teamOf = (s: GmState, id: PlayerId): TeamIx | null => (s.teams[0].members.includes(id) ? 0 : s.teams[1].members.includes(id) ? 1 : null);
@@ -66,16 +82,16 @@ function startRound(s: GmState, rng: Rng): GmState {
     q: q!,
     fakes: [],
     order: [],
-    chosen: null,
-    chosenBy: null,
-    loser: null,
+    stakes: null,
+    betBy: null,
+    lost: 0,
   };
 }
 
 export const gobe: GameModule<GmState, GmMove, GmView, GmConfig> = {
   meta: gobeMeta,
   configSchema,
-  defaultConfig: { flies: 5 },
+  defaultConfig: { tokens: 15, rounds: 8 },
   moveSchema,
 
   canStart(n) {
@@ -84,7 +100,7 @@ export const gobe: GameModule<GmState, GmMove, GmView, GmConfig> = {
 
   setup(players: PlayerInfo[], config, rng: Rng) {
     const ps = players.map((p) => ({ id: p.id, name: p.name }));
-    const team = (name: string, k: number) => ({ name, members: ps.filter((_, i) => i % 2 === k).map((p) => p.id), flies: 0 });
+    const team = (name: string, k: number): Team => ({ name, members: ps.filter((_, i) => i % 2 === k).map((p) => p.id), tokens: config.tokens });
     return startRound(
       {
         config,
@@ -97,9 +113,10 @@ export const gobe: GameModule<GmState, GmMove, GmView, GmConfig> = {
         q: -1,
         fakes: [],
         order: [],
-        chosen: null,
-        chosenBy: null,
-        loser: null,
+        stakes: null,
+        betBy: null,
+        lost: 0,
+        winner: null,
       },
       rng,
     );
@@ -127,9 +144,12 @@ export const gobe: GameModule<GmState, GmMove, GmView, GmConfig> = {
         if (s.fakes.some((f) => norm(f.text) === norm(move.text))) return 'Ton équipe a déjà proposé ça.';
         return null;
       }
-      case 'choose':
-        if (s.phase !== 'guess' || t === s.bluffer) return 'Ce n’est pas à ton équipe de choisir.';
-        return null;
+      case 'bet': {
+        if (s.phase !== 'guess' || t === s.bluffer) return 'Ce n’est pas à ton équipe de miser.';
+        const total = move.stakes.reduce((a, b) => a + b, 0);
+        const have = s.teams[t].tokens;
+        return total === have ? null : `Il faut répartir tous vos jetons (${have}), pas ${total}.`;
+      }
       case 'next':
         return s.phase === 'reveal' ? null : 'Pas maintenant.';
     }
@@ -142,12 +162,16 @@ export const gobe: GameModule<GmState, GmMove, GmView, GmConfig> = {
         if (fakes.length < FAKES) return { ...s, fakes };
         return { ...s, fakes, phase: 'guess', order: rng.shuffle([0, 1, 2]) };
       }
-      case 'choose': {
-        const picked = s.order[move.option]!;
-        const loser = (picked === 0 ? s.bluffer : 1 - s.bluffer) as TeamIx;
-        const teams = s.teams.map((t, i) => (i === loser ? { ...t, flies: t.flies + 1 } : t)) as GmState['teams'];
-        const over = teams[loser].flies >= s.config.flies;
-        return { ...s, teams, chosen: move.option, chosenBy: by, loser, phase: over ? 'over' : 'reveal' };
+      case 'bet': {
+        const g = (1 - s.bluffer) as TeamIx;
+        const lost = move.stakes.reduce((sum, n, i) => (s.order[i] === 0 ? sum : sum + n), 0);
+        const teams = s.teams.map((t, i) => ({ ...t, tokens: t.tokens + (i === g ? -lost : lost) })) as GmState['teams'];
+        const next = { ...s, teams, stakes: move.stakes, betBy: by, lost };
+        const broke = teams.findIndex((t) => t.tokens <= 0);
+        if (broke >= 0) return { ...next, phase: 'over', winner: (1 - broke) as TeamIx };
+        if (s.config.rounds && s.round >= s.config.rounds && teams[0].tokens !== teams[1].tokens)
+          return { ...next, phase: 'over', winner: (teams[0].tokens > teams[1].tokens ? 0 : 1) as TeamIx };
+        return { ...next, phase: 'reveal' };
       }
       case 'next':
         return startRound(s, rng);
@@ -172,19 +196,21 @@ export const gobe: GameModule<GmState, GmMove, GmView, GmConfig> = {
       fakes: insider ? s.fakes : null,
       fakesCount: s.fakes.length,
       options: s.phase === 'bluff' ? [] : s.order.map((k) => ({ text: all[k]!, ...(insider ? { truth: k === 0, ...(k > 0 ? { by: s.fakes[k - 1]!.by } : {}) } : {}) })),
-      chosen: s.chosen,
-      chosenBy: s.chosenBy,
-      loser: s.loser,
+      stakes: s.stakes,
+      betBy: s.betBy,
+      lost: s.lost,
+      winner: s.winner,
     };
   },
 
   result(s) {
-    if (s.phase !== 'over' || s.loser === null) return null;
-    const w = s.teams[1 - s.loser]!;
+    if (s.phase !== 'over' || s.winner === null) return null;
+    const w = s.teams[s.winner];
+    const l = s.teams[1 - s.winner]!;
     return {
       winners: w.members,
       title: `Les ${w.name} gagnent !`,
-      detail: `Les ${s.teams[s.loser].name} ont avalé leur ${s.config.flies}e mouche.`,
+      detail: l.tokens <= 0 ? `Les ${l.name} ont gobé tous leurs jetons.` : `${w.tokens} jetons contre ${l.tokens}.`,
     };
   },
 

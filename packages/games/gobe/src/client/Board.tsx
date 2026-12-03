@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { BoardProps, PlayerId } from '@arcade/game-sdk';
-import type { GmMove, GmView } from '../shared';
+import { OPTIONS, type GmMove, type GmView } from '../shared';
 import { GM_CSS } from './theme';
 
 export { skin } from './skin';
@@ -18,11 +18,11 @@ const LETTER = ['A', 'B', 'C'];
 
 export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props & { plain: boolean }) {
   const name = (id: PlayerId | null) => view.players.find((p) => p.id === id)?.name ?? '?';
-  const [sel, setSel] = useState<number | null>(null);
+  const [stakes, setStakes] = useState<number[]>(() => Array(OPTIONS).fill(0));
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    setSel(null);
+    setStakes(Array(OPTIONS).fill(0));
     setText('');
     setBusy(false);
   }, [view.phase, view.round, actingAs]);
@@ -41,6 +41,11 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
   const wrote = !!me && !!view.fakes?.some((f) => f.by === me);
   const canFake = view.phase === 'bluff' && !!me && myTeam === view.bluffer && !wrote;
   const canChoose = view.phase === 'guess' && !!me && myTeam === guesser;
+  const purse = G.tokens;
+  const placed = stakes.reduce((a, b) => a + b, 0);
+  const left = purse - placed;
+  const setStake = (i: number, n: number) => setStakes((st) => st.map((v, k) => (k === i ? Math.max(0, Math.min(n, v + left)) : v)));
+  const shown = view.stakes ?? (canChoose ? stakes : null);
   const who = mode === 'hotseat' && me ? `${name(me)}, ` : '';
 
   return (
@@ -56,25 +61,33 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
               Tour <b>{view.round}</b>
             </span>
             <span className="gm-chip">
-              Perdu à <b>{view.config.flies}</b> mouches
+              {view.config.rounds ? (
+                <>
+                  sur <b>{view.config.rounds}</b>
+                </>
+              ) : (
+                'jusqu’au bout'
+              )}
             </span>
           </div>
         </header>
 
         <div className="gm-teams">
           {view.teams.map((t, i) => (
-            <section key={t.name} className={`gm-team t${i}${myTeam === i ? ' mine' : ''}${view.loser === i && open ? ' hit' : ''}`} aria-label={`Équipe ${t.name}`}>
+            <section key={t.name} className={`gm-team t${i}${myTeam === i ? ' mine' : ''}${open && view.lost > 0 && i === guesser ? ' hit' : ''}`} aria-label={`Équipe ${t.name}`}>
               <div className="gm-team-top">
                 <span className="gm-team-name">
                   {ICON[i]} {t.name}
                 </span>
                 <span className="gm-role">{i === view.bluffer ? 'bluffe' : 'devine'}</span>
               </div>
-              <div className="gm-flies" aria-label={`${t.flies} mouche(s) avalée(s) sur ${view.config.flies}`}>
-                {Array.from({ length: view.config.flies }, (_, k) => (
-                  <span key={k} className={k < t.flies ? 'eaten' : ''}>
-                    🪰
-                  </span>
+              <div className="gm-purse" aria-label={`${t.tokens} jetons`}>
+                <b>{t.tokens}</b> jetons
+                {open && view.lost > 0 && <em className={i === view.bluffer ? 'up' : 'down'}>{i === view.bluffer ? `+${view.lost}` : `−${view.lost}`}</em>}
+              </div>
+              <div className="gm-coins" aria-hidden="true">
+                {Array.from({ length: Math.min(t.tokens, 40) }, (_, k) => (
+                  <i key={k} />
                 ))}
               </div>
               <div className="gm-members">
@@ -119,28 +132,33 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
           <section className="gm-panel" aria-label="Réponses">
             <div className="gm-kicker">{open ? 'La vérité éclate' : `Les ${G.name} doivent trouver la vraie réponse`}</div>
             <div className="gm-opts">
-              {view.options.map((o, i) => {
-                const chosen = view.chosen === i;
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    className={`gm-opt${sel === i || chosen ? ' sel' : ''}${o.truth ? ' truth' : ''}${open && o.truth === false ? ' lie' : ''}`}
-                    aria-pressed={sel === i}
-                    disabled={!canChoose}
-                    onClick={() => setSel(i)}
-                  >
-                    <span className="gm-letter">{LETTER[i]}</span>
-                    <span className="gm-text">{o.text}</span>
-                    {(open || o.truth !== undefined) && (
-                      <small className="gm-meta">
-                        {o.truth ? 'La vraie !' : o.by ? `Mensonge de ${name(o.by)}` : ''}
-                        {chosen && ` · choisie par ${name(view.chosenBy)}`}
-                      </small>
-                    )}
-                  </button>
-                );
-              })}
+              {view.options.map((o, i) => (
+                <div key={i} className={`gm-opt${o.truth ? ' truth' : ''}${open && o.truth === false ? ' lie' : ''}${shown && shown[i]! > 0 ? ' sel' : ''}`}>
+                  <span className="gm-letter">{LETTER[i]}</span>
+                  <span className="gm-text">{o.text}</span>
+                  {(open || o.truth !== undefined) && <small className="gm-meta">{o.truth ? 'La vraie !' : o.by ? `Mensonge de ${name(o.by)}` : ''}</small>}
+                  <div className="gm-stake">
+                    {canChoose ? (
+                      <>
+                        <button type="button" className="gm-step" aria-label={`Retirer un jeton de ${LETTER[i]}`} disabled={stakes[i] === 0} onClick={() => setStake(i, stakes[i]! - 1)}>
+                          −
+                        </button>
+                        <b aria-label={`Jetons sur ${LETTER[i]}`}>{stakes[i]}</b>
+                        <button type="button" className="gm-step" aria-label={`Ajouter un jeton sur ${LETTER[i]}`} disabled={left === 0} onClick={() => setStake(i, stakes[i]! + 1)}>
+                          +
+                        </button>
+                        <button type="button" className="gm-all" onClick={() => setStakes(stakes.map((_, k) => (k === i ? purse : 0)))}>
+                          Tout ici
+                        </button>
+                      </>
+                    ) : shown ? (
+                      <b className="gm-bet">
+                        {shown[i]} 🪙{open && o.truth === false && shown[i]! > 0 ? ' gobés' : ''}
+                      </b>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
             </div>
           </section>
         )}
@@ -172,10 +190,14 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
           {canChoose && (
             <>
               <p>
-                {mode === 'hotseat' ? `${G.name}, ` : ''}discutez, puis choisissez la vraie<small>Une seule réponse pour toute l’équipe !</small>
+                {mode === 'hotseat' ? `${G.name}, ` : ''}répartissez vos {purse} jetons
+                <small>{left > 0 ? `Encore ${left} jeton${left > 1 ? 's' : ''} à placer.` : 'Les jetons posés sur un mensonge seront gobés par l’autre équipe.'}</small>
               </p>
-              <button type="button" className="gm-btn" disabled={busy || sel === null} onClick={() => sel !== null && send({ type: 'choose', option: sel })}>
-                C’est notre réponse !
+              <button type="button" className="gm-btn ghost" onClick={() => setStakes(stakes.map((_, k) => Math.floor(purse / OPTIONS) + (k < purse % OPTIONS ? 1 : 0)))}>
+                Répartir
+              </button>
+              <button type="button" className="gm-btn" disabled={busy || left !== 0} onClick={() => send({ type: 'bet', stakes })}>
+                Valider la mise
               </button>
             </>
           )}
@@ -184,10 +206,10 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
               Les {G.name} débattent…<small>Gardez votre plus beau visage de joueur de poker.</small>
             </p>
           )}
-          {open && view.loser !== null && (
+          {open && (
             <>
               <p>
-                {view.loser === guesser ? `Bernés ! Les ${G.name} gobent une mouche 🪰` : `Démasqués ! Les ${B.name} gobent une mouche 🪰`}
+                {view.lost === 0 ? `Bien joué ! Les ${G.name} ne perdent aucun jeton.` : `Les ${B.name} gobent ${view.lost} jeton${view.lost > 1 ? 's' : ''} des ${G.name} 🪰`}
                 <small>{view.phase === 'over' ? 'Fin de la partie.' : 'Les rôles s’inversent au prochain tour.'}</small>
               </p>
               {view.phase === 'reveal' && actingAs && (

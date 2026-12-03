@@ -283,7 +283,7 @@ export const catalog: CatalogEntry[] = [
   {
     id: 'gobe',
     name: 'Gobe-Mouches',
-    tagline: 'Deux équipes, une question insolite, trois réponses : ne gobez pas les mensonges !',
+    tagline: 'Deux équipes, une question insolite, trois réponses : misez vos jetons sur la vraie !',
     players: '4–12',
     ready: true,
     accent: 'from-good/25 via-accent/10',
