@@ -11,7 +11,7 @@ function play(s: FsState, by: string, move: unknown): FsState {
 const ok = (s: FsState, by: string, move: unknown) => applyMove(bluff, s, by, move, seededRng(1), 1000).ok;
 const teller = (s: FsState) => s.players[s.teller]!.id;
 
-describe('Faux-Semblants', () => {
+describe('Trompe-l’Œil', () => {
   it('banque de questions et cartes', () => {
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(100);
     expect(new Set(QUESTIONS.map((q) => q.q)).size).toBe(QUESTIONS.length);

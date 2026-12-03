@@ -44,7 +44,7 @@ export const FOOLED = 1;
 
 export const bluffMeta: GameMeta = {
   id: 'bluff',
-  name: 'Faux-Semblants',
+  name: 'Trompe-l’Œil',
   tagline: 'Images oniriques ou questions loufoques : démêle le vrai du faux… et fais tomber les autres dans ton piège.',
   minPlayers: 3,
   maxPlayers: 8,

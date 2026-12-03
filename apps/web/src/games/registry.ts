@@ -274,7 +274,7 @@ export const catalog: CatalogEntry[] = [
   },
   {
     id: 'bluff',
-    name: 'Faux-Semblants',
+    name: 'Trompe-l’Œil',
     tagline: 'Images oniriques ou questions loufoques : trouve le vrai, et fais gober tes mensonges.',
     players: '3–8',
     ready: true,

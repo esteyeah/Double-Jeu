@@ -21,7 +21,7 @@ Jeux disponibles :
 - **Dessine-moi l'Absurde** (3 à 10 joueurs) : un joueur dessine un sujet absurde (en direct en ligne), les autres inventent de fausses réponses, puis chacun vote pour la vraie.
 - **Histoires en Chaîne** (2 à 12 joueurs) : chacun écrit une phrase en ne voyant que la précédente ; lecture de toutes les histoires et vote pour la meilleure phrase.
 - **À Demi-Mot** (4 à 12 joueurs, deux équipes) : les deux donneurs voient le même mot et le font deviner à leur équipe en même temps. 3 essais par équipe ; dès qu'une équipe trouve, l'autre a quelques secondes de rattrapage. Trouvé seul : 3 points ; rattrapé : 1 point. À voix haute (le donneur valide) ou par écrit (vérification automatique). Mots, expressions, mots ajoutés depuis le site, et mots personnalisés que chaque joueur glisse dans la pioche en début de partie.
-- **Faux-Semblants** (3 à 8 joueurs) : deux variantes. Images : un conteur donne un indice sur une de ses cartes « rêves » (108 illustrations générées : un décor surréaliste et un objet clin d’œil à la culture générale — foot, séries, télé, sport, contes…), les autres glissent une carte qui colle, puis on retrouve celle du conteur. Questions : une question peu connue, chacun invente une fausse réponse, puis on vote pour la vraie (+2 si on la trouve, +1 par joueur tombé dans son mensonge).
+- **Trompe-l’Œil** (3 à 8 joueurs) : deux variantes. Images : un conteur donne un indice sur une de ses cartes « rêves » (108 illustrations générées : un décor surréaliste et un objet clin d’œil à la culture générale — foot, séries, télé, sport, contes…), les autres glissent une carte qui colle, puis on retrouve celle du conteur. Questions : une question peu connue, chacun invente une fausse réponse, puis on vote pour la vraie (+2 si on la trouve, +1 par joueur tombé dans son mensonge).
 - **Mise en Boîte** (4 à 12 joueurs, deux équipes) : une équipe connaît la réponse d'une question insolite et invente deux mensonges ; l'autre répartit tous ses jetons (15 au départ) sur les trois réponses : ceux posés sur un mensonge sont raflés par l'équipe qui a bluffé. Une équipe sans jeton a perdu ; sinon la plus riche gagne au bout de 8 ou 12 questions.
 
 ## Obtenir un lien à partager
@@ -156,7 +156,7 @@ packages/
     doodle/         Dessine-moi l'Absurde : moteur, sujets, dessin en direct, tests
     chain/          Histoires en Chaîne : moteur, thèmes, plateau, tests
     demimot/        À Demi-Mot : moteur (course en équipes, délai de rattrapage), expressions, tests
-    bluff/          Faux-Semblants : cartes « rêves » générées, banque de questions, moteur, tests
+    bluff/          Trompe-l’Œil : cartes « rêves » générées, banque de questions, moteur, tests
     gobe/           Mise en Boîte : moteur (bluff en équipes), plateau, tests
     vinyl/          Platine : catalogue de titres, moteur, bots, plateau, tests
     chess3/         Échecs en Y : géométrie du plateau hexagonal, moteur, bot, plateau SVG, tests

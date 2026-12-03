@@ -42,7 +42,7 @@ export const skin: StageSkin = {
   },
   icons: { win: <Glyph size={84} />, lose: <Glyph size={70} />, handoff: <Glyph size={64} /> },
   words: {
-    handoffKicker: 'Faux-Semblants',
+    handoffKicker: 'Trompe-l’Œil',
     handoffLead: 'Passe le téléphone à',
     handoffWarning: 'Les autres, fermez les yeux !',
     win: 'Maître des apparences !',

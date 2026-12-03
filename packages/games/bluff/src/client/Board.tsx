@@ -51,7 +51,7 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
       </style>
       <div className="fs-wrap">
         <header className="fs-head">
-          <h1 className="fs-title">Faux-Semblants</h1>
+          <h1 className="fs-title">Trompe-l’Œil</h1>
           <div className="fs-chips">
             <span className="fs-chip">{images ? 'Images' : 'Questions'}</span>
             <span className="fs-chip">
