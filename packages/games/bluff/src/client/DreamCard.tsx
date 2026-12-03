@@ -2,6 +2,7 @@
 
 import { memo, type ReactNode } from 'react';
 import { cardArt, prng, type CardArt, type Motif } from '../cards';
+import { SubjectShape } from './subjects';
 
 /** Toutes les cartes font 200 × 280 (unités SVG). */
 const W = 200;
@@ -446,24 +447,13 @@ function compose(a: CardArt, r: Rand, uid: string): { defs: ReactNode; body: Rea
       const cx = between(r, 60, 140);
       const cy = between(r, 90, 190);
       return {
-        defs: (
-          <clipPath id={`${uid}clip`}>
-            <circle cx={f(cx)} cy={f(cy)} r="52" />
-          </clipPath>
-        ),
+        defs: null,
         body: (
           <>
             <rect width={W} height={H} fill={deep} />
             {Array.from({ length: rows }, (_, i) => (
               <path key={i} d={path(i, s)} fill="none" stroke={i % 2 ? c1 : c2} strokeWidth="4.2" />
             ))}
-            <g clipPath={`url(#${uid}clip)`}>
-              <rect width={W} height={H} fill={light} />
-              {Array.from({ length: rows }, (_, i) => (
-                <path key={i} d={path(i, s + 2.4)} fill="none" stroke={i % 2 ? mid : deep} strokeWidth="3.6" transform={`rotate(90 ${f(cx)} ${f(cy)})`} />
-              ))}
-            </g>
-            <circle cx={f(cx)} cy={f(cy)} r="52" fill="none" stroke={light} strokeWidth="2" />
           </>
         ),
         motif: { x: cx, y: cy, s: 1.2, fill: deep, stroke: light, glow: false },
@@ -750,7 +740,119 @@ function Accent({ a, r, uid }: { a: CardArt; r: Rand; uid: string }) {
   }
 }
 
-/** Une carte « rêve » : composition abstraite générée à partir de son numéro. */
+/** Mise en scène du sujet vedette de la carte. */
+function staging(a: CardArt, r: Rand, uid: string): { x: number; y: number; s: number; rot: number; ink: string | null; back: ReactNode; front: ReactNode } {
+  const [deep, , c1, c2, light] = a.palette;
+  switch (a.stage) {
+    case 'geant': {
+      const y = between(r, 148, 168);
+      return { x: 100, y, s: 1.3, rot: between(r, -6, 6), ink: null, back: <ellipse cx="100" cy={f(y + 58)} rx="54" ry="8" fill={deep} opacity=".45" />, front: null };
+    }
+    case 'bulle': {
+      const x = between(r, 72, 128);
+      const y = between(r, 112, 150);
+      return {
+        x,
+        y,
+        s: 0.8,
+        rot: between(r, -10, 10),
+        ink: null,
+        back: (
+          <>
+            <ellipse cx={f(x)} cy={f(y + 74)} rx="30" ry="5" fill={deep} opacity=".35" />
+            <circle cx={f(x)} cy={f(y)} r="55" fill={light} opacity=".14" />
+          </>
+        ),
+        front: (
+          <>
+            <circle cx={f(x)} cy={f(y)} r="55" fill="none" stroke={light} strokeOpacity=".8" strokeWidth="1.6" />
+            <path d={`M${f(x - 40)} ${f(y - 18)} A44 44 0 0 1 ${f(x - 12)} ${f(y - 44)}`} fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="4" strokeLinecap="round" />
+          </>
+        ),
+      };
+    }
+    case 'socle':
+      return {
+        x: 100,
+        y: 144,
+        s: 1.05,
+        rot: 0,
+        ink: null,
+        back: (
+          <>
+            <rect x="66" y="198" width="68" height="90" fill={c2} />
+            <rect x="66" y="198" width="20" height="90" fill={deep} opacity=".25" />
+            {[94, 106, 118].map((x) => (
+              <path key={x} d={`M${x} 204 V290`} stroke={deep} strokeOpacity=".3" strokeWidth="1.5" />
+            ))}
+            <rect x="56" y="190" width="88" height="11" rx="2" fill={light} />
+            <rect x="56" y="198" width="88" height="3" fill={deep} opacity=".3" />
+          </>
+        ),
+        front: null,
+      };
+    case 'fenetre':
+      return {
+        x: 100,
+        y: 152,
+        s: 0.9,
+        rot: 0,
+        ink: null,
+        back: (
+          <>
+            <defs>
+              <linearGradient id={`${uid}win`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={light} />
+                <stop offset="1" stopColor={c1} />
+              </linearGradient>
+            </defs>
+            <path d="M54 230 L60 236 H150 L146 230 Z" fill={deep} opacity=".4" />
+            <path d="M48 230 V102 A52 52 0 0 1 152 102 V230 Z" fill={`url(#${uid}win)`} stroke={deep} strokeWidth="6" />
+            <circle cx={f(between(r, 70, 130))} cy="96" r="9" fill="#fff" opacity=".55" />
+          </>
+        ),
+        front: null,
+      };
+    case 'eclipse': {
+      const y = between(r, 118, 148);
+      return {
+        x: 100,
+        y,
+        s: 1.05,
+        rot: between(r, -8, 8),
+        ink: deep,
+        back: (
+          <>
+            <circle cx="100" cy={f(y)} r="84" fill={light} opacity=".12" />
+            <circle cx="100" cy={f(y)} r="62" fill={light} filter={`url(#${uid}glow)`} />
+            <circle cx="100" cy={f(y)} r="50" fill={c2} opacity=".25" />
+          </>
+        ),
+        front: null,
+      };
+    }
+    default: {
+      const x = between(r, 74, 126);
+      const y = between(r, 108, 140);
+      return {
+        x,
+        y,
+        s: 1.05,
+        rot: between(r, -18, 18),
+        ink: null,
+        back: (
+          <>
+            <ellipse cx={f(x)} cy="248" rx="34" ry="5" fill={deep} opacity=".35" />
+            <path d={`M${f(x - 14)} ${f(y + 58)} v10 M${f(x)} ${f(y + 62)} v14 M${f(x + 14)} ${f(y + 58)} v10`} stroke={light} strokeOpacity=".6" strokeWidth="2" strokeLinecap="round" />
+          </>
+        ),
+        front: null,
+      };
+    }
+  }
+}
+
+/** Une carte « rêve » : décor abstrait + sujet mis en scène, générés à partir du numéro. */
 export const DreamCard = memo(function DreamCard({ id, label }: { id: number; label?: string }) {
   const a = cardArt(id);
   const r = prng(a.seed);
@@ -759,6 +861,8 @@ export const DreamCard = memo(function DreamCard({ id, label }: { id: number; la
   const light = a.palette[4];
   const mirror = a.seed % 7 < 3;
   const mx = mirror ? W - motif.x : motif.x;
+  const st = staging(a, r, uid);
+  const showMotif = Math.hypot(mx - st.x, motif.y - st.y) > 78;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="fs-dream" role="img" aria-label={label ?? `Image ${a.id + 1}`}>
       <defs>
@@ -772,6 +876,9 @@ export const DreamCard = memo(function DreamCard({ id, label }: { id: number; la
         <filter id={`${uid}grain`} x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed={a.seed % 97} />
           <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0" />
+        </filter>
+        <filter id={`${uid}drop`} x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#000" floodOpacity=".45" />
         </filter>
         <radialGradient id={`${uid}vig`} cx="50%" cy="50%" r="75%">
           <stop offset=".55" stopColor="#000" stopOpacity="0" />
@@ -787,9 +894,16 @@ export const DreamCard = memo(function DreamCard({ id, label }: { id: number; la
           {body}
           <Accent a={a} r={r} uid={uid} />
         </g>
-        <g transform={`translate(${f(mx)} ${f(motif.y)}) scale(${motif.s})`} filter={motif.glow ? `url(#${uid}glow)` : undefined}>
-          <MotifShape m={a.motif} fill={motif.fill} stroke={motif.stroke} />
+        {showMotif && (
+          <g transform={`translate(${f(mx)} ${f(motif.y)}) scale(${f(motif.s * 0.85)})`} filter={motif.glow ? `url(#${uid}glow)` : undefined}>
+            <MotifShape m={a.motif} fill={motif.fill} stroke={motif.stroke} />
+          </g>
+        )}
+        {st.back}
+        <g transform={`translate(${f(st.x)} ${f(st.y)}) rotate(${f(st.rot)}) scale(${st.s})`} filter={`url(#${uid}drop)`}>
+          <SubjectShape s={a.subject} outline="#1d1a26" ink={st.ink} />
         </g>
+        {st.front}
         <rect width={W} height={H} filter={`url(#${uid}grain)`} opacity=".16" style={{ mixBlendMode: 'overlay' }} />
         <rect width={W} height={H} fill={`url(#${uid}vig)`} />
         <rect x="5" y="5" width={W - 10} height={H - 10} rx="9" fill="none" stroke={light} strokeOpacity=".22" />
