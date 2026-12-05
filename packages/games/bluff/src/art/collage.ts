@@ -241,11 +241,151 @@ function bandes(p, r, K, i) {
   return s;
 }
 
-const FAM = [profil, animal, mainFil, teteObjet, dechirure, oeilSoleil, bandes];
-export const COLLAGE_COUNT = 27;
-export function collageCard(i, p) {
+/* ───────────── nouvelles formes de collage ───────────── */
+const man = (x, y, k, col = '#1e1a24') => `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})" fill="${col}"><circle cy="-15" r="2.8"/><path d="M-3.2 -12 Q0 -13.5 3.2 -12 L3.8 -3 L2.2 -3 L2 0 H0.5 L0 -3 L-0.5 0 H-2 L-2.2 -3 L-3.8 -3 Z"/></g>`;
+const torn = (p, inner) => `<g filter="url(#${p}drop)"><g filter="url(#${p}torn)">${inner}</g></g>`;
+
+// une valise ouverte : un monde entier dans le couvercle, des oiseaux qui s'en échappent
+function valise(p, r, K, j) {
+  const sc = ['montagne', 'sousmarin'][j % 2], leather = lerpHex('#8a4a2a', K.d, 0.25), lin = lerpHex(K.a, '#ffffff', 0.2);
+  let s = `<rect width="200" height="280" fill="${K.paper}"/>` + tornBand(p, 214, 70, lerpHex(K.c, '#000000', 0.1), -3);
+  s += `<defs><clipPath id="${p}vl"><rect x="40" y="60" width="120" height="96" rx="6"/></clipPath></defs>`;
+  s += torn(p, `<rect x="30" y="50" width="140" height="114" rx="12" fill="${leather}"/>`);
+  s += `<g clip-path="url(#${p}vl)"><g transform="translate(0 -30) scale(1 .85)">${scene(sc, p, r)}</g></g><rect x="40" y="60" width="120" height="96" rx="6" fill="none" stroke="${lin}" stroke-width="3"/>`;
+  s += torn(p, `<path d="M24 164 H176 L170 232 Q168 240 160 240 H40 Q32 240 30 232 Z" fill="${lerpHex(leather, '#ffffff', 0.08)}"/>`);
+  s += `<path d="M30 176 H170" stroke="${lerpHex(leather, '#000000', 0.3)}" stroke-width="2"/>${[64, 136].map((x) => `<rect x="${x - 7}" y="166" width="14" height="74" fill="${lerpHex(leather, '#000000', 0.25)}"/><rect x="${x - 6}" y="196" width="12" height="9" rx="1" fill="#d4a93a"/>`).join('')}<path d="M86 166 Q100 150 114 166" stroke="${lerpHex(leather, '#000000', 0.35)}" stroke-width="5" fill="none"/>`;
+  s += [[52, 220, K.a, 'ICI'], [148, 212, K.b, 'LÀ-BAS']].map(([x, y, c, t]) => `<g transform="rotate(${x > 100 ? 8 : -10} ${x} ${y})">${tornCircle(p, x, y, 12, c)}<text x="${x}" y="${y + 2.5}" text-anchor="middle" font-size="5.5" font-family="Georgia,serif" fill="${CREAM}">${t}</text></g>`).join('');
+  s += j % 2 ? `<path d="M60 160 Q56 190 40 214 Q30 230 34 250 H70 Q66 226 74 206 Q82 186 78 160 Z" fill="#6fa8dc" opacity=".85"/>${Array.from({ length: 3 }, (_, k) => `<g transform="translate(${50 + k * 8} ${196 + k * 18}) rotate(${60 + k * 20})"><ellipse rx="5" ry="2.4" fill="${K.d}"/><path d="M4 0 l4 -3 v6z" fill="${K.d}"/></g>`).join('')}` : paperBirds(p, r, 5, K.d);
+  s += man(178, 262, 1.5) + label(p, 14, 248, -6);
+  return s;
+}
+
+// un tableau encadré d'où sort une cascade, ou un train
+function cadre(p, r, K, j) {
+  const sc = ['foret', 'montagne'][j % 2], gold = '#c9a24a', wall = lerpHex(K.paper, K.c, 0.25);
+  let s = `<rect width="200" height="280" fill="${wall}"/>${Array.from({ length: 9 }, (_, k) => `<path d="M${k * 24} 0 V200" stroke="${lerpHex(wall, '#000000', 0.08)}" stroke-width="7"/>`).join('')}<rect y="200" width="200" height="80" fill="${lerpHex(K.d, '#3a2a1a', 0.4)}"/><rect y="196" width="200" height="5" fill="${lerpHex(K.c, '#000000', 0.25)}"/>`;
+  const x0 = 44, y0 = 40, w = 112, h = 120;
+  s += `<defs><clipPath id="${p}cf"><rect x="${x0}" y="${y0}" width="${w}" height="${h}"/></clipPath></defs>`;
+  s += `<g filter="url(#${p}drop)"><rect x="${x0 - 12}" y="${y0 - 12}" width="${w + 24}" height="${h + 24}" fill="${gold}"/><rect x="${x0 - 6}" y="${y0 - 6}" width="${w + 12}" height="${h + 12}" fill="none" stroke="${lerpHex(gold, '#000000', 0.3)}" stroke-width="2"/>${[[x0 - 12, y0 - 12], [x0 + w + 12, y0 - 12], [x0 - 12, y0 + h + 12], [x0 + w + 12, y0 + h + 12]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="6" fill="${gold}"/>`).join('')}</g>`;
+  s += `<g clip-path="url(#${p}cf)"><g transform="translate(${x0} ${y0}) scale(.56 .43)">${scene(sc, p, r)}</g></g>`;
+  if (j % 2 === 0) {
+    s += torn(p, `<path d="M88 ${y0 + h - 30} Q86 ${y0 + h + 20} 80 200 Q70 232 40 250 L160 254 Q124 232 118 200 Q114 ${y0 + h + 20} 112 ${y0 + h - 30} Z" fill="#7fbfe6"/>`) + Array.from({ length: 6 }, (_, k) => `<path d="M${92 + k * 4} ${y0 + h} Q${90 + k * 4} 190 ${84 + k * 6} 226" stroke="#ffffff" stroke-width="1.2" fill="none" opacity=".7"/>`).join('') + `<g transform="translate(130 246)">${torn(p, `<path d="M-12 0 Q0 6 12 0 L8 4 H-8 Z M0 0 V-14 L8 -2 Z" fill="${K.a}"/>`)}</g>`;
+  } else {
+    s += `<path d="M90 ${y0 + h} L40 280 M110 ${y0 + h} L160 280" stroke="#3a3a3a" stroke-width="2.4"/>${Array.from({ length: 8 }, (_, k) => { const t = (k + 1) / 9, y = y0 + h + (280 - y0 - h) * t * t; return `<path d="M${f(90 - 50 * t * t - 4)} ${f(y)} H${f(110 + 50 * t * t + 4)}" stroke="#6b4a32" stroke-width="${f(1.5 + t * 3)}"/>`; }).join('')}`;
+    s += torn(p, `<rect x="74" y="172" width="52" height="46" rx="6" fill="${K.b}"/>`) + `<circle cx="100" cy="190" r="13" fill="${lerpHex(K.b, '#000000', 0.3)}"/><circle cx="100" cy="190" r="8" fill="#ffe9a8" filter="url(#${p}glow)"/><rect x="92" y="150" width="16" height="22" fill="${lerpHex(K.b, '#000000', 0.4)}"/>${tornCircle(p, 100, 138, 10, CREAM)}${tornCircle(p, 112, 118, 13, CREAM)}<path d="M74 218 L66 230 H134 L126 218 Z" fill="#3a3a3a"/>`;
+  }
+  s += man(j % 2 ? 26 : 176, 262, 1.7);
+  return s;
+}
+
+// un timbre-poste géant sur une enveloppe ; quelqu'un sort du timbre
+function timbre(p, r, K, j) {
+  const sc = ['desert', 'ville'][j % 2], env = lerpHex(K.paper, '#ffffff', 0.25);
+  let s = `<rect width="200" height="280" fill="${lerpHex(K.paper, K.b, 0.25)}"/>` + torn(p, `<rect x="10" y="20" width="180" height="240" fill="${env}" transform="rotate(-3 100 140)"/>`);
+  s += `<g transform="rotate(-3 100 140)">${[0, 1, 2].map((k) => `<path d="M30 ${196 + k * 12} H150" stroke="${lerpHex(env, '#000000', 0.25)}" stroke-width="1.2"/>`).join('')}<text x="30" y="188" font-family="Georgia,serif" font-style="italic" font-size="9" fill="${lerpHex(env, '#000000', 0.5)}">Monsieur Quelqu'un</text></g>`;
+  const x0 = 70, y0 = 36, w = 96, h = 120, step = 8;
+  let perf = '';
+  for (let x = x0; x <= x0 + w; x += step) perf += `<circle cx="${x}" cy="${y0}" r="3"/><circle cx="${x}" cy="${y0 + h}" r="3"/>`;
+  for (let y = y0; y <= y0 + h; y += step) perf += `<circle cx="${x0}" cy="${y}" r="3"/><circle cx="${x0 + w}" cy="${y}" r="3"/>`;
+  s += `<defs><mask id="${p}tm"><rect x="${x0 - 4}" y="${y0 - 4}" width="${w + 8}" height="${h + 8}" fill="#fff"/><g fill="#000">${perf}</g></mask><clipPath id="${p}tc"><rect x="${x0 + 6}" y="${y0 + 6}" width="${w - 12}" height="${h - 26}"/></clipPath></defs>`;
+  s += `<g transform="rotate(6 ${x0 + w / 2} ${y0 + h / 2})"><g filter="url(#${p}drop)"><rect x="${x0 - 4}" y="${y0 - 4}" width="${w + 8}" height="${h + 8}" fill="${CREAM}" mask="url(#${p}tm)"/></g>`;
+  s += `<g clip-path="url(#${p}tc)"><g transform="translate(${x0 + 6} ${y0 + 6}) scale(.42 .34)">${scene(sc, p, r)}</g></g>`;
+  s += `<text x="${x0 + 10}" y="${y0 + h - 8}" font-family="Georgia,serif" font-size="10" font-weight="700" fill="${K.a}">2F</text><text x="${x0 + w - 8}" y="${y0 + h - 8}" text-anchor="end" font-family="Georgia,serif" font-size="6" letter-spacing="1" fill="${lerpHex(K.b, '#000000', 0.2)}">RÊVERIE</text></g>`;
+  s += `<g stroke="${lerpHex(K.d, '#000000', 0.2)}" fill="none" stroke-width="1.4" opacity=".7"><circle cx="58" cy="80" r="22"/><circle cx="58" cy="80" r="17"/>${[0, 1, 2, 3].map((k) => `<path d="M76 ${66 + k * 8} q12 -5 24 0 t24 0 t24 0"/>`).join('')}</g><text x="58" y="83" text-anchor="middle" font-size="6" font-family="Georgia,serif" fill="${lerpHex(K.d, '#000000', 0.2)}" opacity=".8">NULLE PART</text>`;
+  s += `<path d="M${x0 + 30} ${y0 + h + 4} L${x0 + 14} 172" stroke="#1e1a24" stroke-width=".8" stroke-dasharray="2 2"/>` + man(x0 + 12, 178, 1.6);
+  return s;
+}
+
+// des engrenages de papier ; dans le plus grand, une fenêtre sur un monde
+function engrenages(p, r, K, j) {
+  const sc = ['ville', 'mer'][j % 2];
+  const gear = (cx, cy, R, n, col, rot) => { let d = ''; for (let k = 0; k < n * 2; k++) { const a0 = (k / (n * 2)) * Math.PI * 2 + rot, a1 = ((k + 1) / (n * 2)) * Math.PI * 2 + rot, rr = k % 2 ? R : R + 7; d += `${k ? 'L' : 'M'}${f(cx + Math.cos(a0) * rr)} ${f(cy + Math.sin(a0) * rr)} L${f(cx + Math.cos(a1) * rr)} ${f(cy + Math.sin(a1) * rr)} `; } return torn(p, halftone(p, `<path d="${d}Z" fill="${col}"/>`, 0.18)) + `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R * 0.22)}" fill="${K.paper}"/>`; };
+  let s = `<rect width="200" height="280" fill="${K.paper}"/>` + tornBand(p, 0, 60, lerpHex(K.c, '#ffffff', 0.2), 3);
+  const big = j % 2 ? [92, 150, 58] : [110, 128, 56];
+  s += gear(big[0] - 74, big[1] + 76, 30, 10, K.a, 0.2) + gear(big[0] + 58, big[1] - 74, 26, 9, K.d, 0.1) + gear(big[0] + 70, big[1] + 60, 22, 8, K.c, 0.3);
+  s += gear(big[0], big[1], big[2], 16, K.b, 0);
+  s += `<defs><clipPath id="${p}gw"><circle cx="${big[0]}" cy="${big[1]}" r="${big[2] - 10}"/></clipPath></defs><g clip-path="url(#${p}gw)"><g transform="translate(${big[0] - 60} ${big[1] - 84}) scale(.6)">${scene(sc, p, r)}</g></g><circle cx="${big[0]}" cy="${big[1]}" r="${big[2] - 10}" fill="none" stroke="${CREAM}" stroke-width="3"/>`;
+  const hx = big[0] - 74, hy = big[1] + 76;
+  s += `<path d="M${hx} ${hy} L${hx - 18} ${hy - 26}" stroke="#3a2a1a" stroke-width="3"/><circle cx="${hx - 18}" cy="${hy - 26}" r="3" fill="#3a2a1a"/>` + man(hx - 30, hy - 4, 1.6);
+  s += paperBirds(p, r, 3, K.d) + label(p, 150, 244, 8);
+  return s;
+}
+
+// une femme dont la robe est un ciel (ou un océan)
+function robe(p, r, K, j) {
+  const sc = ['ciel', 'sousmarin'][j % 2], skin = lerpHex('#e8c9a8', K.paper, 0.2);
+  let s = `<rect width="200" height="280" fill="${K.paper}"/>` + tornCircle(p, j % 2 ? 60 : 140, 70, 48, lerpHex(K.a, K.paper, 0.2));
+  const dress = 'M86 104 Q100 98 114 104 L120 140 Q160 210 178 270 Q100 286 22 270 Q40 210 80 140 Z';
+  s += `<defs><clipPath id="${p}rb"><path d="${dress}"/></clipPath></defs>`;
+  s += torn(p, `<path d="${dress}" fill="${CREAM}" transform="translate(100 180) scale(1.03) translate(-100 -180)"/>`);
+  s += `<g clip-path="url(#${p}rb)">${scene(sc, p, r)}</g>`;
+  s += torn(p, `<path d="M92 104 Q90 90 94 82 H106 Q110 90 108 104 Z" fill="${skin}"/><ellipse cx="100" cy="66" rx="14" ry="18" fill="${skin}"/><path d="M86 60 Q86 40 102 42 Q118 42 116 62 Q110 52 100 54 Q90 54 86 60 Z" fill="#2b1d1d"/><circle cx="112" cy="40" r="8" fill="#2b1d1d"/>`);
+  s += `<path d="M86 108 Q66 130 70 160 M114 108 Q138 124 150 110" stroke="${skin}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  s += j % 2 ? Array.from({ length: 5 }, (_, k) => `<g transform="translate(${150 + k * 6} ${108 - k * 14})"><ellipse rx="5" ry="2.4" fill="${K.c}"/><path d="M4 0 l4 -3 v6z" fill="${K.c}"/></g>`).join('') : `<g fill="#1e1a24">${Array.from({ length: 5 }, (_, k) => `<path d="M${152 + k * 8} ${100 - k * 12} q4 -4 8 0 q4 -4 8 0 q-4 -1 -8 2 q-4 -3 -8 -2 Z"/>`).join('')}</g>`;
+  s += label(p, j % 2 ? 150 : 14, 20, j % 2 ? 6 : -6);
+  return s;
+}
+
+// un parapluie retourné qui sert de bateau, sous la pluie
+function parapluie(p, r, K, j) {
+  const sea = lerpHex(K.b, '#1d3557', 0.3);
+  let s = `<rect width="200" height="280" fill="${lerpHex(K.paper, K.c, 0.3)}"/>`;
+  s += torn(p, `<path d="M20 70 Q16 44 44 44 Q52 20 82 28 Q102 10 126 28 Q160 22 164 50 Q188 54 180 74 Z" fill="${lerpHex(K.b, '#ffffff', 0.55)}"/>`) + `<g stroke="${lerpHex(K.b, '#000000', 0.1)}" stroke-width="1.2">${Array.from({ length: 16 }, (_, k) => `<path d="M${30 + k * 9.5} ${80 + (k % 3) * 8} l-3 10"/>`).join('')}</g>`;
+  const ux = j % 2 ? 80 : 110, uy = 188;
+  s += torn(p, halftone(p, `<path d="M${ux - 48} ${uy - 20} Q${ux - 36} ${uy + 22} ${ux} ${uy + 24} Q${ux + 36} ${uy + 22} ${ux + 48} ${uy - 20} Q${ux + 36} ${uy - 10} ${ux + 24} ${uy - 18} Q${ux + 12} ${uy - 8} ${ux} ${uy - 18} Q${ux - 12} ${uy - 8} ${ux - 24} ${uy - 18} Q${ux - 36} ${uy - 10} ${ux - 48} ${uy - 20} Z" fill="${K.a}"/>`, 0.2));
+  s += `<path d="M${ux} ${uy + 20} V${uy - 70}" stroke="#2b2238" stroke-width="2.4"/><path d="M${ux} ${uy - 70} q8 -6 10 2" stroke="#2b2238" stroke-width="2.4" fill="none"/><path d="M${ux + 1} ${uy - 64} L${ux + 30} ${uy - 52} L${ux + 1} ${uy - 40} Z" fill="${CREAM}"/>`;
+  s += man(ux - 18, uy - 12, 1.4);
+  s += `<g filter="url(#${p}torn)">${[0, 1, 2].map((k) => `<path d="M-10 ${200 + k * 22} q15 -10 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V290 H-10 Z" fill="${lerpHex(sea, '#ffffff', 0.18 - k * 0.08)}"/>`).join('')}</g>`;
+  if (j % 2) s += Array.from({ length: 4 }, (_, k) => `<g transform="translate(${30 + k * 44} ${236 + (k % 2) * 18})"><ellipse rx="7" ry="3.4" fill="${K.d}"/><path d="M6 0 l5 -4 v8z" fill="${K.d}"/></g>`).join('');
+  else s += `<g transform="translate(160 228)">${torn(p, `<path d="M-14 0 Q0 6 14 0 L10 4 H-10 Z M0 0 V-16 L9 -2 Z" fill="${CREAM}"/>`)}</g>`;
+  return s;
+}
+
+// une montgolfière dont l'enveloppe est un poisson (ou une fraise)
+function montgolfiere(p, r, K, j) {
+  let s = `<rect width="200" height="280" fill="${lerpHex(K.paper, K.c, 0.2)}"/>` + tornBand(p, 0, 120, lerpHex(K.b, '#ffffff', 0.45), -2);
+  s += torn(p, `<path d="M-10 230 L30 180 L60 214 L100 160 L140 210 L170 184 L210 226 V290 H-10 Z" fill="${lerpHex(K.d, '#ffffff', 0.15)}"/>`) + torn(p, `<path d="M-10 250 Q60 230 120 252 T210 244 V290 H-10 Z" fill="${K.d}"/>`);
+  const cx = 100, cy = 100;
+  if (j % 2 === 0) s += torn(p, halftone(p, `<path d="M${cx} ${cy - 70} Q${cx + 48} ${cy - 40} ${cx + 40} ${cy + 10} Q${cx + 30} ${cy + 40} ${cx + 8} ${cy + 50} L${cx + 22} ${cy + 74} L${cx} ${cy + 64} L${cx - 22} ${cy + 74} L${cx - 8} ${cy + 50} Q${cx - 30} ${cy + 40} ${cx - 40} ${cy + 10} Q${cx - 48} ${cy - 40} ${cx} ${cy - 70} Z" fill="${K.a}"/>`, 0.22)) + `<circle cx="${cx - 14}" cy="${cy - 34}" r="6" fill="${CREAM}"/><circle cx="${cx - 14}" cy="${cy - 34}" r="2.6" fill="#141414"/><path d="M${cx - 30} ${cy - 10} Q${cx} ${cy} ${cx + 30} ${cy - 12} M${cx - 26} ${cy + 14} Q${cx} ${cy + 22} ${cx + 26} ${cy + 12}" stroke="${CREAM}" stroke-width="1.4" fill="none" opacity=".7"/><path d="M${cx + 16} ${cy - 50} q10 4 14 16" stroke="${CREAM}" stroke-width="2" fill="none"/>`;
+  else s += torn(p, halftone(p, `<path d="M${cx} ${cy + 56} Q${cx - 52} ${cy + 10} ${cx - 44} ${cy - 30} Q${cx - 36} ${cy - 60} ${cx} ${cy - 54} Q${cx + 36} ${cy - 60} ${cx + 44} ${cy - 30} Q${cx + 52} ${cy + 10} ${cx} ${cy + 56} Z" fill="#d1495b"/>`, 0.18)) + Array.from({ length: 18 }, (_, k) => `<ellipse cx="${f(cx - 30 + (k % 6) * 12 + (Math.floor(k / 6) % 2) * 6)}" cy="${f(cy - 30 + Math.floor(k / 6) * 24)}" rx="1.6" ry="2.6" fill="#ffe08a"/>`).join('') + torn(p, `<path d="M${cx - 30} ${cy - 50} Q${cx - 14} ${cy - 70} ${cx} ${cy - 56} Q${cx + 14} ${cy - 70} ${cx + 30} ${cy - 50} Q${cx + 10} ${cy - 46} ${cx} ${cy - 54} Q${cx - 10} ${cy - 46} ${cx - 30} ${cy - 50} Z" fill="#4f9a4a"/>`);
+  const by = cy + 92;
+  s += `<path d="M${cx - 10} ${cy + 62} L${cx - 10} ${by} M${cx + 10} ${cy + 62} L${cx + 10} ${by}" stroke="#3a2a1a" stroke-width="1"/>` + torn(p, `<rect x="${cx - 13}" y="${by}" width="26" height="18" fill="#a0784a"/>`) + `<path d="M${cx - 13} ${by + 6} H${cx + 13}" stroke="#6b4a32" stroke-width="1.4"/>` + man(cx - 2, by + 2, 1.1);
+  s += paperBirds(p, r, 3, CREAM) + label(p, 150, 250, 6);
+  return s;
+}
+
+// une carte postale : même paysage, moitié jour moitié nuit (ou été / hiver)
+function cartePostale(p, r, K, j) {
+  const land = (sky1, sky2, hill1, hill2, extra) => `<rect width="200" height="280" fill="${sky1}"/><rect y="120" width="200" height="160" fill="${sky2}" opacity=".6"/><path d="M-10 190 Q50 150 110 176 T210 160 V290 H-10 Z" fill="${hill1}"/><path d="M-10 226 Q70 200 130 220 T210 214 V290 H-10 Z" fill="${hill2}"/><path d="M130 216 V170" stroke="#3a2a1a" stroke-width="3"/>${extra}<rect x="56" y="214" width="30" height="3" fill="#3a2a1a"/><path d="M58 217 v8 M84 217 v8" stroke="#3a2a1a" stroke-width="2"/>`;
+  let A, B;
+  if (j % 2 === 0) {
+    A = land('#9fd3f0', '#fde6c4', '#7cb342', '#4f8a2c', `<circle cx="130" cy="152" r="22" fill="#5f9e5c"/><circle cx="46" cy="56" r="16" fill="#fff3b0"/>`) + man(70, 214, 1.3);
+    B = land('#14183a', '#3b2d63', '#26402e', '#16281c', `<circle cx="130" cy="152" r="22" fill="#20382a"/><path d="M150 50 A14 14 0 1 0 162 68 A11 11 0 1 1 150 50 Z" fill="#fff3d0"/>${stars(r, 30, 140, '#fff')}`) + `<circle cx="72" cy="206" r="3" fill="#ffd98a" filter="url(#${p}glow)"/>` + man(70, 214, 1.3);
+  } else {
+    A = land('#f8c98a', '#fde6c4', '#d9a54a', '#a4713a', `<circle cx="130" cy="152" r="22" fill="#e76f51"/>${Array.from({ length: 8 }, () => `<path d="M${f(bt(r, 0, 200))} ${f(bt(r, 60, 240))} q3 -3 6 0 q-3 3 -6 0" fill="#e76f51"/>`).join('')}`) + man(70, 214, 1.3);
+    B = land('#c9d6e4', '#f4f7fb', '#f4f7fb', '#e2e9f1', `<path d="M108 152 L130 120 L152 152 Z M114 168 L130 140 L146 168 Z" fill="#3d6a6a"/>${Array.from({ length: 40 }, () => `<circle cx="${f(r() * 200)}" cy="${f(r() * 280)}" r="${f(0.8 + r())}" fill="#fff"/>`).join('')}`) + `<path d="M66 214 v-6 h8 v6" fill="#e63946"/>` + man(70, 214, 1.3);
+  }
+  const cut = j % 2 === 0 ? 'M100 -10 L120 80 L90 150 L116 220 L96 290 H210 V-10 Z' : 'M-10 -10 H96 L80 70 L112 140 L88 210 L104 290 H-10 Z';
+  let s = `<rect width="200" height="280" fill="${K.paper}"/>`;
+  s += `<defs><clipPath id="${p}pc"><rect x="16" y="22" width="168" height="200"/></clipPath><clipPath id="${p}pb"><path d="${cut}"/></clipPath></defs>`;
+  s += `<g filter="url(#${p}drop)"><rect x="8" y="14" width="184" height="252" fill="#fbf7ee" transform="rotate(-2 100 140)"/></g><g transform="rotate(-2 100 140)"><g clip-path="url(#${p}pc)">${A}<g clip-path="url(#${p}pb)">${B}</g><g filter="url(#${p}torn)"><path d="${cut}" fill="none" stroke="#fbf7ee" stroke-width="4"/></g></g>`;
+  s += `<text x="20" y="246" font-family="Georgia,serif" font-style="italic" font-size="12" fill="#3a2a46">${j % 2 ? 'Été comme hiver…' : 'Bons baisers d’ailleurs'}</text><path d="M20 254 H120" stroke="#c9b48a" stroke-width=".8"/><rect x="156" y="232" width="24" height="28" fill="none" stroke="#c9b48a" stroke-width="1" stroke-dasharray="2 2"/></g>`;
+  return s;
+}
+
+const FAMS = { profil, animal, mainFil, teteObjet, dechirure, oeilSoleil, bandes, valise, cadre, timbre, engrenages, robe, parapluie, montgolfiere, cartePostale };
+// liste explicite (famille, graine, variante) : les cartes appréciées gardent leur graine d'origine
+const SPEC = [
+  ['profil', 0, 0], ['valise', 30, 0], ['teteObjet', 3, 0], ['cadre', 31, 0], ['dechirure', 4, 0], ['timbre', 32, 0], ['robe', 33, 0], ['animal', 1, 0], ['engrenages', 34, 0],
+  ['parapluie', 35, 0], ['oeilSoleil', 12, 1], ['montgolfiere', 36, 0], ['cartePostale', 37, 0], ['mainFil', 9, 1], ['valise', 38, 1], ['bandes', 6, 0], ['cadre', 39, 1],
+  ['profil', 14, 2], ['timbre', 40, 1], ['robe', 41, 1], ['dechirure', 18, 2], ['engrenages', 42, 1], ['animal', 15, 2], ['parapluie', 43, 1], ['teteObjet', 24, 3],
+  ['montgolfiere', 44, 1], ['cartePostale', 45, 1],
+];
+export const COLLAGE_COUNT = SPEC.length;
+export function collageCard(n, p) {
+  const [name, i, j] = SPEC[n % SPEC.length];
   const r = rng(7007 + i * 113);
-  const K = CP[(i * 3 + Math.floor(i / FAM.length)) % CP.length];
-  const s = FAM[i % FAM.length](p, r, K, Math.floor(i / FAM.length));
+  const K = CP[(i * 3 + Math.floor(i / 7)) % CP.length];
+  const s = FAMS[name](p, r, K, j);
   return card(p, 7007 + i, s, { paper: true, grain: 0.3 });
 }

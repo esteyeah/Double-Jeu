@@ -86,7 +86,7 @@ function kandinsky(p, r, C, i) {
   const dx = bt(r, 20, 140), dy = bt(r, 10, 60);
   s += Array.from({ length: 16 }, () => `<circle cx="${f(dx + bt(r, 0, 50))}" cy="${f(dy + bt(r, 0, 40))}" r="${f(bt(r, 1, 3))}" fill="${ink}"/>`).join('');
   s += `<path d="M${f(bt(r, 20, 60))} ${f(bt(r, 60, 120))} q10 -14 20 0 t20 0" stroke="${C[1] === ink ? C[2] : C[1]}" stroke-width="1.6" fill="none"/>`;
-  s += accent(pick(r, ['oiseau', 'oeil', 'barque', 'cle']), bt(r, 40, 160), bt(r, 20, 60), 1.3, ink, '#f6efe0', bt(r, -20, 20));
+  s += accent(pick(r, ['oiseau', 'barque', 'cle']), bt(r, 40, 160), bt(r, 20, 60), 1.3, ink, '#f6efe0', bt(r, -20, 20));
   s += `</g>`;
   return { s, paper: true };
 }
@@ -104,7 +104,7 @@ function flux(p, r, C, i) {
     if (k === 3) top = [pts[4][0], pts[4][1] - w / 2];
   }
   s += `</g>`;
-  s += accent(pick(r, ['barque', 'silhouette', 'maison']), top[0], top[1] + 1, 1.3, C[0], C[5]);
+  s += accent(pick(r, ['barque', 'silhouette', 'ballon']), top[0], top[1] + 1, 1.3, C[0], C[5]);
   s += `<circle cx="${f(bt(r, 30, 170))}" cy="${f(bt(r, 20, 50))}" r="${f(bt(r, 8, 14))}" fill="${C[5]}" filter="url(#${p}glow)"/>`;
   return { s };
 }
@@ -183,7 +183,7 @@ function aquarelle(p, r, C, i) {
   s += wash(`${smooth(Array.from({ length: 8 }, (_, k) => [-10 + k * 31, hz - 10 + wave(k * 31, i, 1.5) * 16]))} L214 ${f(hz + 6)} L-10 ${f(hz + 6)} Z`, C[1], 0.75);
   s += wash(`M-10 ${f(hz + 4)} H210 V290 H-10 Z`, C[3], 0.5) + wash(`M-10 ${f(hz + 30)} Q100 ${f(hz + 14)} 210 ${f(hz + 40)} V290 H-10 Z`, C[1], 0.35);
   s += Array.from({ length: 8 }, (_, k) => `<path d="M${f(bt(r, 0, 160))} ${f(hz + 10 + k * 10)} h${f(bt(r, 20, 50))}" stroke="${C[5]}" stroke-width="1.6" opacity=".55" filter="url(#${p}wet)"/>`).join('');
-  const el = pick(r, ['barque', 'arbre', 'silhouette', 'maison']);
+  const el = pick(r, ['barque', 'arbre', 'silhouette', 'oiseau']);
   const ex = 200 - sx + bt(r, -20, 20), ey = el === 'barque' ? hz + 24 : hz - 2;
   s += `<g filter="url(#${p}paint)">${accent(el, ex, ey, 2, lerpHex(C[0], '#000000', 0.2), bg)}</g><g opacity=".25" transform="translate(0 ${f(ey * 2 + 6)}) scale(1 -1)">${accent(el, ex, ey, 2, C[0], bg)}</g>`;
   s += Array.from({ length: 30 }, () => `<circle cx="${f(bt(r, 0, 200))}" cy="${f(bt(r, 0, 280))}" r="${f(bt(r, 0.5, 2.2))}" fill="${pick(r, C.slice(1))}" opacity=".6"/>`).join('');
@@ -254,7 +254,7 @@ function spirale(p, r, C, i) {
     if (k === 0) s += accent(pick(r, ['oiseau', 'ballon', 'croissant']), sx + side * 0.25, sy + side * 0.3, 1.6, '#141414', bg) + birds(r, sx + side * 0.55, sy + side * 0.2, '#141414');
   }
   s += arcs + `</g>`;
-  s += accent(pick(r, ['oeil', 'poisson']), x + w / 2, y + h / 2, Math.max(0.35, Math.min(w, h) / 26), '#141414', bg);
+  s += accent(pick(r, ['poisson', 'cle']), x + w / 2, y + h / 2, Math.max(0.35, Math.min(w, h) / 26), '#141414', bg);
   return { s, paper: true };
 }
 
@@ -267,7 +267,7 @@ function mosaique(p, r, C, i) {
   for (let k = 0; k < nx * ny; k++) {
     const x = (k % nx) * W, y = Math.floor(k / nx) * H, a = pick(r, cols), b = pick(r, cols.filter((c) => c !== a));
     s += `<rect x="${x}" y="${f(y)}" width="${W}" height="${f(H)}" fill="${a}"/>`;
-    const t = k === special ? 'oeil' : pick(r, ['quart', 'demi', 'rond', 'tri', 'rayures', 'quart2', 'vague']);
+    const t = k === special ? 'poisson' : pick(r, ['quart', 'demi', 'rond', 'tri', 'rayures', 'quart2', 'vague']);
     const cx = x + W / 2, cy = y + H / 2, rr = Math.min(W, H) / 2;
     if (t === 'quart') s += `<path d="M${x} ${f(y + H)} V${f(y)} A${W} ${f(H)} 0 0 1 ${x + W} ${f(y + H)} Z" fill="${b}"/>`;
     if (t === 'quart2') s += `<path d="M${x + W} ${f(y)} H${x} A${W} ${f(H)} 0 0 0 ${x + W} ${f(y + H)} Z" fill="${b}"/>`;
@@ -276,7 +276,7 @@ function mosaique(p, r, C, i) {
     if (t === 'tri') s += `<path d="M${x} ${f(y + H)} L${cx} ${f(y)} L${x + W} ${f(y + H)} Z" fill="${b}"/>`;
     if (t === 'rayures') s += Array.from({ length: 4 }, (_, j) => `<rect x="${x}" y="${f(y + j * H / 4)}" width="${W}" height="${f(H / 8)}" fill="${b}"/>`).join('');
     if (t === 'vague') s += `<path d="M${x} ${f(cy)} q${W / 4} -10 ${W / 2} 0 t${W / 2} 0 V${f(y + H)} H${x} Z" fill="${b}"/>`;
-    if (t === 'oeil') s += accent('oeil', cx, cy, 1.7, b === '#141414' ? a : '#141414', '#f6efe0');
+    if (t === 'poisson') s += accent('poisson', cx, cy, 1.5, b === '#141414' ? a : '#141414', '#f6efe0');
   }
   s += `</g>`;
   // un fil rouge traverse la mosaïque
@@ -284,12 +284,142 @@ function mosaique(p, r, C, i) {
   return { s, paper: true };
 }
 
-const FAM = [flux, nebuleuse, vitrail, aquarelle, ondes, rothko, orbites, spirale, mosaique, marbre, kandinsky];
-export const ABSTRAIT_COUNT = 26;
-export function abstraitCard(i, p) {
+/* ───────────── nouvelles familles ───────────── */
+// tache d'encre symétrique (test de Rorschach) : chacun y voit autre chose
+function rorschach(p, r, C, i) {
+  const bg = pick(r, PAPER), ink = C[0] === '#ece0c6' ? '#141414' : C[0], red = C[3] === bg ? C[1] : C[3];
+  let s = `<defs><filter id="${p}ink" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="${i + 11}"/><feDisplacementMap in="SourceGraphic" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></defs><rect width="200" height="280" fill="${bg}"/>`;
+  let half = '';
+  for (let k = 0; k < 16; k++) { const cy = bt(r, 50, 240), cx = bt(r, 58, 104), rx = bt(r, 8, 30), ry = bt(r, 6, 22); half += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${ink}" transform="rotate(${f(bt(r, -40, 40))} ${f(cx)} ${f(cy)})"/>`; }
+  half += `<path d="M100 60 Q70 ${f(bt(r, 80, 120))} ${f(bt(r, 30, 50))} ${f(bt(r, 60, 90))} Q${f(bt(r, 40, 60))} ${f(bt(r, 120, 150))} 100 160 Z" fill="${ink}"/>`;
+  for (let k = 0; k < 5; k++) { const cy = bt(r, 90, 220), cx = bt(r, 66, 98); half += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(bt(r, 5, 14))}" ry="${f(bt(r, 4, 10))}" fill="${red}" opacity=".9"/>`; }
+  half += Array.from({ length: 14 }, () => `<circle cx="${f(bt(r, 20, 96))}" cy="${f(bt(r, 30, 260))}" r="${f(bt(r, 0.8, 3.2))}" fill="${ink}"/>`).join('');
+  s += `<g id="${p}half" filter="url(#${p}ink)">${half}</g><use href="#${p}half" transform="translate(200 0) scale(-1 1)"/>`;
+  s += `<path d="M100 20 V264" stroke="${lerpHex(bg, '#000000', 0.12)}" stroke-width=".6" stroke-dasharray="2 3"/>`;
+  return { s, paper: true };
+}
+// carte topographique : courbes de niveau, sentier et croix au trésor
+function topographie(p, r, C, i) {
+  const bg = lerpHex(pick(r, PAPER), C[3], 0.15), ink = '#3a2a1a';
+  let s = `<rect width="200" height="280" fill="${bg}"/>`;
+  s += Array.from({ length: 6 }, (_, k) => `<path d="M${k * 40} 0 V280" stroke="${ink}" stroke-width=".4" opacity=".25"/>`).join('') + Array.from({ length: 8 }, (_, k) => `<path d="M0 ${k * 40} H200" stroke="${ink}" stroke-width=".4" opacity=".25"/>`).join('');
+  const peaks = Array.from({ length: 3 }, () => [bt(r, 30, 170), bt(r, 40, 240), bt(r, 50, 90)]);
+  s += `<g filter="url(#${p}paint)">`;
+  peaks.forEach(([px, py, R], pi) => {
+    const ph = Array.from({ length: 4 }, () => bt(r, 0, 6.28));
+    for (let l = 0; l < 9; l++) {
+      const rr = R * (1 - l / 10);
+      const pts = Array.from({ length: 24 }, (_, a) => { const t = (a / 24) * Math.PI * 2, m = 1 + 0.18 * Math.sin(t * 2 + ph[0]) + 0.1 * Math.sin(t * 3 + ph[1] + l * 0.2) + 0.06 * Math.sin(t * 5 + ph[2]); return [px + Math.cos(t) * rr * m, py + Math.sin(t) * rr * m * 0.8]; });
+      s += `<path d="${smooth(pts, true)}" fill="${lerpHex(C[2], C[4], l / 9)}" fill-opacity="${pi === 0 ? 0.16 : 0.1}" stroke="${lerpHex(C[1], ink, 0.4)}" stroke-width="${l % 4 === 0 ? 1.4 : 0.7}"/>`;
+    }
+  });
+  s += `</g>`;
+  const [a, b] = peaks;
+  const trail = [[bt(r, 0, 20), 270], [a[0], a[1] + 30], [(a[0] + b[0]) / 2 + 20, (a[1] + b[1]) / 2], [b[0], b[1]]];
+  s += `<path d="${smooth(trail)}" stroke="#c1121f" stroke-width="1.8" stroke-dasharray="5 4" fill="none"/><path d="M${f(b[0] - 6)} ${f(b[1] - 6)} l12 12 M${f(b[0] + 6)} ${f(b[1] - 6)} l-12 12" stroke="#c1121f" stroke-width="3" stroke-linecap="round"/>`;
+  const rx = 166, ry = 250;
+  s += `<g transform="translate(${rx} ${ry})" fill="${ink}"><path d="M0 -16 L3 0 L0 16 L-3 0 Z"/><path d="M-12 0 L0 -2.4 L12 0 L0 2.4 Z" opacity=".6"/><text y="-19" font-size="7" text-anchor="middle" font-family="Georgia,serif">N</text></g>`;
+  return { s, paper: true };
+}
+// ensō : un cercle tracé d'un seul geste de pinceau, avec un petit sujet au centre
+function enso(p, r, C, i) {
+  const bg = pick(r, PAPER), ink = '#1a1614';
+  const cx = 100, cy = bt(r, 120, 140), R = 66, a0 = bt(r, -2.6, -1.6), span = Math.PI * bt(r, 1.7, 1.88);
+  let s = `<defs><filter id="${p}dry" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".6 .05" numOctaves="2" seed="${i}"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></defs><rect width="200" height="280" fill="${bg}"/>`;
+  let br = '';
+  for (let k = 0; k < 60; k++) { const t = k / 59, a = a0 + span * t, w = 14 * Math.sin(Math.PI * Math.min(1, t * 1.6 + 0.1)) * (1 - t * 0.55) + 2; br += `<circle cx="${f(cx + Math.cos(a) * R)}" cy="${f(cy + Math.sin(a) * R)}" r="${f(w / 2)}" fill="${ink}" opacity=".85"/>`; }
+  s += `<g filter="url(#${p}dry)">${br}</g>`;
+  const subj = i % 2 === 0
+    ? `<g transform="translate(${cx} ${f(cy + 4)})"><path d="M-22 0 Q-6 -14 14 -4 Q22 -10 26 -16 Q26 -4 22 2 Q26 8 26 18 Q20 10 14 6 Q-6 16 -22 0 Z" fill="${C[3] === bg ? '#c1121f' : '#d9481e'}"/><path d="M-6 -6 q4 6 0 12 M4 -6 q4 6 0 12" stroke="#f6efe0" stroke-width="2.4" fill="none" opacity=".8"/><circle cx="-14" cy="-2" r="1.4" fill="${ink}"/></g>`
+    : `<g transform="translate(${cx} ${f(cy + 26)})"><path d="M-30 0 Q0 6 30 0" stroke="${ink}" stroke-width="1.2" fill="none" opacity=".6"/><path d="M-10 0 Q0 4 10 0 L8 2 H-8 Z" fill="${ink}"/>${accent('silhouette', 2, 0, 0.9, ink)}<path d="M4 -6 L18 -30" stroke="${ink}" stroke-width=".8"/></g>`;
+  s += subj + `<rect x="148" y="232" width="18" height="22" rx="2" fill="#b3261e" opacity=".85"/><path d="M152 238 h10 M152 243 h10 M157 236 v14" stroke="${bg}" stroke-width="1.6"/>`;
+  s += `<g fill="${ink}" opacity=".75">${Array.from({ length: 3 }, (_, k) => `<path d="M30 ${226 + k * 12} q4 -2 10 0 M34 ${222 + k * 12} v8" stroke="${ink}" stroke-width="1.4" fill="none"/>`).join('')}</g>`;
+  return { s, paper: true };
+}
+// constellation : des étoiles reliées dessinent un objet de tous les jours
+const CONST = {
+  chat: [[[60, 190], [56, 140], [66, 110], [60, 86], [72, 96], [88, 92], [100, 82], [104, 108], [96, 130], [120, 150], [150, 160], [154, 196], [140, 210], [100, 214], [60, 190]], [[150, 160], [170, 130], [176, 96]]],
+  velo: [[[50, 200], [100, 200], [86, 150], [140, 150], [150, 200]], [[86, 150], [80, 134], [96, 134]], [[140, 150], [146, 128], [134, 124]], [[100, 200], [140, 150]], ['o', 50, 200, 30], ['o', 150, 200, 30]],
+  theiere: [[[64, 200], [56, 160], [70, 130], [130, 130], [144, 160], [136, 200], [64, 200]], [[144, 160], [176, 130], [184, 120]], [[60, 150], [36, 146], [36, 176], [58, 184]], [[86, 130], [100, 108], [114, 130]]],
+  avion: [[[30, 170], [170, 110], [80, 200], [96, 156], [30, 170]], [[96, 156], [170, 110]]],
+};
+function constellation(p, r, C, i) {
+  const bgA = lerpHex(C[0], '#050818', 0.6), bgB = lerpHex(C[1], '#0b1030', 0.4), light = '#fff6dc';
+  const name = ['chat', 'velo', 'theiere', 'avion'][Math.floor(i / 3) % 4];
+  let s = `<defs><linearGradient id="${p}cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bgA}"/><stop offset="1" stop-color="${bgB}"/></linearGradient></defs><rect width="200" height="280" fill="url(#${p}cg)"/>`;
+  s += stars(r, 160, 280, light, 0.8);
+  s += `<g stroke="${light}" fill="none" stroke-width=".5" opacity=".18"><circle cx="100" cy="150" r="120"/><circle cx="100" cy="150" r="80"/><path d="M-20 150 H220 M100 0 V290"/>${Array.from({ length: 8 }, (_, k) => `<path d="M100 150 L${f(100 + Math.cos(k * 0.785) * 160)} ${f(150 + Math.sin(k * 0.785) * 160)}"/>`).join('')}</g>`;
+  const lines = CONST[name];
+  const rings = lines.filter((l) => l[0] === 'o'), polys = lines.filter((l) => l[0] !== 'o');
+  s += polys.map((pl) => `<path d="M${pl.map(([x, y]) => `${x} ${y}`).join(' L')}" stroke="${light}" stroke-width=".9" fill="none" opacity=".65"/>`).join('');
+  rings.forEach(([, x, y, rr]) => { const pts = Array.from({ length: 8 }, (_, k) => [f(x + Math.cos(k * 0.785) * rr), f(y + Math.sin(k * 0.785) * rr)]); s += `<circle cx="${x}" cy="${y}" r="${rr}" stroke="${light}" stroke-width=".9" fill="none" opacity=".55"/>`; polys.push(pts); });
+  const seen = new Set();
+  polys.flat().forEach(([x, y]) => { const key = x + ',' + y; if (seen.has(key)) return; seen.add(key); s += `<g filter="url(#${p}glow)">${star4(x, y, bt(r, 2.6, 4.6), light)}</g>`; });
+  s += `<text x="100" y="252" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="${light}" opacity=".6" letter-spacing="2">${{ chat: 'Felis Domestica', velo: 'Bicycletta Minor', theiere: 'Theiera Borealis', avion: 'Planeur de Papier' }[name]}</text>`;
+  return { s };
+}
+// op art : des lignes qui gonflent comme une sphère, ou deux réseaux de cercles en moiré
+function opart(p, r, C, i) {
+  const a = '#141414', b = pick(r, PAPER), hot = C[3] === '#ece0c6' ? C[2] : C[3];
+  let s = `<rect width="200" height="280" fill="${b}"/>`;
+  if (i % 2 === 0) {
+    const cx = bt(r, 70, 130), cy = bt(r, 110, 170), R = bt(r, 60, 80);
+    const line = (y0) => Array.from({ length: 41 }, (_, k) => { const x = -5 + k * 5.25, d = Math.hypot(x - cx, y0 - cy); const bump = d < R ? Math.sqrt(R * R - d * d) * 0.35 * Math.sign(y0 - cy || 1) : 0; return [x, y0 + bump]; });
+    for (let k = 0; k < 28; k++) { const y0 = k * 10.4, y1 = y0 + 5.2; const top = line(y0), bot = line(y1); s += `<path d="M${top.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L')} L${bot.reverse().map(([x, y]) => `${f(x)} ${f(y)}`).join(' L')} Z" fill="${a}"/>`; }
+    s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R * 0.2)}" fill="${hot}" opacity=".9" style="mix-blend-mode:multiply"/>`;
+  } else {
+    const c1 = [bt(r, 60, 90), bt(r, 100, 130)], c2 = [bt(r, 110, 140), bt(r, 150, 180)];
+    s += Array.from({ length: 40 }, (_, k) => `<circle cx="${f(c1[0])}" cy="${f(c1[1])}" r="${4 + k * 5}" fill="none" stroke="${a}" stroke-width="2.2"/>`).join('');
+    s += Array.from({ length: 40 }, (_, k) => `<circle cx="${f(c2[0])}" cy="${f(c2[1])}" r="${4 + k * 5}" fill="none" stroke="${hot}" stroke-width="2.2" opacity=".85"/>`).join('');
+  }
+  return { s, paper: true };
+}
+// une goutte tombe dans l'eau : couronne d'éclaboussures et ronds dans l'eau
+function goutte(p, r, C, i) {
+  const top = lerpHex(C[1], '#ffffff', 0.15), deep = C[0] === '#ece0c6' ? C[1] : C[0], hi = '#ffffff';
+  let s = `<defs><linearGradient id="${p}gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${deep}"/></linearGradient></defs><rect width="200" height="280" fill="url(#${p}gw)"/>`;
+  const cy = 190;
+  s += Array.from({ length: 7 }, (_, k) => `<ellipse cx="100" cy="${cy}" rx="${20 + k * 16}" ry="${f((20 + k * 16) * 0.22)}" fill="none" stroke="${hi}" stroke-width="${f(1.6 - k * 0.18)}" opacity="${f(0.7 - k * 0.09)}"/>`).join('');
+  s += `<g filter="url(#${p}paint)"><path d="M78 ${cy} Q80 ${cy - 22} 86 ${cy - 30} Q90 ${cy - 18} 94 ${cy - 34} Q98 ${cy - 16} 104 ${cy - 36} Q108 ${cy - 18} 114 ${cy - 30} Q118 ${cy - 20} 122 ${cy} Q100 ${cy + 6} 78 ${cy} Z" fill="${hi}" opacity=".85"/></g>`;
+  s += [[86, cy - 42, 2.4], [104, cy - 50, 3], [116, cy - 44, 2]].map(([x, y, rr]) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${hi}"/>`).join('');
+  s += `<path d="M100 40 Q108 56 108 64 A8 8 0 0 1 92 64 Q92 56 100 40 Z" fill="${hi}" opacity=".9"/><path d="M97 60 q-2 4 0 7" stroke="${deep}" stroke-width="1" fill="none" opacity=".4"/>`;
+  s += `<g transform="translate(${f(bt(r, 30, 60))} 236)">${ACC.poisson(lerpHex(C[4], '#ffffff', 0.1))}</g>`;
+  return { s };
+}
+
+// un long ruban qui se vrille à travers la carte (endroit / envers)
+function ruban(p, r, C, i) {
+  const bg = pick(r, PAPER), front = C[3] === bg ? C[2] : C[3], back = lerpHex(C[1], '#000000', 0.15);
+  let s = `<rect width="200" height="280" fill="${bg}"/>`;
+  s += Array.from({ length: 30 }, (_, k) => `<path d="M0 ${k * 10} H200" stroke="${lerpHex(bg, '#000000', 0.08)}" stroke-width=".5"/>`).join('');
+  const N = 120, pts = Array.from({ length: N + 1 }, (_, k) => { const t = k / N; return [100 + Math.sin(t * Math.PI * 2.2 + 0.4) * 62 + Math.sin(t * 9) * 8, -10 + t * 300]; });
+  let segs = '', shadow = '';
+  for (let k = 0; k < N; k++) {
+    const t = k / N, [x0, y0] = pts[k], [x1, y1] = pts[k + 1];
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const w0 = 22 * Math.cos(t * Math.PI * 5.2), w1 = 22 * Math.cos((t + 1 / N) * Math.PI * 5.2);
+    const col = w0 >= 0 ? lerpHex(front, '#ffffff', 0.25 * Math.abs(Math.cos(t * Math.PI * 5.2))) : lerpHex(back, '#000000', 0.2 * (1 - Math.abs(Math.cos(t * Math.PI * 5.2))));
+    const quad = `M${f(x0 + nx * w0)} ${f(y0 + ny * w0)} L${f(x1 + nx * w1)} ${f(y1 + ny * w1)} L${f(x1 - nx * w1)} ${f(y1 - ny * w1)} L${f(x0 - nx * w0)} ${f(y0 - ny * w0)} Z`;
+    segs += `<path d="${quad}" fill="${col}" stroke="${col}" stroke-width=".6"/>`;
+    shadow += `<path d="${quad}" fill="#000"/>`;
+  }
+  s += `<g opacity=".2" filter="url(#${p}b6)" transform="translate(6 8)">${shadow}</g>${segs}`;
+  s += `<g transform="translate(${f(pts[96][0] + 34)} ${f(pts[96][1])})">${ACC.silhouette('#141414')}</g><path d="M${f(pts[96][0] + 36)} ${f(pts[96][1] - 12)} L${f(pts[96][0] + 18)} ${f(pts[96][1] - 4)}" stroke="#141414" stroke-width="1.2"/>`;
+  return { s, paper: true };
+}
+
+const FAMS = { flux, nebuleuse, vitrail, aquarelle, ondes, rothko, orbites, spirale, mosaique, marbre, kandinsky, rorschach, topographie, enso, constellation, opart, goutte, ruban };
+// liste explicite (famille, graine) : les cartes appréciées gardent leur graine d'origine
+const SPEC = [
+  ['flux', 0], ['vitrail', 2], ['rorschach', 26], ['aquarelle', 3], ['topographie', 27], ['ondes', 4], ['rothko', 5], ['constellation', 28], ['spirale', 7],
+  ['enso', 30], ['mosaique', 8], ['opart', 32], ['marbre', 9], ['goutte', 33], ['kandinsky', 10], ['rorschach', 34], ['flux', 11], ['constellation', 35],
+  ['vitrail', 13], ['opart', 37], ['ruban', 40], ['orbites', 17], ['topographie', 38], ['enso', 39], ['nebuleuse', 23], ['aquarelle', 25],
+];
+export const ABSTRAIT_COUNT = SPEC.length;
+export function abstraitCard(n, p) {
+  const [name, i] = SPEC[n % SPEC.length];
   const r = rng(5003 + i * 97);
-  const fam = FAM[i % FAM.length];
-  const C = PAL[(i * 4 + Math.floor(i / FAM.length) * 2) % PAL.length];
-  const { s, paper } = fam(p, r, C, i);
+  const C = PAL[(i * 4 + Math.floor(i / 11) * 2) % PAL.length];
+  const { s, paper } = FAMS[name](p, r, C, i);
   return card(p, 5003 + i, s, { paper: !!paper, grain: paper ? 0.25 : 0.2 });
 }

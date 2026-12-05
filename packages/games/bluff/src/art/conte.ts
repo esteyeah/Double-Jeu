@@ -6,6 +6,7 @@
  * Le tout est peint (bords irréguliers, grain), sans contour façon autocollant.
  */
 import { f, rng, bt, smooth, wave, lerpHex, stars, star4, card, pick } from './kit';
+import { nouveauxHeros } from './heros';
 
 /* ───────────── Palettes (heures du rêve) ───────────── */
 const T = [
@@ -21,6 +22,10 @@ const T = [
   { n: 'menthe', sky: ['#0f2e35', '#2f6f6a', '#a8dcc0'], far: '#4f8f80', mid: '#2f6458', near: '#1b3f3a', light: '#f4fff0', warm: '#ffe08a', ink: '#0c2226', mist: '#d2f2e0', dark: 1, cel: 'planet' },
   { n: 'dore', sky: ['#3a2a14', '#b5802e', '#f6d68a'], far: '#c99a4a', mid: '#8a6230', near: '#4a321a', light: '#fff6d8', warm: '#fff0b0', ink: '#2a1a0c', mist: '#fbe3a6', dark: 0, cel: 'sun' },
   { n: 'glace', sky: ['#0b1f3a', '#3e6ea0', '#bfe0f5'], far: '#9cc4e0', mid: '#6f9cc4', near: '#3d6a96', light: '#ffffff', warm: '#ffe9a8', ink: '#0e2036', mist: '#e6f4ff', dark: 1, cel: 'moon' },
+  { n: 'pastel', sky: ['#f4bfd0', '#f8dcc8', '#d6efe9'], far: '#c9b6e2', mid: '#a6c9b6', near: '#7aa594', light: '#ffffff', warm: '#ff9e8f', ink: '#4a3f62', mist: '#ffffff', dark: 0, cel: 'sun' },
+  { n: 'midi', sky: ['#1f86e0', '#62b3f5', '#e2f5ff'], far: '#a5d36a', mid: '#7cb342', near: '#4f8a2c', light: '#fffde7', warm: '#ffd54f', ink: '#263238', mist: '#ffffff', dark: 0, cel: 'sun' },
+  { n: 'sepia', sky: ['#5a4632', '#a88a64', '#ead9b8'], far: '#b39c78', mid: '#8a7356', near: '#5e4b36', light: '#fff4dc', warm: '#ffd98a', ink: '#2e2418', mist: '#f2e6cc', dark: 0, cel: 'sun' },
+  { n: 'corail', sky: ['#ff6f61', '#ffa27c', '#ffe2b6'], far: '#e5806e', mid: '#bf5d5a', near: '#7a3a48', light: '#fff3e6', warm: '#fff0a0', ink: '#3a1a24', mist: '#ffd7c4', dark: 0, cel: 'sun' },
 ];
 
 /* ───────────── Petits éléments réutilisables ───────────── */
@@ -52,11 +57,18 @@ function sky(c) {
   if (P.aurora) s += `<g filter="url(#${p}b6)" opacity=".5"><path d="${smooth([[-10, 70], [50, 40], [110, 76], [210, 46]])}" stroke="#5ef2b0" stroke-width="16" fill="none"/><path d="${smooth([[-10, 96], [70, 60], [140, 96], [210, 70]])}" stroke="#a78bfa" stroke-width="10" fill="none"/></g>`;
   const [cx, cy] = c.cel;
   const k = c.celK;
+  s += SKIES[c.skyType]?.(c) || '';
+  if (!c.celOn) return s + softClouds(c);
   if (P.cel === 'moon') s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(48 * k)}" fill="url(#${p}halo)"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(15 * k)}" fill="${P.light}" filter="url(#${p}glow)"/><circle cx="${f(cx - 4 * k)}" cy="${f(cy - 3 * k)}" r="${f(3 * k)}" fill="#000" opacity=".08"/><circle cx="${f(cx + 5 * k)}" cy="${f(cy + 4 * k)}" r="${f(2.2 * k)}" fill="#000" opacity=".08"/>`;
   if (P.cel === 'sun') s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(70 * k)}" fill="url(#${p}halo)"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(22 * k)}" fill="${P.light}" opacity=".95" filter="url(#${p}glow)"/>`;
   if (P.cel === 'crescent') s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(40 * k)}" fill="url(#${p}halo)"/><g filter="url(#${p}glow)">${crescent(cx, cy, 14 * k, P.light)}</g>`;
   if (P.cel === 'twomoons') s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(44 * k)}" fill="url(#${p}halo)"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(16 * k)}" fill="${P.light}" filter="url(#${p}glow)"/><circle cx="${f(cx + 30 * k)}" cy="${f(cy + 16 * k)}" r="${f(6 * k)}" fill="${P.mist}"/>`;
   if (P.cel === 'planet') s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(44 * k)}" fill="url(#${p}halo)"/><path d="M${f(cx - 30 * k)} ${f(cy)} A${f(30 * k)} ${f(8 * k)} -15 0 0 ${f(cx + 30 * k)} ${f(cy)}" stroke="${P.mist}" stroke-width="${f(2.4 * k)}" fill="none" transform="rotate(-15 ${f(cx)} ${f(cy)})"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(17 * k)}" fill="${P.light}"/><path d="M${f(cx - 17 * k)} ${f(cy + 3 * k)} Q${f(cx)} ${f(cy + 8 * k)} ${f(cx + 17 * k)} ${f(cy + 1 * k)}" stroke="${P.mist}" stroke-width="2" fill="none" opacity=".6"/><path d="M${f(cx - 30 * k)} ${f(cy)} A${f(30 * k)} ${f(8 * k)} 0 0 0 ${f(cx + 30 * k)} ${f(cy)}" stroke="${P.mist}" stroke-width="${f(2.4 * k)}" fill="none" transform="rotate(-15 ${f(cx)} ${f(cy)})"/>`;
+  return s + softClouds(c);
+}
+function softClouds(c) {
+  const { p, r, P } = c;
+  let s = '';
   // nuages doux
   const nc = P.dark ? 4 : 7;
   s += `<g filter="url(#${p}b6)">${Array.from({ length: nc }, () => `<ellipse cx="${f(bt(r, -10, 210))}" cy="${f(bt(r, 60, 190))}" rx="${f(bt(r, 20, 45))}" ry="${f(bt(r, 5, 11))}" fill="${P.mist}" opacity="${f(bt(r, 0.25, P.dark ? 0.45 : 0.75))}"/>`).join('')}</g>`;
@@ -64,6 +76,47 @@ function sky(c) {
   if (P.storm) s += `<path d="M${f(bt(r, 30, 170))} 0 l-8 40 l9 -2 l-12 46 l20 -54 l-9 2 l8 -32 Z" fill="#f2ecff" filter="url(#${p}glow)" opacity=".9"/>`;
   return s;
 }
+// ciels sans astre : chaque carte n'a pas sa lune ou son soleil
+const SKIES = {
+  arc(c) {
+    const { p, r, P } = c, cx = bt(r, 60, 140), R = bt(r, 110, 150), cy = bt(r, 200, 230);
+    return `<g filter="url(#${p}b2)" opacity="${P.dark ? 0.35 : 0.55}">${['#e63946', '#f4a261', '#ffd166', '#7bd389', '#4cc9f0', '#8e7dbe'].map((col, i) => `<path d="M${f(cx - R + i * 5)} ${f(cy)} A${f(R - i * 5)} ${f(R - i * 5)} 0 0 1 ${f(cx + R - i * 5)} ${f(cy)}" stroke="${col}" stroke-width="5.5" fill="none"/>`).join('')}</g>`;
+  },
+  cumulus(c) {
+    const { p, r, P } = c, col = P.dark ? lerpHex(P.mist, P.sky[1], 0.4) : '#ffffff', sh = lerpHex(col, P.sky[1], 0.45);
+    let s = `<g filter="url(#${p}paint)">`;
+    [[bt(r, 20, 60), bt(r, 120, 150), 30], [bt(r, 130, 180), bt(r, 100, 140), 36]].forEach(([x, y, w]) => {
+      s += cloud(x, y + 6, w * 1.15, sh, 0.9) + cloud(x, y, w, col, 0.95) + cloud(x - w * 0.3, y - w * 0.55, w * 0.7, col, 0.95) + cloud(x + w * 0.25, y - w * 0.95, w * 0.55, col, 0.95);
+    });
+    return s + `</g>`;
+  },
+  voie(c) {
+    const { p, r, P } = c;
+    if (!P.dark) return SKIES.cumulus(c);
+    const a = bt(r, -10, 10);
+    let s = `<g transform="rotate(${f(-35 + a)} 100 110)"><rect x="-60" y="92" width="320" height="34" fill="${P.light}" opacity=".16" filter="url(#${p}b6)"/><rect x="-60" y="102" width="320" height="12" fill="${P.mist}" opacity=".2" filter="url(#${p}b6)"/>`;
+    s += Array.from({ length: 140 }, () => `<circle cx="${f(bt(r, -40, 240))}" cy="${f(109 + (r() - 0.5) * (r() * 40))}" r="${f(bt(r, 0.3, 1))}" fill="${P.light}" opacity="${f(bt(r, 0.4, 1))}"/>`).join('');
+    return s + `<path d="M-60 110 Q60 100 120 112 T260 106" stroke="${P.ink}" stroke-width="4" fill="none" opacity=".35" filter="url(#${p}b2)"/></g>`;
+  },
+  nuee(c) {
+    const { r, P } = c, cx = bt(r, 60, 140), cy = bt(r, 50, 90);
+    return `<g fill="${P.ink}" opacity=".7">${Array.from({ length: 150 }, (_, i) => { const t = i / 150, a = t * Math.PI * 3.2, rad = 10 + t * 38; return `<circle cx="${f(cx + Math.cos(a) * rad * 1.6 + bt(r, -5, 5))}" cy="${f(cy + Math.sin(a) * rad * 0.6 + bt(r, -4, 4))}" r="${f(bt(r, 0.5, 1.2))}"/>`; }).join('')}</g>`;
+  },
+  rayons(c) {
+    const { p, r, P } = c, x = bt(r, 40, 160);
+    let s = `<g opacity="${P.dark ? 0.18 : 0.3}" filter="url(#${p}b2)">${Array.from({ length: 7 }, (_, i) => { const a = (-60 + i * 20 + bt(r, -5, 5)) * Math.PI / 180; return `<path d="M${f(x)} 40 L${f(x + Math.sin(a) * 300 - 8)} ${f(40 + Math.cos(a) * 300)} L${f(x + Math.sin(a) * 300 + 8)} ${f(40 + Math.cos(a) * 300)} Z" fill="${P.light}"/>`; }).join('')}</g>`;
+    return s + `<g filter="url(#${p}paint)">${cloud(x, 46, 40, P.dark ? lerpHex(P.mist, P.sky[0], 0.3) : lerpHex('#ffffff', P.sky[1], 0.15), 0.97)}${cloud(x + 30, 54, 26, P.dark ? lerpHex(P.mist, P.sky[0], 0.4) : '#ffffff', 0.95)}</g>`;
+  },
+  filantes(c) {
+    const { p, r, P } = c;
+    if (!P.dark) return SKIES.nuee(c);
+    return Array.from({ length: 5 }, () => { const x = bt(r, 40, 220), y = bt(r, 10, 120), l = bt(r, 30, 60); return `<path d="M${f(x)} ${f(y)} l${f(-l)} ${f(l * 0.45)}" stroke="${P.light}" stroke-width="1.2" opacity=".6" stroke-linecap="round"/><circle cx="${f(x)}" cy="${f(y)}" r="1.6" fill="${P.light}" filter="url(#${p}glow)"/>`; }).join('');
+  },
+  horizon(c) {
+    const { p, r, P } = c, x = bt(r, 30, 170);
+    return `<circle cx="${f(x)}" cy="186" r="70" fill="${lerpHex(P.far, P.sky[2], 0.5)}" opacity=".55"/><path d="M${f(x - 66)} 160 Q${f(x)} 146 ${f(x + 66)} 160" stroke="${P.light}" stroke-width="2" fill="none" opacity=".3"/><ellipse cx="${f(x)}" cy="176" rx="96" ry="10" fill="none" stroke="${P.light}" stroke-width="1.4" opacity=".35" transform="rotate(-8 ${f(x)} 176)"/>`;
+  },
+};
 
 /* ───────────── Décors ───────────── */
 function ridgeD(base, amp, s0, k, step = 12) { const pts = []; for (let x = -10; x <= 214; x += step) pts.push([x, base + wave(x, s0, k) * amp]); return pts; }
@@ -72,7 +125,7 @@ const SET = {
   mer(c) {
     const { p, r, P } = c, h = bt(r, 188, 206);
     let s = `<defs><linearGradient id="${p}sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lerpHex(P.far, P.sky[2], 0.3)}"/><stop offset="1" stop-color="${P.near}"/></linearGradient></defs><rect y="${f(h)}" width="200" height="${f(290 - h)}" fill="url(#${p}sea)"/><path d="M0 ${f(h)} H200" stroke="${P.light}" stroke-width="1" opacity=".5"/>`;
-    if (P.cel !== 'none') s += Array.from({ length: 12 }, (_, i) => `<path d="M${f(c.cel[0] - bt(r, 4, 14))} ${f(h + 5 + i * 6)} h${f(bt(r, 8, 24))}" stroke="${P.light}" stroke-width="1.3" opacity="${f(0.6 - i * 0.04)}" stroke-linecap="round"/>`).join('');
+    if (c.celOn && P.cel !== 'none') s += Array.from({ length: 12 }, (_, i) => `<path d="M${f(c.cel[0] - bt(r, 4, 14))} ${f(h + 5 + i * 6)} h${f(bt(r, 8, 24))}" stroke="${P.light}" stroke-width="1.3" opacity="${f(0.6 - i * 0.04)}" stroke-linecap="round"/>`).join('');
     s += Array.from({ length: 18 }, () => { const x = bt(r, 0, 200), y = bt(r, h + 8, 278); return `<path d="M${f(x)} ${f(y)} q3 -2 6 0" stroke="${P.mist}" stroke-width=".8" fill="none" opacity=".45"/>`; }).join('');
     if (r() < 0.5) s += `<path d="M${f(bt(r, 150, 175))} ${f(h + 4)} q8 -14 18 -10 q10 -4 16 14 Z" fill="${P.near}" filter="url(#${p}paint)"/>`;
     return { s, gy: () => h, water: h };
@@ -165,7 +218,7 @@ const SET = {
     s += isle(bt(r, 20, 50), bt(r, 120, 160), 14) + isle(bt(r, 150, 185), bt(r, 90, 150), 11);
     const mx = 100, my = 222;
     s += isle(mx, my, 46, true);
-    if (c.kind !== 'g') s += `<g filter="url(#${p}paint)">${house(82, my - 2, 18, 14, '#e8d3b0', '#b5475a', P.warm)}${roundTree(118, my - 1, 30, lerpHex(P.mid, '#3f7a4a', 0.4), P.light)}${pineTree(66, my, 18, lerpHex(P.near, '#2f5e4a', 0.4))}</g>` + fig(106, my - 2, 1, P.ink, { arm: [5, -20] });
+    if (c.kind !== 'g') s += `<g filter="url(#${p}paint)">${roundTree(118, my - 1, 30, lerpHex(P.mid, '#3f7a4a', 0.4), P.light)}${pineTree(66, my, 18, lerpHex(P.near, '#2f5e4a', 0.4))}${pineTree(78, my - 1, 24, lerpHex(P.near, '#2f5e4a', 0.3))}</g>` + fig(100, my - 2, 1, P.ink, { arm: [5, -20] });
     return { s, gy: () => my - 2 };
   },
   foret(c) {
@@ -215,6 +268,58 @@ const SET = {
     s += Array.from({ length: 12 }, (_, i) => `<path d="M${f(bt(r, 0, 180))} ${204 + i * 6} h${f(bt(r, 8, 30))}" stroke="${P.light}" stroke-width=".8" opacity=".35"/>`).join('');
     c.after = (c.after || '') + Array.from({ length: 7 }, () => { const x = bt(r, 0, 200), y = bt(r, 250, 280); return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="7" ry="2.4" fill="${lerpHex(P.near, '#3f7a4a', 0.5)}"/>${r() < 0.4 ? `<circle cx="${f(x + 2)}" cy="${f(y - 1.5)}" r="1.6" fill="#ffb3c7"/>` : ''}`; }).join('') + Array.from({ length: 10 }, () => { const x = r() < 0.5 ? bt(r, 0, 30) : bt(r, 170, 200); return `<path d="M${f(x)} 290 q-1 -20 ${f(bt(r, -4, 4))} -34" stroke="${P.near}" stroke-width="1.6" fill="none"/><ellipse cx="${f(x)}" cy="${f(bt(r, 252, 262))}" rx="1.6" ry="4" fill="${lerpHex(P.near, '#5a3a2a', 0.5)}"/>`; }).join('');
     return { s, gy: () => 198, water: 198 };
+  },
+  plage(c) {
+    const { p, r, P } = c, h = bt(r, 178, 192), sand = lerpHex('#ecd3a0', P.mid, 0.25);
+    let s = `<rect y="${f(h)}" width="200" height="100" fill="${lerpHex(P.far, '#3aa6c4', 0.45)}"/><path d="M0 ${f(h)} H200" stroke="${P.light}" stroke-width="1" opacity=".5"/>`;
+    s += Array.from({ length: 10 }, () => `<path d="M${f(bt(r, 0, 190))} ${f(bt(r, h + 4, 220))} h${f(bt(r, 6, 18))}" stroke="${P.light}" stroke-width=".9" opacity=".45"/>`).join('');
+    const shore = ridgeD(230, 5, c.seed, 0.7, 10);
+    s += fillUnder(shore.map(([x, y]) => [x, y - 6]), lerpHex(sand, '#7fc7d9', 0.45)) + fillUnder(shore, sand);
+    s += `<path d="${smooth(shore.map(([x, y]) => [x, y - 3]))}" stroke="#ffffff" stroke-width="2.2" fill="none" opacity=".85" filter="url(#${p}paint)"/>`;
+    c.after = (c.after || '') + Array.from({ length: 6 }, (_, i) => { const x = bt(r, 8, 192), y = bt(r, 252, 276); return i % 2 ? `<path d="M${f(x)} ${f(y)} l2 -6 l2 6 l6 0 l-5 4 l2 6 l-5 -4 l-5 4 l2 -6 l-5 -4 Z" fill="#f4845f" transform="rotate(${f(bt(r, 0, 70))} ${f(x)} ${f(y)})"/>` : `<path d="M${f(x - 4)} ${f(y)} Q${f(x)} ${f(y - 8)} ${f(x + 4)} ${f(y)} Z" fill="#fbe3d0"/>`; }).join('') + Array.from({ length: 30 }, () => `<circle cx="${f(bt(r, 0, 200))}" cy="${f(bt(r, 240, 280))}" r=".7" fill="${lerpHex(sand, '#000000', 0.25)}" opacity=".6"/>`).join('');
+    return { s, gy: (x) => shore[Math.max(0, Math.min(shore.length - 1, Math.round((x + 10) / 10)))][1] + 4 };
+  },
+  canyon(c) {
+    const { p, r, P } = c, rock = lerpHex('#c2643c', P.mid, 0.3), dk = lerpHex(rock, '#000000', 0.3), lt = lerpHex(rock, '#ffd9a0', 0.3);
+    let s = `<g filter="url(#${p}paint)"><path d="M60 190 L70 150 H96 L100 132 H128 L132 160 L144 190 Z" fill="${lerpHex(rock, P.sky[2], 0.5)}"/>`;
+    const wall = (side) => { const pts = Array.from({ length: 9 }, (_, i) => [side ? 200 - (40 + Math.sin(i * 1.3 + c.seed) * 10 + i * 2) : 40 + Math.sin(i * 1.3 + c.seed) * 10 + i * 2, 70 + i * 26]); const edge = side ? 214 : -14; let d = `M${edge} 60 ` + pts.map(([x, y]) => `L${f(x)} ${f(y)}`).join(' ') + ` L${edge} 300 Z`; let t = `<path d="${d}" fill="${side ? dk : rock}"/>`; for (let k = 0; k < 8; k++) t += `<path d="M${edge} ${80 + k * 24} L${f(pts[Math.min(8, k + 1)][0])} ${80 + k * 24}" stroke="${side ? rock : lt}" stroke-width="${f(1 + (k % 3))}" opacity=".5"/>`; return t; };
+    s += wall(0) + wall(1) + `</g>`;
+    s += fillUnder(ridgeD(232, 4, c.seed, 0.6), lerpHex(rock, '#e8b07a', 0.35)) + `<path d="M84 290 Q96 260 100 236 Q104 260 118 290 Z" fill="${lerpHex(P.sky[2], '#4aa3c4', 0.4)}" opacity=".7"/>`;
+    c.after = (c.after || '') + Array.from({ length: 5 }, () => `<ellipse cx="${f(bt(r, 40, 160))}" cy="${f(bt(r, 252, 278))}" rx="${f(bt(r, 3, 7))}" ry="2.4" fill="${dk}" opacity=".8"/>`).join('');
+    return { s, gy: () => 234 };
+  },
+  banquise(c) {
+    const { p, r, P } = c, ice = '#f1f8fd', sh = lerpHex('#bcd8ea', P.mid, 0.2), sea = lerpHex('#1d4e6e', P.near, 0.25);
+    let s = `<rect y="188" width="200" height="100" fill="${sea}"/><path d="M0 188 H200" stroke="${P.light}" stroke-width="1" opacity=".4"/>`;
+    s += `<g filter="url(#${p}paint)">${[[20, 186, 30, 26], [150, 186, 22, 40]].map(([x, y, w, h]) => `<path d="M${x - w} ${y} L${x - w * 0.4} ${y - h} L${x} ${y - h * 0.7} L${x + w * 0.5} ${y - h * 1.1} L${x + w} ${y} Z" fill="${ice}"/><path d="M${x} ${y - h * 0.7} L${x + w * 0.5} ${y - h * 1.1} L${x + w} ${y} H${x + w * 0.2} Z" fill="${sh}"/>`).join('')}`;
+    s += Array.from({ length: 5 }, () => { const x = bt(r, 0, 200), y = bt(r, 198, 216), w = bt(r, 10, 22); return `<path d="M${f(x - w)} ${f(y)} L${f(x - w * 0.8)} ${f(y - 3)} H${f(x + w * 0.9)} L${f(x + w)} ${f(y)} Z" fill="${ice}"/><rect x="${f(x - w)}" y="${f(y)}" width="${f(w * 2)}" height="2.5" fill="${sh}"/>`; }).join('');
+    s += `<path d="M-10 230 L30 224 L70 228 L104 222 L150 227 L214 223 V290 H-10 Z" fill="${ice}"/><path d="M-10 230 L30 224 L70 228 L104 222 L150 227 L214 223 V232 H-10 Z" fill="${sh}" opacity=".6"/>`;
+    s += `<path d="M40 240 l14 10 l-4 12 M130 236 l-10 14 l8 12 l-6 10" stroke="${sh}" stroke-width="1.2" fill="none"/></g>`;
+    c.after = (c.after || '') + Array.from({ length: 25 }, () => `<circle cx="${f(r() * 200)}" cy="${f(r() * 280)}" r="${f(0.6 + r())}" fill="#fff" opacity=".7"/>`).join('');
+    return { s, gy: () => 226 };
+  },
+  espace(c) {
+    const { p, r, P } = c, ground = lerpHex('#b8b0c8', P.mid, 0.35);
+    let s = `<rect width="200" height="280" fill="#070816" opacity=".72"/>` + stars(r, 90, 230, '#ffffff', 0.9);
+    s += `<circle cx="${f(bt(r, 30, 170))}" cy="${f(bt(r, 40, 80))}" r="${f(bt(r, 8, 14))}" fill="${lerpHex(P.warm, '#4cc9f0', 0.5)}" opacity=".9"/>`;
+    s += `<g filter="url(#${p}paint)"><circle cx="100" cy="560" r="340" fill="${ground}"/>${Array.from({ length: 9 }, () => { const x = bt(r, -10, 210), y = bt(r, 236, 280), w = bt(r, 6, 16); return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(w)}" ry="${f(w * 0.35)}" fill="${lerpHex(ground, '#000000', 0.25)}"/><path d="M${f(x - w)} ${f(y)} A${f(w)} ${f(w * 0.35)} 0 0 0 ${f(x + w)} ${f(y)}" stroke="${lerpHex(ground, '#ffffff', 0.3)}" stroke-width="1" fill="none"/>`; }).join('')}</g>`;
+    return { s, gy: (x) => 560 - Math.sqrt(Math.max(0, 340 * 340 - (x - 100) ** 2)) };
+  },
+  interieur(c) {
+    const { p, r, P } = c;
+    const wallA = lerpHex('#efe2c8', P.mid, 0.25), wallB = lerpHex(wallA, P.warm, 0.25), wood = lerpHex('#8a5a3a', P.near, 0.25);
+    const wx = (c.heroX ?? 100) < 100 ? 126 : 22, ww = 54, wy = 70, wh = 110;
+    const hole = `M${wx} ${wy + wh} V${wy + ww / 2} A${ww / 2} ${ww / 2} 0 0 1 ${wx + ww} ${wy + ww / 2} V${wy + wh} Z`;
+    let s = `<defs><pattern id="${p}wp" width="16" height="24" patternUnits="userSpaceOnUse"><rect width="16" height="24" fill="${wallA}"/><rect width="8" height="24" fill="${wallB}" opacity=".55"/><circle cx="12" cy="8" r="1.6" fill="${lerpHex(wallA, P.ink, 0.3)}" opacity=".5"/><path d="M4 18 q2 -3 4 0 q-2 3 -4 0" fill="${lerpHex(wallA, '#c1121f', 0.35)}" opacity=".5"/></pattern></defs>`;
+    s += `<path d="M-10 -10 H210 V232 H-10 Z ${hole}" fill="url(#${p}wp)" fill-rule="evenodd"/>`;
+    s += `<path d="${hole}" fill="none" stroke="${wood}" stroke-width="5"/><path d="M${wx + ww / 2} ${wy} V${wy + wh} M${wx} ${wy + 66} H${wx + ww}" stroke="${wood}" stroke-width="2.4"/><rect x="${wx - 6}" y="${wy + wh}" width="${ww + 12}" height="6" fill="${wood}"/>`;
+    s += `<path d="M${wx - 14} ${wy - 6} Q${wx - 4} ${wy + 60} ${wx - 12} ${wy + wh + 10} H${wx - 2} Q${wx + 6} ${wy + 50} ${wx + 4} ${wy - 6} Z M${wx + ww + 14} ${wy - 6} Q${wx + ww + 4} ${wy + 60} ${wx + ww + 12} ${wy + wh + 10} H${wx + ww + 2} Q${wx + ww - 6} ${wy + 50} ${wx + ww - 4} ${wy - 6} Z" fill="${lerpHex('#b5475a', P.mid, 0.3)}"/><path d="M${wx - 18} ${wy - 6} H${wx + ww + 18}" stroke="${wood}" stroke-width="2"/>`;
+    const fx = wx > 100 ? 34 : 140;
+    s += `<rect x="${fx}" y="78" width="30" height="38" fill="${wood}"/><rect x="${fx + 4}" y="82" width="22" height="30" fill="${lerpHex(P.sky[1], '#ffffff', 0.3)}"/><path d="M${fx + 6} 108 L${fx + 13} 96 L${fx + 18} 103 L${fx + 22} 98 L${fx + 25} 108 Z" fill="${lerpHex(P.mid, '#3f7a4a', 0.3)}"/>`;
+    s += `<rect y="232" width="200" height="60" fill="${wood}"/>${Array.from({ length: 6 }, (_, i) => `<path d="M0 ${238 + i * 9} H200" stroke="#000" stroke-width=".8" opacity=".25"/>`).join('')}<rect y="226" width="200" height="7" fill="${lerpHex(wood, '#ffffff', 0.15)}"/>`;
+    s += `<ellipse cx="100" cy="262" rx="70" ry="12" fill="${lerpHex('#c1121f', P.mid, 0.3)}" opacity=".8"/><ellipse cx="100" cy="262" rx="58" ry="8" fill="none" stroke="#f4d58d" stroke-width="1.4" opacity=".7"/>`;
+    s += `<path d="M${wx} ${wy + wh} L${wx - 30} 290 H${wx + ww + 40} L${wx + ww} ${wy + wh} Z" fill="${P.light}" opacity=".08"/>`;
+    return { s, gy: () => 258 };
   },
 };
 
@@ -338,7 +443,7 @@ H.horloge = { kind: 'g', draw(c, x, y, k) {
   const { p, P, r } = c;
   const wall = lerpHex('#b9a58a', P.mid, 0.35);
   let t = `<g transform="rotate(${f(bt(r, 5, 10) * (r() < 0.5 ? 1 : -1))})"><rect x="-13" y="-120" width="26" height="120" fill="${wall}"/><rect x="-13" y="-120" width="8" height="120" fill="#000" opacity=".12"/><path d="M-16 -120 L0 -150 L16 -120 Z" fill="${lerpHex('#4a5a7a', P.near, 0.3)}"/><circle cy="-100" r="10" fill="#f6efe0"/><circle cy="-100" r="10" fill="none" stroke="#5a4630" stroke-width="1.6"/><path d="M0 -100 L0 -107 M0 -100 L5 -97" stroke="#2b2b2b" stroke-width="1.4"/>${[-70, -50, -30].map((yy) => `<rect x="-4" y="${yy}" width="8" height="10" rx="4" fill="${P.warm}" opacity=".9"/>`).join('')}<rect x="-6" y="-16" width="12" height="16" fill="${P.ink}"/></g>`;
-  t += house(-46, 0, 26, 18, lerpHex('#c9a98a', P.mid, 0.4), lerpHex('#7b4b5a', P.near, 0.3), P.warm) + house(20, 0, 22, 14, lerpHex('#d9b98a', P.mid, 0.4), lerpHex('#6b3a4a', P.near, 0.3), P.warm);
+  t += ['XII', 'III', 'IX', 'VI', 'I'].map((n, i) => `<text x="${-50 + i * 22}" y="${-2 - (i % 2) * 3}" font-size="${9 - (i % 3)}" font-family="Georgia,serif" fill="${P.light}" opacity=".75" transform="rotate(${-20 + i * 11} ${-50 + i * 22} 0)">${n}</text>`).join('') + `<path d="M-40 -2 q6 -14 0 -26 M44 0 q-4 -12 2 -20" stroke="${lerpHex('#4f9a4a', P.mid, 0.4)}" stroke-width="1.6" fill="none"/>`;
   return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}</g>${birds(x - 30 * k, y - 140 * k, 4, P.ink, k)}`;
 } };
 H.train = { kind: 's', draw(c, x, y, k) {
@@ -361,7 +466,7 @@ H.funambule = { kind: 'g', draw(c, x, y, k) {
 } };
 H.balancoire = { kind: 's', draw(c, x, y, k) {
   const { p, P } = c;
-  let t = `<g filter="url(#${p}glow)">${crescent(-4, -64, 32, lerpHex(P.light, '#fff1c9', 0.5))}</g><path d="M6 -40 L-6 40 M18 -44 L8 40" stroke="${P.light}" stroke-width=".8"/><rect x="-10" y="39" width="22" height="3" rx="1" fill="#8a5a3a"/>`;
+  let t = `${cloud(4, -40, 40, lerpHex(P.mist, '#ffffff', 0.5), 0.97)}${cloud(-22, -34, 22, lerpHex(P.mist, '#ffffff', 0.3), 0.95)}<path d="M-6 -40 L-6 40 M8 -40 L8 40" stroke="${P.light}" stroke-width=".8"/><rect x="-10" y="39" width="22" height="3" rx="1" fill="#8a5a3a"/>`;
   t += fig(1, 40, 1.4, P.ink, { child: true, dress: true });
   t += `<path d="M-40 30 Q2 70 44 30" stroke="${P.light}" stroke-width=".7" fill="none" stroke-dasharray="2 4" opacity=".6"/>`;
   return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}</g>`;
@@ -402,31 +507,6 @@ H.cage = { kind: 'g', draw(c, x, y, k) {
   t += `<path d="M24 -40 L40 -34 L40 -6 L24 -12" fill="none" stroke="${gold}" stroke-width="1.2"/>`;
   t += `<g transform="translate(46 -50)"><ellipse rx="6" ry="4" fill="${lerpHex('#4cc9f0', P.mid, 0.2)}"/><circle cx="5" cy="-3" r="2.6" fill="${lerpHex('#4cc9f0', P.mid, 0.2)}"/><path d="M7 -3 l3 1 l-3 1z" fill="#f4a261"/><path d="M-5 0 l-6 2 l6 1z" fill="${lerpHex('#4cc9f0', P.mid, 0.2)}"/></g>`;
   return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}</g>`;
-} };
-H.bouteille = { kind: 'g', draw(c, x, y, k) {
-  const { p, P } = c;
-  let t = `<defs><clipPath id="${p}bt"><path d="M-46 -6 Q-46 -26 -26 -26 H30 Q40 -26 44 -20 H56 V-12 H44 Q40 -6 30 -6 Z"/></clipPath></defs><ellipse cy="0" rx="54" ry="5" fill="${P.ink}" opacity=".3"/>`;
-  t += `<path d="M-46 -6 Q-46 -26 -26 -26 H30 Q40 -26 44 -20 H56 V-12 H44 Q40 -6 30 -6 Z" fill="#cfefff" opacity=".35"/><g clip-path="url(#${p}bt)"><rect x="-50" y="-16" width="100" height="12" fill="#3a8fc4"/><path d="M-50 -16 q8 -3 16 0 t16 0 t16 0 t16 0 t16 0 t16 0" fill="#3a8fc4"/><path d="M-14 -16 Q0 -10 14 -16 Z" fill="#7a4a2a"/><path d="M-2 -17 V-25 L8 -18 Z" fill="#f4ecd8"/></g>`;
-  t += `<path d="M-46 -6 Q-46 -26 -26 -26 H30 Q40 -26 44 -20 H56 V-12 H44 Q40 -6 30 -6 Z" fill="none" stroke="#e6f7ff" stroke-width="1.4"/><rect x="56" y="-20" width="7" height="8" rx="1" fill="#b98a5a"/><path d="M-36 -22 H20" stroke="#fff" stroke-width="2" opacity=".6"/>`;
-  t += `<g transform="translate(-60 2) rotate(-12)"><rect x="-8" y="-4" width="16" height="7" rx="3" fill="#f4ead6"/><path d="M-5 -1 h10 M-5 1 h7" stroke="#a89878" stroke-width=".7"/></g>`;
-  return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}</g>`;
-} };
-H.girafe = { kind: 'g', draw(c, x, y, k) {
-  const { p, P, r } = c;
-  const fur = lerpHex('#d9a54a', P.mid, 0.35), spot = lerpHex('#8a5a2a', P.near, 0.35), dir = x < 100 ? 1 : -1;
-  let t = `<g transform="scale(${dir} 1)">`;
-  t += [[-22, 0], [-14, 2], [14, 0], [22, 2]].map(([lx, o]) => `<path d="M${lx} -66 L${lx + o} 0" stroke="${fur}" stroke-width="4" stroke-linecap="round"/>`).join('');
-  t += `<path d="M-32 -78 Q-34 -64 -24 -60 Q0 -56 26 -62 Q34 -66 32 -80 Q20 -92 -10 -90 Q-28 -88 -32 -78 Z" fill="${fur}"/><path d="M-32 -76 Q-44 -70 -42 -56" stroke="${fur}" stroke-width="2" fill="none"/>`;
-  t += `<path d="M18 -84 Q30 -120 40 -150 L50 -146 Q42 -114 32 -74 Z" fill="${fur}"/><path d="M38 -152 Q46 -164 60 -158 Q66 -152 60 -146 Q52 -144 46 -144 Z" fill="${fur}"/><path d="M44 -160 l-2 -8 M50 -161 l0 -8" stroke="${fur}" stroke-width="2" stroke-linecap="round"/><circle cx="52" cy="-154" r="1.3" fill="${P.ink}"/>`;
-  t += Array.from({ length: 16 }, () => { const a = r(); const [sx, sy] = a < 0.6 ? [bt(r, -26, 26), bt(r, -86, -64)] : [30 + (a - 0.6) * 40 + bt(r, -3, 3), -90 - (a - 0.6) * 140]; return `<path d="M${f(sx)} ${f(sy)} l3 -2 l3 2 l-1 3 h-4 Z" fill="${spot}" opacity=".8"/>`; }).join('');
-  t += `</g>`;
-  // l'allumeur d'étoiles, assis sur la tête
-  const hx = dir * 48;
-  t += fig(hx, -160, 1.1, P.ink);
-  t += `<path d="M${hx + dir * 3} ${-172} L${hx + dir * 40} ${-232}" stroke="${P.ink}" stroke-width="1.2"/>`;
-  const lit = `<g filter="url(#${p}glow)">${star4(hx + dir * 42, -236, 6, P.warm)}</g>`;
-  const others = Array.from({ length: 7 }, (_, i) => { const sx = bt(r, -90, 90), sy = bt(r, -250, -170); return i < 4 ? `<g filter="url(#${p}glow)">${star4(sx, sy, bt(r, 2, 4), P.light)}</g>` : `<circle cx="${f(sx)}" cy="${f(sy)}" r="2.4" fill="none" stroke="${P.light}" stroke-width=".7" opacity=".6"/>`; }).join('');
-  return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${others}${PAINT(c, t)}${lit}</g>`;
 } };
 H.echecs = { kind: 'g', draw(c, x, y, k) {
   const { p, P, r } = c;
@@ -510,7 +590,7 @@ H.renard = { kind: 'g', draw(c, x, y, k) {
   const fur = lerpHex('#d9792b', P.mid, 0.35), cream = lerpHex('#f3e2c6', P.mid, 0.3);
   let t = `<path d="M-80 0 Q-70 -60 0 -64 Q60 -64 76 -10 L80 0 Z" fill="${fur}"/><path d="M76 -6 Q98 -20 92 -44 Q104 -26 96 0 Z" fill="${fur}"/><path d="M92 -44 Q98 -34 96 -26 Q92 -36 92 -44 Z" fill="${cream}"/>`;
   t += `<path d="M-80 0 Q-92 -16 -84 -30 L-90 -46 L-76 -36 Q-70 -38 -64 -36 L-56 -48 L-56 -30 Q-50 -14 -56 0 Z" fill="${fur}"/><path d="M-90 -6 Q-84 0 -72 0 L-80 -14 Z" fill="${cream}"/><path d="M-78 -22 q3 2 6 0" stroke="${P.ink}" stroke-width="1.2" fill="none"/><circle cx="-89" cy="-8" r="1.6" fill="${P.ink}"/>`;
-  t += house(-30, -60, 14, 10, '#e8d3b0', '#7a3a4a', P.warm) + house(-10, -64, 12, 13, '#d9c39a', '#b5475a', P.warm) + house(10, -62, 14, 9, '#e8d3b0', '#5a4a7a', P.warm) + pineTree(34, -54, 18, '#2f5e4a') + pineTree(44, -48, 14, '#2f5e4a') + roundTree(-44, -54, 16, '#3f6e5a', '#6fa08a');
+  t += pineTree(-28, -58, 22, '#2f5e4a') + pineTree(-12, -62, 30, '#264d3e') + roundTree(6, -62, 22, '#3f6e5a', '#6fa08a') + pineTree(22, -60, 24, '#2f5e4a') + pineTree(36, -54, 16, '#2f5e4a') + roundTree(-44, -54, 16, '#3f6e5a', '#6fa08a') + `<path d="M-16 -64 q4 -10 10 -14" stroke="#d9792b" stroke-width="1" fill="none"/><g transform="translate(14 -64)"><path d="M-4 0 L-3 -6 Q0 -9 3 -6 L4 0 Z" fill="#8a5a3a"/><path d="M-2 -7 Q0 -16 2 -7" fill="${P.warm}" filter="url(#${p}glow)"/></g>`;
   t += `<text x="-66" y="-50" font-size="9" fill="${P.light}" font-family="Georgia,serif" opacity=".7">z</text><text x="-58" y="-60" font-size="7" fill="${P.light}" font-family="Georgia,serif" opacity=".6">z</text>`;
   return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}</g>`;
 } };
@@ -542,7 +622,7 @@ H.tortue = { kind: 'w', draw(c, x, y, k) {
   const sk = lerpHex('#6b9a6a', P.mid, 0.35), sh = lerpHex('#5a4a2a', P.near, 0.3);
   let t = `<path d="M-70 4 Q-60 -2 -50 4 M50 4 Q64 -2 74 6" stroke="${P.light}" stroke-width="1" opacity=".5" fill="none"/><path d="M48 -2 Q70 -12 76 -2 Q72 6 52 6 Z" fill="${sk}"/><circle cx="74" cy="-4" r="1.3" fill="${P.ink}"/><path d="M-40 4 L-60 14 L-30 10 Z M30 4 L46 16 L22 10 Z" fill="${sk}"/>`;
   t += `<path d="M-52 4 Q-50 -30 0 -32 Q50 -30 52 4 Z" fill="${sh}"/>${[-30, -10, 10, 30].map((xx) => `<path d="M${xx} -4 l6 -14 h10" stroke="${lerpHex(sh, '#000000', 0.25)}" stroke-width="1" fill="none"/>`).join('')}`;
-  t += `<path d="M-36 -26 Q0 -50 36 -26 Q0 -30 -36 -26 Z" fill="${lerpHex('#5f9e5c', P.mid, 0.35)}"/>${roundTree(-16, -30, 26, lerpHex('#3f7a4a', P.mid, 0.3), P.light)}${house(2, -32, 14, 10, '#e8d3b0', '#b5475a', P.warm)}${pineTree(26, -30, 16, '#2f5e4a')}`;
+  t += `<path d="M-36 -26 Q0 -50 36 -26 Q0 -30 -36 -26 Z" fill="${lerpHex('#5f9e5c', P.mid, 0.35)}"/>${roundTree(-16, -30, 26, lerpHex('#3f7a4a', P.mid, 0.3), P.light)}<path d="M8 -32 Q10 -50 4 -62" stroke="#8a5a3a" stroke-width="2.4" fill="none"/>${[-50, -10, 30, 150].map((a) => `<path d="M4 -62 q${f(Math.cos(a * Math.PI / 180) * 10)} ${f(-8 + Math.sin(a * Math.PI / 180) * 4)} ${f(Math.cos(a * Math.PI / 180) * 18)} ${f(Math.sin(a * Math.PI / 180) * 10)}" stroke="#3f7a4a" stroke-width="3" fill="none" stroke-linecap="round"/>`).join('')}${[[20, -30], [26, -28], [-2, -30]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2" fill="#ff7aa2"/>`).join('')}`;
   return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}</g>`;
 } };
 H.theiere = { kind: 's', draw(c, x, y, k) {
@@ -552,22 +632,6 @@ H.theiere = { kind: 's', draw(c, x, y, k) {
   const stream = `<path d="M40 22 Q60 80 56 220" stroke="#bfe6ff" stroke-width="5" fill="none" opacity=".85"/><path d="M40 22 Q60 80 56 220" stroke="#ffffff" stroke-width="1.4" fill="none" opacity=".7"/>`;
   return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${stream}${PAINT(c, t)}</g>`;
 } };
-H.ours = { kind: 'w', draw(c, x, y, k) {
-  const { p, P } = c;
-  const w = lerpHex('#f6f7f9', P.light, 0.2), ice = lerpHex('#dff1fb', P.mist, 0.3);
-  let t = `<path d="M-46 0 L-40 -10 H34 L44 0 Z" fill="${ice}"/><path d="M-46 0 H44 L40 6 H-42 Z" fill="${lerpHex(ice, P.mid, 0.4)}"/>`;
-  t += `<path d="M-18 -10 Q-22 -34 -6 -38 Q4 -40 8 -30 Q14 -40 22 -36 Q26 -30 20 -26 Q22 -18 16 -10 Z" fill="${w}"/><circle cx="16" cy="-37" r="2.2" fill="${w}"/><circle cx="21" cy="-30" r="1" fill="${P.ink}"/><circle cx="25" cy="-27" r="1.3" fill="${P.ink}"/>`;
-  return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}</g>`;
-} };
-H.chaise = { kind: 'g', draw(c, x, y, k) {
-  const { p, P, r } = c;
-  const wood = lerpHex('#8a5a3a', P.near, 0.3);
-  let t = `<path d="M-60 0 L60 0 L50 8 L-50 8 Z" fill="${lerpHex('#7a2e3a', P.near, 0.3)}" opacity=".85"/><path d="M-42 2 H42" stroke="#e9c46a" stroke-width=".8" stroke-dasharray="3 3"/>`;
-  t += `<path d="M-14 0 V-24 M14 0 V-24 M-14 -24 H14 M-14 -24 V-58 M14 -24 V-58 M-14 -58 H14 M-14 -48 H14 M-14 -38 H14" stroke="${wood}" stroke-width="3" fill="none"/><rect x="-16" y="-27" width="32" height="4" fill="${wood}"/>`;
-  t += `<path d="M-12 -60 Q0 -64 12 -60 L10 -66 H-10 Z" fill="${P.ink}"/><rect x="-6" y="-74" width="12" height="9" fill="${P.ink}"/>`;
-  t += `<path d="M40 0 V-70" stroke="${P.ink}" stroke-width="1.6"/><path d="M30 -70 H50 L44 -84 H36 Z" fill="${lerpHex('#e9c46a', P.mid, 0.2)}"/><path d="M30 -70 L10 -10 H70 L50 -70 Z" fill="${P.warm}" opacity=".15"/>`;
-  return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}</g>`;
-} };
 H.moulin = { kind: 'g', draw(c, x, y, k) {
   const { p, P, r } = c;
   const wall = lerpHex('#e6d8bc', P.mid, 0.3);
@@ -575,13 +639,6 @@ H.moulin = { kind: 'g', draw(c, x, y, k) {
   const feather = (a) => `<g transform="translate(0 -70) rotate(${a})"><path d="M0 0 Q-10 -30 0 -62 Q10 -30 0 0 Z" fill="${lerpHex('#f4f1de', P.light, 0.3)}"/><path d="M0 0 V-60" stroke="${lerpHex('#bfae94', P.mid, 0.3)}" stroke-width="1"/>${Array.from({ length: 6 }, (_, i) => `<path d="M0 ${-12 - i * 8} l-6 -4 M0 ${-12 - i * 8} l6 -4" stroke="${lerpHex('#d8ccb4', P.mid, 0.3)}" stroke-width=".7"/>`).join('')}</g>`;
   t += [20, 110, 200, 290].map(feather).join('') + `<circle cy="-70" r="3" fill="${P.ink}"/>`;
   return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}</g>${birds(x + 30 * k, y - 120 * k, 4, P.ink, k)}`;
-} };
-H.echelle = { kind: 'g', draw(c, x, y, k) {
-  const { p, P } = c;
-  const wood = lerpHex('#8a5a3a', P.light, 0.15);
-  let t = `<path d="M-8 0 L6 -200 M8 0 L18 -200" stroke="${wood}" stroke-width="2"/>${Array.from({ length: 20 }, (_, i) => { const tt = (i + 1) / 21; return `<path d="M${f(-8 + 14 * tt)} ${f(-200 * tt)} L${f(8 + 10 * tt)} ${f(-200 * tt)}" stroke="${wood}" stroke-width="1.4"/>`; }).join('')}`;
-  t += fig(8, -120, 1.2, P.ink);
-  return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}<g filter="url(#${p}glow)">${star4(14, -212, 9, P.warm)}</g></g>`;
 } };
 H.avion = { kind: 's', draw(c, x, y, k) {
   const { p, P, r } = c;
@@ -621,7 +678,7 @@ H.oiseau_geant = { kind: 's', draw(c, x, y, k) {
   const { p, P, r } = c;
   const fe = lerpHex('#f1ece0', P.light, 0.2), sh = lerpHex('#b9b0a0', P.mid, 0.3);
   let t = `<path d="M-60 -10 Q-30 -50 10 -16 Q30 -60 70 -40 Q40 -20 20 0 Q0 10 -20 4 Q-40 0 -60 -10 Z" fill="${fe}"/><path d="M-20 4 Q0 10 20 0 L34 10 Q10 18 -20 4 Z" fill="${sh}"/><path d="M20 0 Q34 -4 42 2 L54 6 L42 6 Q34 8 30 6 Z" fill="${fe}"/><path d="M54 6 L62 9 L54 8 Z" fill="#f4a261"/><circle cx="44" cy="2" r="1" fill="${P.ink}"/>`;
-  t += `<path d="M10 8 V40" stroke="${P.light}" stroke-width=".7"/>${house(2, 52, 16, 12, '#e8d3b0', '#b5475a', P.warm)}`;
+  t += `<path d="M58 8 Q60 18 56 26" stroke="${P.light}" stroke-width="1.2" fill="none"/><g transform="translate(56 34)"><path d="M-12 -8 Q0 -14 12 -8 Q14 6 0 10 Q-14 6 -12 -8 Z" fill="#f6f1e4"/><path d="M-12 -8 Q0 -2 12 -8" stroke="#d9cbb0" stroke-width="1" fill="none"/><circle cx="0" cy="-2" r="4.5" fill="#f2c9a8"/><path d="M-2 -2.4 h1.2 M1 -2.4 h1.2" stroke="#5a3a24" stroke-width=".7"/><path d="M-4 -6 Q0 -10 4 -6" fill="#8ec5e8"/></g>`;
   return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(k)})">${PAINT(c, t)}</g>`;
 } };
 
@@ -641,43 +698,82 @@ const MINOR = {
 };
 
 /* ───────────── Composition d'une carte ───────────── */
-// la baleine et la tasse existent déjà en cartes signature : pas de doublon généré
+Object.assign(H, nouveauxHeros({ fig, birds, glowDot, cloud, crescent, pineTree, roundTree, PAINT }));
+// la baleine et la tasse existent déjà en cartes signature : pas de doublon généré.
+// Chaque sujet n'apparaît qu'une seule fois dans le jeu.
 const HEROES = Object.keys(H).filter((h) => h !== 'baleine' && h !== 'tasse');
 const OK = {
-  g: ['dunes', 'collines', 'neige', 'prairie', 'iles', 'foret', 'desert', 'mer', 'lac', 'montagnes'],
-  s: ['mer', 'dunes', 'collines', 'neige', 'prairie', 'nuages', 'toits', 'montagnes', 'iles', 'desert', 'lac'],
+  g: ['dunes', 'collines', 'neige', 'prairie', 'iles', 'foret', 'desert', 'mer', 'lac', 'montagnes', 'plage', 'canyon', 'banquise'],
+  s: ['mer', 'dunes', 'collines', 'neige', 'prairie', 'nuages', 'montagnes', 'iles', 'desert', 'lac', 'canyon', 'banquise'],
   w: ['mer', 'lac', 'montagnes'],
 };
+// décors imposés quand le sujet raconte quelque chose avec son décor
+const PREF = {
+  cactus: ['neige', 'banquise'], scaphandrier: ['dunes', 'desert'], iceberg: ['mer'], petit_prince: ['espace'], robot: ['desert', 'canyon'],
+  moai: ['collines', 'prairie'], cabine: ['plage', 'desert'], chateau_sable: ['plage'], pyramide: ['desert', 'dunes'], sous_marin: ['nuages', 'toits'],
+  miroir: ['neige', 'banquise'], lampe: ['dunes', 'desert'], machine: ['interieur'], gramophone: ['interieur'], chapeau: ['interieur'],
+  feu_rouge: ['foret'], ruche: ['prairie'], terrier: ['prairie', 'collines'], panneau: ['canyon', 'desert'], drakkar: ['banquise', 'montagnes', 'mer'],
+  carrousel: ['mer'], baignoire: ['mer', 'lac'], pieuvre: ['mer'], violon: ['lac', 'mer'], plongeoir: ['nuages'], girafe_tutu: ['prairie', 'collines', 'dunes'],
+  ballon: ['collines', 'prairie'], grande_roue: ['toits'], tricot: ['collines', 'prairie'], nid: ['foret'], usine: ['collines', 'prairie'], velo: ['collines', 'prairie', 'neige'],
+  puits: ['prairie', 'neige', 'desert'], crayon: ['dunes', 'neige'], pomme: ['prairie', 'collines'], chaises: ['dunes', 'desert', 'banquise'], telescope: ['espace', 'montagnes'],
+  phare: ['plage', 'mer'], champignons: ['foret', 'prairie'], elephant: ['canyon', 'desert', 'prairie'], bus: ['prairie', 'neige', 'desert'], boite_lettres: ['prairie', 'collines', 'neige'],
+};
+// palettes imposées (noms) pour certains sujets ou décors
+const PALS = {
+  drakkar: ['aurore'], petit_prince: ['nuit', 'menthe', 'rose', 'glace'], girafe_tutu: ['nuit', 'rose', 'crepuscule'], lampe: ['nuit', 'dore', 'crepuscule', 'rose'],
+  telescope: ['nuit', 'glace', 'menthe'], chateau_sable: ['midi', 'pastel', 'aube', 'corail'], cabine: ['midi', 'corail', 'sepia', 'brume'], pomme: ['midi', 'pastel', 'automne', 'aube'],
+  ruche: ['midi', 'pastel', 'dore', 'aube'], cactus: ['glace', 'brume', 'pastel', 'jour'], robot: ['dore', 'corail', 'sepia', 'crepuscule'],
+};
 // les petits sujets sont agrandis pour remplir la carte
-const SCALE = { cage: 1.45, parapluie: 1.5, porte: 1.5, bouteille: 1.35, telescope: 1.35, chaise: 1.45, ours: 1.6, origami: 1.4, bateau_papier: 1.45, avion: 1.25, champignons: 1.15, livre: 1.2, tasse: 1.15, lit: 1.3, cerf_volant: 1.1, main: 1.25, renard: 0.95, moulin: 1.2, bocal: 1.15 };
-const NOT = { girafe: ['iles', 'foret'], echasses: ['iles'], escalier: ['foret'], renard: ['iles'], elephant: ['iles'], horloge: ['iles'] };
+const SCALE = { petit_prince: 1.3, cage: 1.45, parapluie: 1.5, porte: 1.5, telescope: 1.35, origami: 1.4, bateau_papier: 2, avion: 1.25, champignons: 1.15, livre: 1.2, tasse: 1.15, lit: 1.3, cerf_volant: 1.1, main: 1.25, renard: 0.95, moulin: 1.2, bocal: 1.15, terrier: 1.4, lampe: 1.3, cactus: 1.1, nid: 1.2, cabine: 1.2, boite_lettres: 1.1, gramophone: 1.2, chapeau: 1.15, machine: 1.1, pomme: 1.05 };
+// hauteur maximale des sujets qui montent vers le ciel (pour ne pas sortir de la carte)
+const TALL = { escalier: 215, echasses: 215, girafe_tutu: 250, plongeoir: 180, chaises: 200, puits: 210, usine: 225, velo: 240, crayon: 175, lampe: 235, gramophone: 175, ruche: 175, grande_roue: 150, feu_rouge: 160, boite_lettres: 200, chapeau: 210 };
+const NOT = { echasses: ['iles'], escalier: ['foret'], renard: ['iles'], elephant: ['iles'], horloge: ['iles'] };
+// le pêcheur et l'arbre aux lunes ont déjà leur lune : pas d'astre dans le ciel
+const OWN_MOON = ['pecheur', 'arbre_lunes', 'girafe_tutu', 'petit_prince'];
+const SKYS = ['astre', 'arc', 'cumulus', 'astre', 'voie', 'nuee', 'astre', 'rayons', 'filantes', 'horizon', 'astre', 'vide'];
 const MINORS = Object.keys(MINOR);
-export const CONTE_COUNT = 79;
-// répartition équilibrée des décors et des palettes (calculée une fois, déterministe)
+export const CONTE_COUNT = HEROES.length;
+// répartition équilibrée des décors, palettes et ciels (calculée une fois, déterministe)
 const PLAN = (() => {
-  const r = rng(4242), useS = {}, useP = T.map(() => 0), last = {};
+  const r = rng(4242), useS = {}, useP = T.map(() => 0), useK = {};
   const out = [];
   for (let i = 0; i < CONTE_COUNT; i++) {
     const hero = HEROES[(i * 7) % HEROES.length], kind = H[hero].kind;
-    const prev = out[i - 1], before = last[hero];
-    const sets = OK[kind].filter((x) => !(NOT[hero] || []).includes(x) && x !== prev?.set && x !== before?.set);
+    const prev = out[i - 1];
+    let sets = (PREF[hero] || OK[kind].filter((x) => !(NOT[hero] || []).includes(x))).filter((x) => x !== prev?.set);
+    if (!sets.length) sets = PREF[hero];
     const set = sets.map((x) => [x, (useS[x] || 0) + r() * 0.9]).sort((a, b) => a[1] - b[1])[0][0];
     useS[set] = (useS[set] || 0) + 1;
-    const pals = T.map((_, k) => k).filter((k) => k !== prev?.pal && k !== before?.pal && !(set === 'neige' && T[k].n === 'automne') && !(set === 'desert' && (T[k].n === 'glace' || T[k].n === 'aurore')));
+    const want = PALS[hero];
+    const pals = T.map((_, k) => k).filter((k) => {
+      const n = T[k].n;
+      if (want) return want.includes(n);
+      if (k === prev?.pal) return false;
+      if ((set === 'neige' || set === 'banquise') && (n === 'automne' || n === 'corail' || n === 'dore')) return false;
+      if ((set === 'desert' || set === 'canyon' || set === 'plage') && (n === 'glace' || n === 'aurore')) return false;
+      return true;
+    });
     const pal = pals.map((k) => [k, useP[k] + r() * 0.9]).sort((a, b) => a[1] - b[1])[0][0];
     useP[pal]++;
-    out.push((last[hero] = { hero, kind, set, pal }));
+    let sk = SKYS.map((x, k) => [x, (useK[x] || 0) * (x === 'astre' ? 0.34 : 1) + r() * 0.9]).filter(([x]) => x !== prev?.sky).sort((a, b) => a[1] - b[1])[0][0];
+    if (OWN_MOON.includes(hero) || set === 'espace' || set === 'interieur') sk = T[pal].dark ? (hero === 'girafe_tutu' ? 'vide' : 'filantes') : 'cumulus';
+    if (T[pal].cel === 'none' && sk === 'astre') sk = 'vide';
+    if (hero === 'pinceau' && sk === 'arc') sk = 'cumulus';
+    useK[sk] = (useK[sk] || 0) + 1;
+    out.push({ hero, kind, set, pal, sky: sk });
   }
   return out;
 })();
 
+export const CONTE_PLAN = PLAN;
 export function conteCard(i, p) {
   const r = rng(9001 + i * 131);
-  const { hero, kind, set, pal } = PLAN[i % CONTE_COUNT];
-  const round = Math.floor(i / HEROES.length);
+  const { hero, kind, set, pal, sky: skyType } = PLAN[i % CONTE_COUNT];
   const P = T[pal];
-  const c = { p, r, P, kind, seed: (i * 1.37) % 10, cel: [0, 0], celK: 1 };
+  const c = { p, r, P, kind, set, skyType, celOn: skyType === 'astre', seed: (i * 1.37) % 10, cel: [0, 0], celK: 1 };
   const heroX = kind === 's' ? bt(r, 80, 120) : bt(r, 70, 130);
+  c.heroX = heroX;
   c.cel = [heroX < 100 ? bt(r, 130, 170) : bt(r, 30, 70), bt(r, 36, 70)];
   c.celK = bt(r, 0.8, 1.3);
   let s = sky(c);
@@ -687,7 +783,7 @@ export function conteCard(i, p) {
   s += g.s;
   // pose de l'élément principal
   let hx = heroX, hy, hk = bt(r, 0.95, 1.2) * (SCALE[hero] || 1);
-  if (kind === 's') hy = bt(r, 90, 130);
+  if (kind === 's') hy = hero === 'petit_prince' ? 150 : bt(r, 90, 130);
   else if (kind === 'w') hy = (g.water ?? g.gy(hx)) + bt(r, 14, 40);
   else hy = g.float ? g.gy(hx) : g.gy(hx) + 2;
   if (kind === 'g' && (set === 'mer' || set === 'lac' || set === 'montagnes')) {
@@ -696,12 +792,11 @@ export function conteCard(i, p) {
     s += `<path d="M-10 ${f(shore)} Q100 ${f(shore - 16)} 214 ${f(shore + 2)} V290 H-10 Z" fill="${lerpHex(P.near, '#c9a46a', set === 'mer' ? 0.35 : 0.1)}" filter="url(#${p}paint)"/>`;
     hy = shore - 8;
   }
-  if (hero === 'escalier' || hero === 'echelle' || hero === 'echasses') hk = Math.min(hk, (hy - 20) / 215);
-  if (hero === 'girafe') hk = Math.min(hk, (hy - 20) / 245);
-  if (hero === 'funambule' || hero === 'echecs') hx = 100;
+  if (TALL[hero]) hk = Math.min(hk, (hy - 14) / TALL[hero]);
+  if (hero === 'funambule' || hero === 'echecs' || hero === 'girafe_tutu' || hero === 'moai') hx = 100;
   s += H[hero].draw(c, hx, hy, hk);
-  const m1 = MINORS[(i * 3 + round) % MINORS.length], m2 = MINORS[(i * 5 + 7 + round * 2) % MINORS.length];
-  s += MINOR[m1](c) + (r() < 0.55 && m2 !== m1 ? MINOR[m2](c) : '');
+  const m1 = MINORS[(i * 3) % MINORS.length], m2 = MINORS[(i * 5 + 7) % MINORS.length];
+  if (set !== 'interieur' && set !== 'espace') s += MINOR[m1](c) + (r() < 0.45 && m2 !== m1 ? MINOR[m2](c) : '');
   s += c.after || '';
   return card(p, 9001 + i, s, { grain: 0.18 });
 }
