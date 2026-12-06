@@ -1,10 +1,10 @@
 /**
- * Paquet d'illustrations de Trompe-l'Œil : 167 cartes en cinq styles.
+ * Paquet d'illustrations de Trompe-l'Œil : 175 cartes en cinq styles.
  * - A « conte onirique » (89) : les cartes signature + 78 scènes générées, chaque sujet une seule fois ;
  * - B « abstrait pictural » (32) ;
  * - C « collage surréaliste » (30) ;
  * - D « papier découpé » (8) ;
- * - « illustration » (8) : un style plus figuratif.
+ * - « illustration » (16) : un style plus figuratif, dont des cartes tirées de photos.
  * Chaque carte est un SVG en texte, entièrement original, calculé à la demande puis mis en cache.
  */
 import { SIGNATURE } from './signature';
@@ -15,6 +15,8 @@ import { collageCard, COLLAGE_COUNT } from './collage';
 import { papierCard, PAPIER_COUNT, FARWEST } from './papier';
 import { SPECIALES } from './speciales';
 import { ILLUSTRATIONS } from './illustrations';
+import { REALISTES } from './realistes';
+import { PHOTOS } from './photos';
 
 export type CardStyle = 'conte' | 'abstrait' | 'collage' | 'papier' | 'illustration';
 type Draw = (prefix: string) => string;
@@ -22,7 +24,7 @@ interface Entry { style: CardStyle; name: string; draw: Draw }
 
 const S = SIGNATURE as unknown as Record<string, Draw>;
 const N = NOUVELLES as unknown as Record<string, Draw>;
-const X = { ...SPECIALES, ...ILLUSTRATIONS, FARWEST } as unknown as Record<string, Draw>;
+const X = { ...SPECIALES, ...ILLUSTRATIONS, ...REALISTES, ...PHOTOS, FARWEST } as unknown as Record<string, Draw>;
 const gen = (style: CardStyle, count: number, fn: (i: number, p: string) => string, tag: string): Entry[] =>
   Array.from({ length: count }, (_, i) => ({ style, name: `${tag}${i + 1}`, draw: (p: string) => fn(i, p) }));
 const sig = (style: CardStyle, names: string[], from: Record<string, Draw>): Entry[] => names.map((name) => ({ style, name, draw: from[name]! }));
@@ -39,7 +41,8 @@ const DECK: Entry[] = [
   ...sig('papier', ['FARWEST'], X),
   ...sig('papier', ['D2', 'DS'], S),
   ...gen('papier', PAPIER_COUNT, papierCard, 'papier-'),
-  ...sig('illustration', ['ECHECS', 'VALISE', 'MIRAGE', 'CANAPE', 'CITE', 'OMBRE_CHAT', 'OMBRE_HEROS', 'BOXE'], X),
+  ...sig('illustration', ['ECHECS', 'VALISE', 'MIRAGE', 'CANAPE', 'CITE', 'OMBRE_CHAT', 'OMBRE_HEROS', 'BOXE',
+    'CONDOR', 'BONNET', 'EQUIPE_BLANCHE', 'SALON', 'EQUIPE_VIOLETTE', 'NUIT', 'TOURNOI', 'MELANGE'], X),
 ];
 
 export const CARD_TOTAL = DECK.length;

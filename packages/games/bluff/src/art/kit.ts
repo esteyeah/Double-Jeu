@@ -22,7 +22,9 @@ export function smooth(pts, close = false) {
   return close ? d + ' Z' : d;
 }
 export const wave = (x, s, k = 1) => Math.sin(x * 0.031 * k + s) * 0.6 + Math.sin(x * 0.073 * k + s * 2.1) * 0.3 + Math.sin(x * 0.17 * k + s * 3.7) * 0.1;
+const hex6 = (c) => (/^#[0-9a-f]{3}$/i.test(c) ? `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}` : c);
 export const lerpHex = (a, b, t) => {
+  a = hex6(a); b = hex6(b);
   const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
   const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
   return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
