@@ -30,24 +30,14 @@ export function CONDOR(p) {
   // le garçon, de trois quarts, cheveux au vent
   const hair = '#22160f';
   s += `<g transform="translate(78 142) scale(2.3)">`;
-  // masse arrière : cheveux épais qui volent vers la droite, ondulés
-  s += `<defs><linearGradient id="${p}hairG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a3222"/><stop offset=".45" stop-color="#26180f"/><stop offset="1" stop-color="#0e0805"/></linearGradient></defs>`;
-  s += `<path transform="translate(-1 2) scale(.82 .76)" d="M-12 -4 C-16 -26 6 -34 24 -30 C34 -28 40 -22 44 -14 C38 -16 36 -12 40 -6 C44 0 40 6 34 8 C30 2 26 0 20 2 C16 -6 6 -8 -12 -4 Z" fill="url(#${p}hairG)"/>`;
+  s += `<path d="M-12 -10 Q-8 -30 8 -30 Q24 -30 34 -22 Q26 -20 30 -14 Q38 -12 42 -4 Q32 -6 30 -2 Q36 4 36 12 Q28 6 22 8 Q24 16 18 22 L14 2 Z" fill="${hair}"/>`;
   s += G.torso({ top: '#f3efe6', kind: 'tee', trim: '#c9c2b2' }).replace('<path d="M-7.6 28.6', '<path d="M-6 28 L0 44 L6 28 Z" fill="#d9a87e"/><path d="M-7.6 28.6');
   s += G.arm({ top: '#f3efe6', kind: 'tee', skin: '#d9a87e' }, -1, 'down') + G.arm({ top: '#f3efe6', kind: 'tee', skin: '#d9a87e' }, 1, 'down');
-  s += G.head({ skin: '#dcaa80', hair, style: 'mi-long', eyes: '#2a1a10', brows: 'frown', mouth: 'neutral', turn: -0.35 });
-  // le dessus : volume arrondi, mèches souples rabattues vers l'arrière, reflets
-  s += `<g transform="translate(0 7) scale(.88 .74)">`;
-  s += `<path d="M-16 4 C-24 -16 -14 -36 4 -40 C18 -42 32 -36 40 -24 C34 -22 34 -18 36 -14 C28 -14 24 -12 22 -10 C16 -15 8 -15 0 -12 C-8 -12 -12 -6 -16 4 Z" fill="url(#${p}hairG)"/>`;
-  s += `<clipPath id="${p}hairC"><path d="M-16 4 C-24 -16 -14 -36 4 -40 C18 -42 32 -36 40 -24 C34 -22 34 -18 36 -14 C28 -14 24 -12 22 -10 C16 -15 8 -15 0 -12 C-8 -12 -12 -6 -16 4 Z"/></clipPath><g clip-path="url(#${p}hairC)">` + Array.from({ length: 34 }, (_, k) => { const t = k / 33, x0 = -16 + t * 16, y0 = -4 - t * 34, l = 30 + (k % 4) * 4, w = 1.6 + (k % 3) * 0.6; return `<path d="M${f(x0)} ${f(y0)} C${f(x0 + l * 0.35)} ${f(y0 - 4 - w)} ${f(x0 + l * 0.65)} ${f(y0 - 2 + w)} ${f(x0 + l)} ${f(y0 + 2 + t * 6)}" stroke="${k % 3 ? '#0e0805' : '#7a5a40'}" stroke-width="${k % 3 ? 0.45 : 0.7}" fill="none" stroke-linecap="round" opacity="${k % 3 ? 0.5 : 0.75}"/>`; }).join('') + '</g>';
-  s += `<path d="M-6 -28 Q8 -34 24 -28" stroke="#9a7458" stroke-width="1.4" fill="none" opacity=".55"/><path d="M-12 -10 Q-10 -20 -2 -24" stroke="#8a6a50" stroke-width=".9" fill="none" opacity=".5"/>`;
-  // mèches qui retombent sur le front
-  s += `<path d="M-16 0 Q-20 -14 -12 -21 Q-4 -25 6 -21 Q2 -17 0 -14 Q-4 -15 -8 -13 Q-12 -9 -13 -2 Z" fill="url(#${p}hairG)"/><path d="M-11 -14 Q-16 -8 -15 -2 Q-12 -8 -7 -11 Z M-4 -16 Q-8 -11 -7 -7 Q-4 -11 0 -13 Z M2 -15 Q0 -11 2 -8 Q4 -11 7 -13 Z" fill="#1a110a"/>`;
-  s += `<path d="M-10 -14 Q-16 -6 -14 2 Q-12 -6 -8 -10 Z M-4 -16 Q-8 -8 -6 -2 Q-4 -8 -1 -12 Z" fill="${hair}"/>`;
-  s += `</g>`;
+  s += G.head({ skin: '#dcaa80', hair, style: 'aucun', eyes: '#2a1a10', brows: 'frown', mouth: 'neutral', turn: -0.35 });
+  s += `<path d="M-14 0 Q-17 -24 0 -26 Q14 -27 22 -20 Q14 -18 10 -14 Q14 -10 12 -4 Q8 -12 2 -14 Q4 -8 0 -6 Q-2 -12 -8 -12 Q-10 -6 -14 0 Z" fill="${hair}"/><path d="M-6 -22 Q8 -26 20 -20 M-10 -14 Q0 -20 12 -16" stroke="#4a3426" stroke-width=".8" fill="none"/>`;
   s += `<path d="M-24 92 Q0 98 24 92 L24 100 Q0 106 -24 100 Z" fill="#5a3a22"/><rect x="-4" y="93" width="8" height="7" fill="#c9a24a"/>`;
   s += `</g>`;
-  s += Array.from({ length: 10 }, (_, k) => { const y = bt(r, 60, 230), x = k % 2 ? bt(r, 0, 30) : bt(r, 150, 180); return `<path d="M${f(x)} ${f(y)} q8 -6 16 -2 t16 -2" stroke="#fff" stroke-width=".6" opacity=".35" fill="none"/>`; }).join('');
+  s += Array.from({ length: 16 }, () => { const y = bt(r, 60, 230); return `<path d="M${f(bt(r, 0, 120))} ${f(y)} q20 -3 40 0" stroke="#fff" stroke-width=".6" opacity=".35" fill="none"/>`; }).join('');
   return card(p, 5101, s + G.defs(), { grain: 0.12 });
 }
 

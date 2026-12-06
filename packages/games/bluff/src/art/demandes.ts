@@ -615,11 +615,10 @@ export function BILLARD(p) {
   // partie en cours : il ne reste que quelques billes, la noire attend près d'une poche
   s += [[56, 128, cols[0], 1], [142, 118, cols[2], 3], [128, 196, cols[5], 6], [40, 200, cols[9], 10], [150, 160, cols[11], 12], [84, 108, cols[7], 8]].map(([x, y, c, k]) => bille(x, y, c, k, 6)).join('');
   // la blanche, la ligne de visée vers la 12 qui file vers la poche du milieu, et la queue
-  s += `<path d="M112 186 L148 162" stroke="#fff" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/><path d="M152 158 L172 170" stroke="#fff" stroke-width=".8" stroke-dasharray="2 3" opacity=".4"/>${bille(110, 188, '#f8f6ee', 0, 6.6)}`;
+  s += `${bille(110, 188, '#f8f6ee', 0, 6.6)}`;
   s += `<path d="M98 202 L40 286" stroke="#000" stroke-width="8" opacity=".25"/><path d="M104 196 L36 284" stroke="url(#${p}queue)" stroke-width="5" stroke-linecap="round"/><path d="M104 196 L102 199" stroke="#3a6ac8" stroke-width="5"/>`;
   s += `<path d="M32 248 Q48 238 62 246 L56 262 Q44 258 34 264 Z" fill="#e8b890"/><path d="M40 246 Q44 240 50 244" stroke="#c8906a" stroke-width="1" fill="none"/>`;
   s += `<g transform="translate(176 262) rotate(-20)"><rect x="-6" y="-4" width="12" height="8" fill="#3a6ac8"/><path d="M-6 -4 L-4 -7 H4 L6 -4" fill="#5a8ae8"/></g>`;
-  s += `<g transform="translate(176 82)"><rect x="-16" y="-8" width="32" height="14" rx="2" fill="#0a0604" opacity=".8"/><text y="2" text-anchor="middle" font-family="Courier New,monospace" font-weight="700" font-size="8" fill="#f2c81a">3 - 2</text></g>`;
   s += Array.from({ length: 6 }, () => `<circle cx="${f(bt(r, 90, 110))}" cy="${f(bt(r, 160, 210))}" r=".6" fill="#fff" opacity=".4"/>`).join('');
   return card(p, 9313, s, { grain: 0.12 });
 }
@@ -637,9 +636,57 @@ export function BOL(p) {
   s += `<path d="M80 130 Q88 125 96 130 Q88 134 80 130 Z M106 130 Q114 125 122 130 Q114 134 106 130 Z" fill="#fff"/><circle cx="92" cy="130" r="3.4" fill="#3a5a3a"/><circle cx="118" cy="130" r="3.4" fill="#3a5a3a"/><circle cx="92" cy="130" r="1.6" fill="#0a0a0a"/><circle cx="118" cy="130" r="1.6" fill="#0a0a0a"/><circle cx="93" cy="129" r=".8" fill="#fff"/><circle cx="119" cy="129" r=".8" fill="#fff"/><path d="M80 129 Q88 123 96 129 M106 129 Q114 123 122 129" stroke="#2a2a22" stroke-width="1.6" fill="none"/>`;
   s += `<path d="M104 136 L106 148 L102 149" stroke="#c8906a" stroke-width="1" fill="none"/><path d="M94 160 Q101 158 108 160" stroke="#a8604a" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
   // la coupe au bol, lisse et droite, frange au ras des sourcils
-  s += `<path d="M62 168 L60 104 Q60 56 100 54 Q140 56 140 104 L138 168 L124 168 L124 110 Q100 116 76 110 L76 168 Z" fill="url(#${p}cheveux)"/><path d="M64 110 Q100 118 136 110 L136 116 Q100 124 64 116 Z" fill="#141a16"/>`;
+  s += `<path d="M62 168 L60 104 Q60 56 100 54 Q140 56 140 104 L138 168 L124 168 L124 110 Q100 116 76 110 L76 168 Z" fill="url(#${p}cheveux)"/>`;
   s += `<path d="M74 70 Q100 60 126 70" stroke="#5a6a5a" stroke-width="3" fill="none" opacity=".6"/>${Array.from({ length: 10 }, (_, k) => `<path d="M${70 + k * 6.6} 62 V${110 + (k % 2) * 2}" stroke="#0e140e" stroke-width=".6" opacity=".6"/>`).join('')}`;
   return card(p, 9414, s, { grain: 0.12 });
 }
 
-export const DEMANDES = { COEUR_MAIN, TROIS_POMMES, PIEDS_PLAT, PETANQUE, HALLOWEEN, BILLES, COSTUME, MUR_JAUNE, POSTE, VILLAGE, MAIRIE, ARENE, EVASION, DESERT_LABO, SOIREE, JONGLE, SNACK, PARESSEUX, TIFO, PORT, CADRES, SQUELETTE, SINGE_BAR, BILLARD, BOL };
+/* ───────────── Le catch : saut depuis la troisième corde, sur le ring ───────────── */
+export function CATCH(p) {
+  const r = rng(9515);
+  let s = `<defs>${lin(p, 'bg', ['#0a0614', '#1e1030', '#0a0614'])}${rad(p, 'spot', ['#fff6dc@.5', '#fff6dc@0'], '50%', '20%', '80%')}${lin(p, 'tapis', ['#e8e4dc', '#b8b4ac'])}${lin(p, 'tablier', ['#c81a2a', '#6a0a14'])}${rad(p, 'peau', ['#f0b890', '#c88460', '#7a4a2e'], '40%', '30%', '75%')}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  // la foule, les flashs
+  s += Array.from({ length: 70 }, () => { const x = bt(r, -4, 204), y = bt(r, 120, 170); return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(bt(r, 3, 5))}" fill="${pick(r, ['#1a1028', '#241634', '#140c20'])}"/>`; }).join('') + Array.from({ length: 18 }, () => `<circle cx="${f(bt(r, 0, 200))}" cy="${f(bt(r, 116, 168))}" r="1.2" fill="#fff" filter="url(#${p}glow)"/>`).join('');
+  s += [30, 100, 170].map((x) => `<path d="M${x} 0 L${x - 40} 200 H${x + 40} Z" fill="url(#${p}spot)" opacity=".5"/>`).join('');
+  // le ring en perspective : tapis, tablier, poteaux et cordes
+  s += `<path d="M10 176 H190 L200 236 H0 Z" fill="url(#${p}tapis)"/><path d="M0 236 H200 V280 H0 Z" fill="url(#${p}tablier)"/><path d="M0 236 H200" stroke="#3a0408" stroke-width="2"/><text x="100" y="262" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="16" fill="#fff" opacity=".9" letter-spacing="2">CATCH</text>`;
+  [[10, '#e8c81a'], [190, '#e8c81a']].forEach(([x, c]) => { s += `<rect x="${x - 4}" y="120" width="8" height="${x < 100 ? 116 : 116}" fill="#2a2a32"/><rect x="${x - 5}" y="120" width="10" height="6" fill="${c}"/>`; });
+  [140, 156, 172].forEach((y, k) => { const c = ['#c81a2a', '#f4f4f4', '#1a4ac8'][k]; s += `<path d="M10 ${y} Q100 ${y + 6} 190 ${y}" stroke="${c}" stroke-width="2.6" fill="none"/>`; });
+  // l'adversaire allongé au tapis
+  s += `<g transform="translate(110 200)"><ellipse cy="10" rx="40" ry="5" fill="#000" opacity=".25"/><path d="M-36 4 Q-20 -6 10 -2 L36 2 L36 8 L10 8 Q-20 12 -36 10 Z" fill="url(#${p}peau)"/><path d="M-6 -3 H14 V8 H-6 Z" fill="#1a1a1a"/><circle cx="-38" cy="3" r="7" fill="url(#${p}peau)"/><path d="M-44 0 Q-38 -6 -32 -2" stroke="#3a2a1a" stroke-width="3" fill="none"/><path d="M36 2 L46 0 M36 8 L46 10" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round"/><text x="-48" y="-10" font-family="Arial" font-size="8" fill="#fff">✶</text></g>`;
+  // le catcheur masqué qui vole depuis la troisième corde
+  s += `<g transform="translate(96 82) rotate(-18)">`;
+  s += `<path d="M-30 -4 L-56 -20 M-30 4 L-54 18" stroke="url(#${p}peau)" stroke-width="9" stroke-linecap="round"/><circle cx="-58" cy="-21" r="5" fill="url(#${p}peau)"/><circle cx="-56" cy="19" r="5" fill="url(#${p}peau)"/>`;
+  s += `<path d="M-30 -14 Q0 -20 22 -12 Q28 0 22 12 Q0 18 -30 14 Z" fill="url(#${p}peau)"/><path d="M-4 -12 Q2 0 -4 12 M-16 -14 Q-12 0 -16 14" stroke="#7a4a2e" stroke-width="1" opacity=".5" fill="none"/>`;
+  s += `<path d="M18 -12 L34 -10 L34 12 L18 12 Z" fill="#1a7ad8"/><path d="M20 -11 L32 -9" stroke="#f2c81a" stroke-width="2"/>`;
+  s += `<path d="M34 -8 L60 -16 M34 8 L62 4" stroke="url(#${p}peau)" stroke-width="9" stroke-linecap="round"/><path d="M58 -22 h10 l2 10 h-10 Z M60 -2 h10 l2 10 h-10 Z" fill="#f2c81a"/>`;
+  s += `<circle cx="-40" cy="0" r="11" fill="#1a7ad8"/><path d="M-48 -4 Q-44 -8 -40 -4 Q-44 -2 -48 -4 Z M-32 -4 Q-36 -8 -40 -4 Q-36 -2 -32 -4 Z" fill="#fff"/><path d="M-40 -11 V11 M-51 0 Q-40 6 -29 0" stroke="#f2c81a" stroke-width="1.4" fill="none"/><path d="M-44 6 Q-40 8 -36 6" stroke="#c81a2a" stroke-width="1.6" fill="none"/>`;
+  s += `</g><path d="M150 40 q14 6 20 20 M160 30 q14 8 18 24" stroke="#fff" stroke-width="1.4" fill="none" opacity=".5"/>`;
+  return card(p, 9515, s, { grain: 0.14 });
+}
+
+/* ───────────── Les trois sosies masqués qui se pointent du doigt ───────────── */
+export function TROIS_MASQUES(p) {
+  const r = rng(9616);
+  let s = `<defs>${lin(p, 'bg', ['#3a3e48', '#5a5e68'])}${lin(p, 'rouge', ['#e8302a', '#a81a1a'])}${lin(p, 'bleu', ['#2a4ac8', '#142a7a'])}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  // un entrepôt : poutres, caisses
+  s += `<path d="M0 60 H200 M0 120 H200" stroke="#2a2e36" stroke-width="4"/>${[20, 80, 140].map((x) => `<path d="M${x} 0 V200" stroke="#2a2e36" stroke-width="3"/>`).join('')}<path d="M0 200 H200 V280 H0 Z" fill="#2a2c32"/><rect x="152" y="160" width="44" height="40" fill="#8a6a3a"/><path d="M152 160 L196 200 M196 160 L152 200" stroke="#5a4a2a" stroke-width="2"/>`;
+  const heros = (x, y, k, flip, pt) => {
+    let g = `<g transform="translate(${x} ${y}) scale(${flip * k} ${k})"><ellipse cy="118" rx="22" ry="4" fill="#000" opacity=".35"/>`;
+    // jambes bleues, bottes rouges
+    g += `<path d="M-10 52 L-14 112 H-4 L0 66 L4 112 H14 L10 52 Z" fill="url(#${p}bleu)"/><path d="M-15 96 H-3 V114 H-16 Z M3 96 H15 L16 114 H3 Z" fill="url(#${p}rouge)"/>`;
+    // torse rouge, flancs bleus, toile
+    g += `<path d="M-16 0 Q-20 30 -12 54 H12 Q20 30 16 0 Q0 -6 -16 0 Z" fill="url(#${p}rouge)"/><path d="M-16 0 Q-20 30 -12 54 L-8 54 Q-14 30 -12 4 Z M16 0 Q20 30 12 54 L8 54 Q14 30 12 4 Z" fill="url(#${p}bleu)"/>`;
+    g += `<g stroke="#5a0a0a" stroke-width=".5" fill="none" opacity=".8"><path d="M0 0 V54 M-12 4 L12 40 M12 4 L-12 40"/><path d="M-8 10 Q0 14 8 10 M-10 22 Q0 26 10 22 M-10 34 Q0 38 10 34"/></g><path d="M-4 16 l4 -4 l4 4 l-4 6 Z" fill="#1a1a1a"/>`;
+    // bras qui pointe
+    g += `<path d="M14 4 L${pt ? 40 : 22} ${pt ? -2 : 30}" stroke="url(#${p}rouge)" stroke-width="7" stroke-linecap="round"/>${pt ? `<path d="M40 -2 L52 -4" stroke="#a81a1a" stroke-width="2.6" stroke-linecap="round"/><circle cx="40" cy="-1" r="4" fill="#c81a1a"/>` : ''}<path d="M-14 4 L-20 30" stroke="url(#${p}rouge)" stroke-width="7" stroke-linecap="round"/>`;
+    // la tête masquée, grands yeux blancs
+    g += `<path d="M-11 -10 Q-12 -32 0 -32 Q12 -32 11 -10 Q10 0 0 1 Q-10 0 -11 -10 Z" fill="url(#${p}rouge)"/><g stroke="#5a0a0a" stroke-width=".4" fill="none"><path d="M0 -32 V1 M-11 -16 H11 M-10 -24 Q0 -20 10 -24 M-10 -8 Q0 -4 10 -8"/></g>`;
+    g += `<path d="M-9 -20 Q-4 -24 -1 -16 Q-6 -14 -9 -20 Z M9 -20 Q4 -24 1 -16 Q6 -14 9 -20 Z" fill="#fff" stroke="#1a1a1a" stroke-width="1"/></g>`;
+    return g;
+  };
+  s += heros(40, 86, 1, 1, true) + heros(160, 86, 1, -1, true) + heros(100, 96, 0.95, 1, true);
+  return card(p, 9616, s, { grain: 0.14 });
+}
+
+export const DEMANDES = { COEUR_MAIN, TROIS_POMMES, PIEDS_PLAT, PETANQUE, HALLOWEEN, BILLES, COSTUME, MUR_JAUNE, POSTE, VILLAGE, MAIRIE, ARENE, EVASION, DESERT_LABO, SOIREE, JONGLE, SNACK, PARESSEUX, TIFO, PORT, CADRES, SQUELETTE, SINGE_BAR, BILLARD, BOL, CATCH, TROIS_MASQUES };
