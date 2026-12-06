@@ -50,6 +50,10 @@ export const FS_CSS = `
 .fs-cardbtn.sel{border-color:var(--accent);transform:translateY(-6px) rotate(-1deg);box-shadow:0 14px 30px rgba(0,0,0,.45)}
 .fs-dream{width:100%;height:auto;display:block;border-radius:13px;box-shadow:0 10px 24px rgba(0,0,0,.4);background:#111}
 .fs-one{max-width:150px}
+.fs-zw{position:relative;display:grid;-webkit-touch-callout:none;user-select:none}
+.fs-zw>.fs-entry{height:100%}
+.fs-loupe{position:absolute;top:8px;right:8px;z-index:2;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,8,18,.72);color:#fff;cursor:zoom-in;padding:0;opacity:.85}
+.fs-loupe:hover,.fs-loupe:focus-visible{opacity:1;background:var(--accent)}
 .fs-entry{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;padding:8px;border-radius:18px;border:2px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
 .fs-entry:not(:disabled):hover{border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
 .fs-entry:disabled{cursor:default}

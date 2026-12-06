@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { BoardProps, PlayerId } from '@arcade/game-sdk';
 import type { FsMove, FsView, ViewEntry } from '../shared';
-import { DreamCard } from './DreamCard';
+import { DreamCard, Zoomable } from './DreamCard';
 import { FS_CSS } from './theme';
 
 export { skin } from './skin';
@@ -105,9 +105,11 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
             <div className="fs-kicker">{canTell ? 'Ta main : choisis l’image à faire deviner' : 'Ta main : quelle image colle le mieux à l’indice ?'}</div>
             <div className="fs-hand">
               {view.hand.map((c) => (
-                <button key={c} type="button" className={`fs-cardbtn${sel === c ? ' sel' : ''}`} aria-pressed={sel === c} onClick={() => setSel(c)}>
-                  <DreamCard id={c} />
-                </button>
+                <Zoomable key={c} id={c}>
+                  <button type="button" className={`fs-cardbtn${sel === c ? ' sel' : ''}`} aria-pressed={sel === c} onClick={() => setSel(c)}>
+                    <DreamCard id={c} />
+                  </button>
+                </Zoomable>
               ))}
             </div>
           </section>
@@ -116,7 +118,9 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
           <section className="fs-panel fs-mine" aria-label="Mon image">
             <div className="fs-kicker">Ton image</div>
             <div className="fs-one">
-              <DreamCard id={view.myCard} />
+              <Zoomable id={view.myCard}>
+                <DreamCard id={view.myCard} />
+              </Zoomable>
             </div>
           </section>
         )}
@@ -271,7 +275,7 @@ function Entry({
   ) : mine ? (
     <span className="fs-meta">{images ? 'Ton image' : 'Ton mensonge'}</span>
   ) : null;
-  return (
+  const btn = (
     <button type="button" className={cls} aria-pressed={selected} disabled={open || disabled} onClick={onPick}>
       {images ? (
         <>
@@ -284,4 +288,5 @@ function Entry({
       {meta}
     </button>
   );
+  return images ? <Zoomable id={e.card!}>{btn}</Zoomable> : btn;
 }
