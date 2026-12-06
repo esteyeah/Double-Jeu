@@ -66,16 +66,22 @@ export function ECHECS(p) {
   s += `<g clip-path="url(#${p}back)"><rect x="90" y="200" width="130" height="100" fill="url(#${p}jer)"/><path d="M100 244 Q110 218 134 210 M210 244 Q200 218 178 210" stroke="#2faee0" stroke-width="4.5" fill="none"/><path d="M156 214 V292" stroke="#000" stroke-width="10" opacity=".05"/><path d="M118 292 Q128 250 132 222 M196 292 Q186 252 182 224" stroke="#000" stroke-width="9" opacity=".06" fill="none"/><path d="M128 232 Q140 240 150 236 M164 236 Q176 240 186 232" stroke="#000" stroke-width="2.4" opacity=".07" fill="none"/></g>`;
   s += `<text x="157" y="274" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="42" fill="#2faee0" stroke="#0f3c66" stroke-width="1.4" letter-spacing="-1">10</text>`;
   s += `<path d="M139 210 Q156 216 173 210" stroke="#2faee0" stroke-width="4" fill="none"/>`;
-  s += `<path d="M145 214 L146 194 Q156 189 166 194 L167 214 Z" fill="url(#${p}skB)"/><path d="M147 200 Q156 203 165 200 M147.5 205 Q156 208 164.5 205" stroke="#3a1e0e" stroke-width="1" fill="none" opacity=".55"/>`;
-  // crâne rasé : dégradé de tondeuse, ombre de l'os occipital, lumière de contour
-  const crane = 'M138 182 Q136 158 156 154 Q176 156 177 178 Q177 194 167 199 Q156 204 146 199 Q138 193 138 182 Z';
-  s += `<defs><clipPath id="${p}crane"><path d="${crane}"/></clipPath><linearGradient id="${p}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140c08" stop-opacity=".55"/><stop offset=".55" stop-color="#140c08" stop-opacity=".25"/><stop offset="1" stop-color="#140c08" stop-opacity="0"/></linearGradient></defs>`;
-  s += `<path d="${crane}" fill="url(#${p}skB)"/><g clip-path="url(#${p}crane)"><rect x="134" y="150" width="46" height="44" fill="url(#${p}fade)"/>`;
-  s += Array.from({ length: 260 }, () => { const x = bt(r, 138, 177), y = bt(r, 154, 186); return `<circle cx="${f(x)}" cy="${f(y)}" r=".22" fill="#0e0805" opacity="${f(0.12 + ((186 - y) / 32) * 0.3)}"/>`; }).join('');
-  s += `<path d="M138 186 Q156 180 177 186 V204 H138 Z" fill="#3a2010" opacity=".25"/><path d="M144 160 Q156 155 166 158" stroke="#e8b48c" stroke-width="3" opacity=".3" fill="none" stroke-linecap="round"/><path d="M172 164 Q178 178 172 194" stroke="#f2c49a" stroke-width="1.6" opacity=".55" fill="none"/><path d="M146 191 Q156 194 168 191" stroke="#2a160a" stroke-width="1" opacity=".5" fill="none"/></g>`;
-  // oreille dessinée : hélix, anthélix, conque, lobe
-  s += `<path d="M136.4 177 Q132 181 133.6 189 Q135 195 139.4 193 Q141.4 186 139.8 178 Z" fill="#83503a"/><path d="M136.2 178.6 Q133.4 182 134.6 188.4 Q135.6 192 138.4 191.6" stroke="#4e2c18" stroke-width=".9" fill="none"/><path d="M137.6 181 Q136 184.5 137.4 188" stroke="#5e3420" stroke-width=".8" fill="none"/><ellipse cx="138.4" cy="185" rx=".9" ry="1.8" fill="#3a1e0e" opacity=".7"/><path d="M135 180 Q133.8 184 134.8 188" stroke="#c8906a" stroke-width=".7" fill="none" opacity=".7"/>`;
-  s += `<path d="M137.6 192 Q139 202 147 206 Q144 199 142 192 Z" fill="#160d08"/>${Array.from({ length: 14 }, () => `<circle cx="${f(bt(r, 139, 146))}" cy="${f(bt(r, 194, 204))}" r=".45" fill="#160d08"/>`).join('')}`;
+  // ── tête de dos, crâne rasé ──
+  const crane = 'M136 180 Q134 158 157 156 Q180 158 179 180 Q179 197 169 203 Q157 208 145 203 Q135 197 136 180 Z';
+  s += `<defs><clipPath id="${p}crane"><path d="${crane}"/></clipPath><linearGradient id="${p}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120a06" stop-opacity=".75"/><stop offset=".6" stop-color="#120a06" stop-opacity=".45"/><stop offset="1" stop-color="#120a06" stop-opacity="0"/></linearGradient><radialGradient id="${p}nape" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#9c6a48"/><stop offset=".6" stop-color="#6e4228"/><stop offset="1" stop-color="#3e2212"/></radialGradient></defs>`;
+  // nuque large et plis
+  s += `<path d="M144 216 Q143 202 147 194 H167 Q171 202 170 216 Z" fill="url(#${p}nape)"/><path d="M147 196 Q144 206 145 216 M167 196 Q170 206 169 216" stroke="#2a160a" stroke-width="1.6" opacity=".45" fill="none"/><path d="M150 206 Q157 209 164 206 M151 211 Q157 213 163 211" stroke="#2a160a" stroke-width=".9" opacity=".5" fill="none"/>`;
+  // oreilles, des deux côtés
+  const ear = (x, d) => `<g transform="translate(${x} 182) scale(${d} 1)"><path d="M0 -7 Q-6 -6 -6 1 Q-5 8 0 9 Q2 2 1 -6 Z" fill="#7a4a2e"/><path d="M-1 -5 Q-5 -4 -4.6 1 Q-4 6 -1 7" stroke="#3e2212" stroke-width=".9" fill="none"/><path d="M-2 -2 Q-3 1 -2 4" stroke="#a87250" stroke-width=".7" fill="none"/></g>`;
+  s += ear(137, 1) + ear(178, -1);
+  s += `<path d="${crane}" fill="url(#${p}nape)"/><g clip-path="url(#${p}crane)">`;
+  // dégradé à la tondeuse : bien noir en haut, qui s'efface vers la nuque
+  s += `<path d="M130 150 H186 V188 Q157 194 130 188 Z" fill="url(#${p}fade)" filter="url(#${p}b2)"/>`;
+  s += Array.from({ length: 420 }, () => { const x = bt(r, 136, 179), y = bt(r, 156, 190); return `<rect x="${f(x)}" y="${f(y)}" width=".28" height=".9" fill="#0c0604" opacity="${f(Math.max(0, (190 - y) / 34) * 0.55)}"/>`; }).join('');
+  s += `<path d="M138 198 Q157 192 178 198" stroke="#2a160a" stroke-width="1.4" opacity=".4" fill="none"/><path d="M175 166 Q181 182 172 198" stroke="#f0c49a" stroke-width="2" opacity=".45" fill="none" filter="url(#${p}b2)"/><path d="M146 166 Q156 161 166 164" stroke="#ffffff" stroke-width="2" opacity=".12" fill="none"/></g>`;
+  // barbe visible sur les côtés de la mâchoire
+  s += `<path d="M137 190 Q138 200 146 206 L148 203 Q141 198 140 190 Z M178 190 Q177 200 169 206 L167 203 Q174 198 175 190 Z" fill="#1a0e08" opacity=".85"/>`;
+  s += `<path d="M140 214 Q157 220 174 214" stroke="#2faee0" stroke-width="4.4" fill="none"/>`;
   s += `<path d="M135 165 Q136 132 164 123 Q188 118 197 137 L193 146 Q186 134 176 135 Q178 150 179 165 Z" fill="url(#${p}hat)"/><path d="M150 131 Q162 128 170 136 M160 146 Q166 140 172 142" stroke="#5e0a10" stroke-width="2" opacity=".35" fill="none"/>`;
   s += Array.from({ length: 13 }, (_, k) => `<circle cx="${f(133 + k * 3.8)}" cy="${f(165 + Math.sin(k * 1.3) * 1.4)}" r="${f(3.2 + (k % 3) * 0.5)}" fill="${k % 2 ? '#f4f4ef' : '#ffffff'}"/>`).join('') + `<path d="M134 168 Q156 173 180 167" stroke="#c9ccd2" stroke-width="1.4" fill="none"/>`;
   s += [[195, 146, 6], [191, 143, 3.6], [199, 149, 3.4], [196, 141, 3]].map(([a, b, rr]) => `<circle cx="${a}" cy="${b}" r="${rr}" fill="#fbfbf6"/>`).join('');

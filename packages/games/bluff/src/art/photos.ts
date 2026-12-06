@@ -30,18 +30,18 @@ export function CONDOR(p) {
   // le garçon, de trois quarts, cheveux au vent
   const hair = '#22160f';
   s += `<g transform="translate(78 142) scale(2.3)">`;
-  // mèches de derrière, longues et emportées par le vent vers la droite
-  const lock = (x, y, len, lift, w, col) => `<path d="M${f(x)} ${f(y - w)} Q${f(x + len * 0.55)} ${f(y - lift - w - 4)} ${f(x + len)} ${f(y - lift)} Q${f(x + len * 0.5)} ${f(y - lift * 0.4 + w)} ${f(x)} ${f(y + w)} Z" fill="${col}"/>`;
-  s += [[-6, -22, 26, 4, 4.6], [-4, -15, 30, 0, 5], [-2, -8, 28, -5, 4.6], [0, -2, 22, -8, 4], [-8, -26, 22, 7, 4]].map(([x, y, l, li, w]) => lock(x, y, l, li, w, hair)).join('');
+  // masse arrière : cheveux épais qui volent vers la droite, ondulés
+  s += `<defs><linearGradient id="${p}hairG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a3222"/><stop offset=".45" stop-color="#26180f"/><stop offset="1" stop-color="#0e0805"/></linearGradient></defs>`;
+  s += `<path d="M-12 -4 Q-14 -24 2 -30 Q18 -34 30 -26 Q38 -24 40 -16 Q35 -17 36 -12 Q42 -8 40 -2 Q35 -5 32 -2 Q35 4 30 10 Q25 4 20 4 Q16 -6 8 -6 Z" fill="url(#${p}hairG)"/>`;
   s += G.torso({ top: '#f3efe6', kind: 'tee', trim: '#c9c2b2' }).replace('<path d="M-7.6 28.6', '<path d="M-6 28 L0 44 L6 28 Z" fill="#d9a87e"/><path d="M-7.6 28.6');
   s += G.arm({ top: '#f3efe6', kind: 'tee', skin: '#d9a87e' }, -1, 'down') + G.arm({ top: '#f3efe6', kind: 'tee', skin: '#d9a87e' }, 1, 'down');
   s += G.head({ skin: '#dcaa80', hair, style: 'aucun', eyes: '#2a1a10', brows: 'frown', mouth: 'neutral', turn: -0.35 });
-  // le dessus : volume dense, mèches effilées qui partent en arrière, reflets
-  s += `<path d="M-14 0 Q-18 -22 -2 -27 Q12 -30 22 -22 L18 -10 Q8 -14 2 -12 Q-6 -12 -10 -6 Q-12 -2 -14 0 Z" fill="${hair}"/>`;
-  s += [[-12, -18, 26, 6, 4], [-8, -23, 30, 8, 4.4], [-2, -26, 32, 7, 4.2], [5, -25, 28, 4, 4], [-14, -10, 20, 4, 3.4], [9, -21, 24, 2, 3.4]].map(([x, y, l, li, w]) => lock(x, y, l, li, w, hair)).join('');
-  s += [[-8, -22, 24, 7], [-2, -25, 26, 6], [6, -23, 20, 3]].map(([x, y, l, li]) => `<path d="M${x} ${y} Q${f(x + l * 0.55)} ${f(y - li - 2)} ${x + l} ${y - li}" stroke="#5a4030" stroke-width=".6" fill="none" opacity=".6"/>`).join('');
-  s += `<path d="M-6 -25 Q8 -30 22 -26" stroke="#8a6a50" stroke-width="1.2" fill="none" opacity=".7"/><path d="M-12 -4 Q-15 -14 -10 -20" stroke="#0e0906" stroke-width="1.2" fill="none"/>`;
-  // quelques mèches folles devant le front
+  // le dessus : volume arrondi, mèches souples rabattues vers l'arrière, reflets
+  s += `<path d="M-15 2 Q-20 -18 -8 -28 Q4 -36 20 -32 Q30 -30 36 -22 Q30 -22 31 -18 Q24 -18 22 -14 Q18 -18 12 -16 Q6 -18 0 -14 Q-6 -14 -9 -8 Q-12 -4 -15 2 Z" fill="url(#${p}hairG)"/>`;
+  s += `<clipPath id="${p}hairC"><path d="M-15 2 Q-20 -18 -8 -28 Q4 -36 20 -32 Q30 -30 36 -22 Q30 -22 31 -18 Q24 -18 22 -14 Q18 -18 12 -16 Q6 -18 0 -14 Q-6 -14 -9 -8 Q-12 -4 -15 2 Z"/></clipPath><g clip-path="url(#${p}hairC)">` + Array.from({ length: 26 }, (_, k) => { const t = k / 25, x0 = -14 + t * 18, y0 = -6 - t * 22 + (k % 3), l = 22 + (k % 5) * 3; return `<path d="M${f(x0)} ${f(y0)} Q${f(x0 + l * 0.5)} ${f(y0 - 7 + t * 3)} ${f(x0 + l)} ${f(y0 - 2 + t * 6)}" stroke="${k % 3 ? '#0e0805' : '#6a4a32'}" stroke-width="${k % 3 ? 0.5 : 0.7}" fill="none" opacity="${k % 3 ? 0.55 : 0.8}"/>`; }).join('') + '</g>';
+  s += `<path d="M-6 -28 Q8 -34 24 -28" stroke="#9a7458" stroke-width="1.4" fill="none" opacity=".55"/><path d="M-12 -10 Q-10 -20 -2 -24" stroke="#8a6a50" stroke-width=".9" fill="none" opacity=".5"/>`;
+  // mèches qui retombent sur le front
+  s += `<path d="M-11 -12 Q-17 -4 -15 4 Q-12 -4 -7 -9 Z M-4 -15 Q-9 -6 -7 0 Q-4 -7 0 -11 Z" fill="#1a110a"/>`;
   s += `<path d="M-10 -14 Q-16 -6 -14 2 Q-12 -6 -8 -10 Z M-4 -16 Q-8 -8 -6 -2 Q-4 -8 -1 -12 Z" fill="${hair}"/>`;
   s += `<path d="M-24 92 Q0 98 24 92 L24 100 Q0 106 -24 100 Z" fill="#5a3a22"/><rect x="-4" y="93" width="8" height="7" fill="#c9a24a"/>`;
   s += `</g>`;
