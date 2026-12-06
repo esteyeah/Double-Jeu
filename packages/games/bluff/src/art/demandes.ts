@@ -649,7 +649,7 @@ export function CATCH(p) {
   s += Array.from({ length: 70 }, () => { const x = bt(r, -4, 204), y = bt(r, 120, 170); return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(bt(r, 3, 5))}" fill="${pick(r, ['#1a1028', '#241634', '#140c20'])}"/>`; }).join('') + Array.from({ length: 18 }, () => `<circle cx="${f(bt(r, 0, 200))}" cy="${f(bt(r, 116, 168))}" r="1.2" fill="#fff" filter="url(#${p}glow)"/>`).join('');
   s += [30, 100, 170].map((x) => `<path d="M${x} 0 L${x - 40} 200 H${x + 40} Z" fill="url(#${p}spot)" opacity=".5"/>`).join('');
   // le ring en perspective : tapis, tablier, poteaux et cordes
-  s += `<path d="M10 176 H190 L200 236 H0 Z" fill="url(#${p}tapis)"/><path d="M0 236 H200 V280 H0 Z" fill="url(#${p}tablier)"/><path d="M0 236 H200" stroke="#3a0408" stroke-width="2"/><text x="100" y="262" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="16" fill="#fff" opacity=".9" letter-spacing="2">CATCH</text>`;
+  s += `<path d="M10 176 H190 L200 236 H0 Z" fill="url(#${p}tapis)"/><path d="M0 236 H200 V280 H0 Z" fill="url(#${p}tablier)"/><path d="M0 236 H200" stroke="#3a0408" stroke-width="2"/><text x="100" y="262" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="16" fill="#fff" opacity=".9" letter-spacing="1">SUMMER CLASH</text>`;
   [[10, '#e8c81a'], [190, '#e8c81a']].forEach(([x, c]) => { s += `<rect x="${x - 4}" y="120" width="8" height="${x < 100 ? 116 : 116}" fill="#2a2a32"/><rect x="${x - 5}" y="120" width="10" height="6" fill="${c}"/>`; });
   [140, 156, 172].forEach((y, k) => { const c = ['#c81a2a', '#f4f4f4', '#1a4ac8'][k]; s += `<path d="M10 ${y} Q100 ${y + 6} 190 ${y}" stroke="${c}" stroke-width="2.6" fill="none"/>`; });
   // l'adversaire allongé au tapis
@@ -670,7 +670,7 @@ export function TROIS_MASQUES(p) {
   const r = rng(9616);
   let s = `<defs>${lin(p, 'bg', ['#3a3e48', '#5a5e68'])}${lin(p, 'rouge', ['#e8302a', '#a81a1a'])}${lin(p, 'bleu', ['#2a4ac8', '#142a7a'])}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
   // un entrepôt : poutres, caisses
-  s += `<path d="M0 60 H200 M0 120 H200" stroke="#2a2e36" stroke-width="4"/>${[20, 80, 140].map((x) => `<path d="M${x} 0 V200" stroke="#2a2e36" stroke-width="3"/>`).join('')}<path d="M0 200 H200 V280 H0 Z" fill="#2a2c32"/><rect x="152" y="160" width="44" height="40" fill="#8a6a3a"/><path d="M152 160 L196 200 M196 160 L152 200" stroke="#5a4a2a" stroke-width="2"/>`;
+  s += `<path d="M0 60 H200 M0 120 H200" stroke="#2a2e36" stroke-width="4"/>${[20, 80, 140].map((x) => `<path d="M${x} 0 V190" stroke="#2a2e36" stroke-width="3"/>`).join('')}<rect x="120" y="164" width="26" height="26" fill="#8a6a3a"/><path d="M120 164 L146 190 M146 164 L120 190" stroke="#5a4a2a" stroke-width="1.4"/>`;
   const heros = (x, y, k, flip, pt) => {
     let g = `<g transform="translate(${x} ${y}) scale(${flip * k} ${k})"><ellipse cy="118" rx="22" ry="4" fill="#000" opacity=".35"/>`;
     // jambes bleues, bottes rouges
@@ -685,8 +685,33 @@ export function TROIS_MASQUES(p) {
     g += `<path d="M-9 -20 Q-4 -24 -1 -16 Q-6 -14 -9 -20 Z M9 -20 Q4 -24 1 -16 Q6 -14 9 -20 Z" fill="#fff" stroke="#1a1a1a" stroke-width="1"/></g>`;
     return g;
   };
-  s += heros(40, 86, 1, 1, true) + heros(160, 86, 1, -1, true) + heros(100, 96, 0.95, 1, true);
+  // sol en perspective : lignes qui fuient vers le fond
+  s += `<path d="M0 190 H200 V280 H0 Z" fill="#26282e"/>${[-120, -60, 0, 60, 120, 180, 240, 300].map((x) => `<path d="M100 150 L${x} 280" stroke="#3a3c44" stroke-width="1"/>`).join('')}${[200, 218, 242, 274].map((y) => `<path d="M0 ${y} H200" stroke="#3a3c44" stroke-width="1"/>`).join('')}`;
+  // celui du fond, plus petit ; les deux du devant, plus grands et plus bas
+  s += heros(100, 108, 0.72, 1, true) + heros(36, 112, 1.3, 1, true) + heros(164, 112, 1.3, -1, true);
   return card(p, 9616, s, { grain: 0.14 });
 }
 
-export const DEMANDES = { COEUR_MAIN, TROIS_POMMES, PIEDS_PLAT, PETANQUE, HALLOWEEN, BILLES, COSTUME, MUR_JAUNE, POSTE, VILLAGE, MAIRIE, ARENE, EVASION, DESERT_LABO, SOIREE, JONGLE, SNACK, PARESSEUX, TIFO, PORT, CADRES, SQUELETTE, SINGE_BAR, BILLARD, BOL, CATCH, TROIS_MASQUES };
+/* ───────────── L'immeuble la nuit : des fenêtres allumées, d'autres éteintes ───────────── */
+export function IMMEUBLE(p) {
+  const r = rng(9717);
+  let s = `<defs>${lin(p, 'bg', ['#0a0e24', '#1a2244', '#2a2a4a'])}${lin(p, 'facade', ['#3a3a4a', '#24242e'])}${lin(p, 'chaud', ['#ffe8a8', '#f2b84a'])}${lin(p, 'tele', ['#a8d8ff', '#4a8ad8'])}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  s += Array.from({ length: 40 }, () => `<circle cx="${f(bt(r, 0, 200))}" cy="${f(bt(r, 0, 60))}" r="${f(bt(r, 0.3, 0.9))}" fill="#fff" opacity="${f(bt(r, 0.3, 0.9))}"/>`).join('') + `<circle cx="164" cy="26" r="10" fill="#f4f0dc"/><circle cx="168" cy="23" r="9" fill="#1a2244"/>`;
+  // l'immeuble et ses voisins
+  s += `<rect x="0" y="120" width="26" height="160" fill="#14141c"/><rect x="176" y="100" width="24" height="180" fill="#14141c"/>`;
+  s += `<rect x="30" y="40" width="140" height="240" fill="url(#${p}facade)"/><rect x="26" y="34" width="148" height="8" fill="#4a4a5a"/><rect x="90" y="20" width="20" height="14" fill="#2a2a34"/>`;
+  for (let row = 0; row < 11; row++) for (let k = 0; k < 6; k++) {
+    const x = 40 + k * 21.6, y = 52 + row * 19.6, v = r();
+    const fill = v < 0.38 ? `url(#${p}chaud)` : v < 0.46 ? `url(#${p}tele)` : '#14161e';
+    s += `<rect x="${f(x)}" y="${f(y)}" width="14" height="12" fill="${fill}"/>`;
+    if (v < 0.46) s += `<rect x="${f(x - 2)}" y="${f(y - 2)}" width="18" height="16" fill="${v < 0.38 ? '#ffd87a' : '#7ab8ff'}" opacity=".12"/>`;
+    if (v < 0.38 && r() < 0.3) s += `<path d="M${f(x + 4)} ${f(y + 12)} v-5 q2 -3 4 0 v5" fill="#5a3a1a" opacity=".6"/>`;
+    if (v >= 0.46 && r() < 0.2) s += `<rect x="${f(x)}" y="${f(y)}" width="7" height="12" fill="#2a2a36"/>`;
+    s += `<rect x="${f(x - 1)}" y="${f(y + 12)}" width="16" height="1.6" fill="#4a4a5a"/>`;
+  }
+  // la porte d'entrée et le trottoir
+  s += `<rect x="86" y="256" width="28" height="24" fill="url(#${p}chaud)" opacity=".85"/><path d="M100 256 V280" stroke="#3a3a4a" stroke-width="1.4"/><rect x="0" y="274" width="200" height="6" fill="#2a2a34"/><path d="M12 274 V236" stroke="#3a3a44" stroke-width="2"/><circle cx="12" cy="234" r="4" fill="#ffe8a8" filter="url(#${p}glow)"/>`;
+  return card(p, 9717, s, { grain: 0.14 });
+}
+
+export const DEMANDES = { COEUR_MAIN, TROIS_POMMES, PIEDS_PLAT, PETANQUE, HALLOWEEN, BILLES, COSTUME, MUR_JAUNE, POSTE, VILLAGE, MAIRIE, ARENE, EVASION, DESERT_LABO, SOIREE, JONGLE, SNACK, PARESSEUX, TIFO, PORT, CADRES, SQUELETTE, SINGE_BAR, BILLARD, BOL, CATCH, TROIS_MASQUES, IMMEUBLE };

@@ -60,7 +60,7 @@ export const bluffMeta: GameMeta = {
       choices: [
         { value: 'images', label: 'Images', hint: 'Un conteur décrit une image en un mot ou une phrase, les autres glissent une image qui colle, puis on retrouve la sienne.' },
         { value: 'neutre', label: 'Images (sans perso)', hint: 'Comme Images, sans les cartes tirées de vos photos : pour jouer avec des gens qui ne vous connaissent pas.' },
-        { value: 'perso', label: 'Photos perso', hint: 'Comme Images, mais seulement avec les cartes faites pour vous, d’après vos photos et vos idées (67 cartes, main de 6).' },
+        { value: 'perso', label: 'Photos perso', hint: 'Comme Images, mais seulement avec les cartes faites pour vous, d’après vos photos et vos idées (68 cartes, main de 6).' },
         { value: 'questions', label: 'Questions', hint: 'Une question peu connue : chacun invente une fausse réponse, puis on vote pour la vraie.' },
       ],
     },

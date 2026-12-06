@@ -37,7 +37,6 @@ export function CONDOR(p) {
   s += `<path d="M-14 0 Q-17 -24 0 -26 Q14 -27 22 -20 Q14 -18 10 -14 Q14 -10 12 -4 Q8 -12 2 -14 Q4 -8 0 -6 Q-2 -12 -8 -12 Q-10 -6 -14 0 Z" fill="${hair}"/><path d="M-6 -22 Q8 -26 20 -20 M-10 -14 Q0 -20 12 -16" stroke="#4a3426" stroke-width=".8" fill="none"/>`;
   s += `<path d="M-24 92 Q0 98 24 92 L24 100 Q0 106 -24 100 Z" fill="#5a3a22"/><rect x="-4" y="93" width="8" height="7" fill="#c9a24a"/>`;
   s += `</g>`;
-  s += Array.from({ length: 16 }, () => { const y = bt(r, 60, 230); return `<path d="M${f(bt(r, 0, 120))} ${f(y)} q20 -3 40 0" stroke="#fff" stroke-width=".6" opacity=".35" fill="none"/>`; }).join('');
   return card(p, 5101, s + G.defs(), { grain: 0.12 });
 }
 
