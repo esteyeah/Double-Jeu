@@ -408,12 +408,55 @@ function ruban(p, r, C, i) {
   return { s, paper: true };
 }
 
-const FAMS = { flux, nebuleuse, vitrail, aquarelle, ondes, rothko, orbites, spirale, mosaique, marbre, kandinsky, rorschach, topographie, enso, constellation, opart, goutte, ruban };
+// un seul trait continu dessine deux visages qui se font face
+function uneLigne(p, r, C, i) {
+  const bg = pick(r, PAPER), ink = '#1a1614';
+  let s = `<rect width="200" height="280" fill="${bg}"/>`;
+  s += `<g filter="url(#${p}paint)"><path d="M30 70 Q70 40 92 92 Q110 140 70 170 Q40 190 34 150 Q28 110 30 70 Z" fill="${C[3] === bg ? C[2] : C[3]}" opacity=".75"/><path d="M120 140 Q170 110 176 170 Q180 230 130 236 Q100 236 104 196 Q106 160 120 140 Z" fill="${C[1]}" opacity=".55"/></g>`;
+  const L = [[20, 250], [40, 214], [52, 186], [50, 160], [42, 140], [44, 112], [56, 84], [76, 70], [88, 78], [90, 92], [86, 102], [96, 118], [88, 122], [92, 128], [86, 132], [91, 138], [84, 150], [72, 156], [70, 176], [86, 196], [100, 200], [114, 196], [130, 176], [128, 156], [116, 150], [109, 138], [114, 132], [108, 128], [112, 122], [104, 118], [114, 102], [110, 92], [112, 78], [124, 70], [144, 84], [156, 112], [158, 140], [150, 160], [148, 186], [160, 214], [180, 250]];
+  s += `<path d="${smooth(L)}" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  s += `<path d="M70 98 q5 3 10 0 M120 98 q5 3 10 0" stroke="${ink}" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M62 80 q-6 -14 4 -24 M138 80 q6 -14 -4 -24" stroke="${ink}" stroke-width="1.2" fill="none"/>`;
+  s += `<path d="M100 40 c-6 -8 -16 -2 -10 6 l10 10 l10 -10 c6 -8 -4 -14 -10 -6 Z" fill="#c1121f" opacity=".85"/>`;
+  return { s, paper: true };
+}
+// motif de vagues japonaises (seigaiha) traversé par une petite barque rouge
+function seigaiha(p, r, C, i) {
+  const cols = [C[0], C[1], C[2], C[4]].map((c) => c === '#ece0c6' ? C[5] : c);
+  let s = `<rect width="200" height="280" fill="${cols[0]}"/>`;
+  const R = 14;
+  for (let row = 0; row < 36; row++) for (let k = -1; k < 9; k++) {
+    const x = k * R * 2 + (row % 2) * R, y = row * R * 0.62 - 6;
+    s += [1, 0.75, 0.5, 0.25].map((t, n) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(R * t)}" fill="${n % 2 ? cols[1] : (n === 0 ? cols[2] : cols[3])}"/>`).join('');
+  }
+  const bx = bt(r, 60, 140), by = bt(r, 130, 170);
+  s += `<g filter="url(#${p}drop)"><path d="M${f(bx - 28)} ${f(by)} Q${f(bx)} ${f(by + 14)} ${f(bx + 28)} ${f(by)} L${f(bx + 22)} ${f(by + 8)} H${f(bx - 22)} Z" fill="#c1121f"/><path d="M${f(bx)} ${f(by - 2)} V${f(by - 40)} L${f(bx + 22)} ${f(by - 8)} Z" fill="#f6efe0"/>${ACC.silhouette('#141414').replace('<g fill', `<g transform="translate(${f(bx - 10)} ${f(by)}) scale(.9)" fill`)}</g>`;
+  s += `<g transform="translate(${f(bx + 50)} ${f(by - 70)})"><path d="M-14 0 Q-6 -8 0 -1 Q6 -8 14 0 Q6 -3 0 2 Q-6 -3 -14 0 Z" fill="#f6efe0"/></g>`;
+  return { s };
+}
+// un labyrinthe circulaire : quelqu'un à l'entrée, une lueur au centre
+function labyrinthe(p, r, C, i) {
+  const bg = lerpHex(C[0], '#000000', 0.2), wall = C[3] === '#ece0c6' ? '#f6efe0' : lerpHex(C[3], '#ffffff', 0.2), cx = 100, cy = 136;
+  let s = `<rect width="200" height="280" fill="${bg}"/><circle cx="${cx}" cy="${cy}" r="96" fill="${lerpHex(bg, wall, 0.08)}"/>`;
+  const arc = (rr, a0, a1) => { const x0 = cx + Math.cos(a0) * rr, y0 = cy + Math.sin(a0) * rr, x1 = cx + Math.cos(a1) * rr, y1 = cy + Math.sin(a1) * rr; return `M${f(x0)} ${f(y0)} A${rr} ${rr} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${f(x1)} ${f(y1)}`; };
+  let d = '';
+  for (let k = 0; k < 8; k++) {
+    const rr = 14 + k * 11, g = bt(r, 0, Math.PI * 2), gap = 26 / rr;
+    d += arc(rr, g + gap, g + Math.PI * 2 - 0.001) + ' ';
+    if (k < 7) for (let n = 0; n < 2 + Math.floor(k / 2); n++) { const a = bt(r, 0, Math.PI * 2); d += `M${f(cx + Math.cos(a) * rr)} ${f(cy + Math.sin(a) * rr)} L${f(cx + Math.cos(a) * (rr + 11))} ${f(cy + Math.sin(a) * (rr + 11))} `; }
+  }
+  s += `<path d="${d}" stroke="${wall}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="5" fill="${C[5]}" filter="url(#${p}glow)"/><g filter="url(#${p}glow)">${star4(cx, cy, 8, '#fff6d0')}</g>`;
+  s += `<path d="M${cx} ${cy + 92} L${cx} 262" stroke="${wall}" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/>` + accent('silhouette', cx, 266, 1.3, wall);
+  s += `<g transform="translate(${cx + 70} 40)">${ACC.cle(wall)}</g>`;
+  return { s };
+}
+
+const FAMS = { flux, nebuleuse, vitrail, aquarelle, ondes, rothko, orbites, spirale, mosaique, marbre, kandinsky, rorschach, topographie, enso, constellation, opart, goutte, ruban, uneLigne, seigaiha, labyrinthe };
 // liste explicite (famille, graine) : les cartes appréciées gardent leur graine d'origine
 const SPEC = [
-  ['flux', 0], ['vitrail', 2], ['rorschach', 26], ['aquarelle', 3], ['topographie', 27], ['ondes', 4], ['rothko', 5], ['constellation', 28], ['spirale', 7],
+  ['flux', 0], ['vitrail', 2], ['rorschach', 26], ['uneLigne', 46], ['topographie', 27], ['ondes', 4], ['seigaiha', 47], ['constellation', 28], ['spirale', 7],
   ['enso', 30], ['mosaique', 8], ['opart', 32], ['marbre', 9], ['goutte', 33], ['kandinsky', 10], ['rorschach', 34], ['flux', 11], ['constellation', 35],
-  ['vitrail', 13], ['opart', 37], ['ruban', 40], ['orbites', 17], ['topographie', 38], ['enso', 39], ['nebuleuse', 23], ['aquarelle', 25],
+  ['vitrail', 13], ['labyrinthe', 48], ['ruban', 40], ['orbites', 17], ['topographie', 38], ['enso', 39], ['nebuleuse', 23], ['aquarelle', 25],
 ];
 export const ABSTRAIT_COUNT = SPEC.length;
 export function abstraitCard(n, p) {

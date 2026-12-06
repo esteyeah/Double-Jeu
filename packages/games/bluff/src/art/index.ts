@@ -1,10 +1,10 @@
 /**
- * Paquet d'illustrations de Trompe-l'Œil : 159 cartes en cinq styles.
+ * Paquet d'illustrations de Trompe-l'Œil : 167 cartes en cinq styles.
  * - A « conte onirique » (89) : les cartes signature + 78 scènes générées, chaque sujet une seule fois ;
- * - B « abstrait pictural » (31) ;
+ * - B « abstrait pictural » (32) ;
  * - C « collage surréaliste » (30) ;
  * - D « papier découpé » (8) ;
- * - « illustration » (1) : un style plus figuratif, à l'essai.
+ * - « illustration » (8) : un style plus figuratif.
  * Chaque carte est un SVG en texte, entièrement original, calculé à la demande puis mis en cache.
  */
 import { SIGNATURE } from './signature';
@@ -12,8 +12,9 @@ import { NOUVELLES } from './nouvelles';
 import { conteCard, CONTE_COUNT } from './conte';
 import { abstraitCard, ABSTRAIT_COUNT } from './abstrait';
 import { collageCard, COLLAGE_COUNT } from './collage';
-import { papierCard, PAPIER_COUNT } from './papier';
+import { papierCard, PAPIER_COUNT, FARWEST } from './papier';
 import { SPECIALES } from './speciales';
+import { ILLUSTRATIONS } from './illustrations';
 
 export type CardStyle = 'conte' | 'abstrait' | 'collage' | 'papier' | 'illustration';
 type Draw = (prefix: string) => string;
@@ -21,7 +22,7 @@ interface Entry { style: CardStyle; name: string; draw: Draw }
 
 const S = SIGNATURE as unknown as Record<string, Draw>;
 const N = NOUVELLES as unknown as Record<string, Draw>;
-const X = SPECIALES as unknown as Record<string, Draw>;
+const X = { ...SPECIALES, ...ILLUSTRATIONS, FARWEST } as unknown as Record<string, Draw>;
 const gen = (style: CardStyle, count: number, fn: (i: number, p: string) => string, tag: string): Entry[] =>
   Array.from({ length: count }, (_, i) => ({ style, name: `${tag}${i + 1}`, draw: (p: string) => fn(i, p) }));
 const sig = (style: CardStyle, names: string[], from: Record<string, Draw>): Entry[] => names.map((name) => ({ style, name, draw: from[name]! }));
@@ -32,12 +33,13 @@ const DECK: Entry[] = [
   ...gen('conte', CONTE_COUNT, conteCard, 'conte-'),
   ...sig('abstrait', ['B1', 'B2', 'BW', 'BS'], S),
   ...gen('abstrait', ABSTRAIT_COUNT, abstraitCard, 'abstrait-'),
-  ...sig('abstrait', ['CHIFOUMI'], X),
+  ...sig('abstrait', ['CHIFOUMI', 'TETE'], X),
   ...sig('collage', ['C1', 'C2', 'CW'], S),
   ...gen('collage', COLLAGE_COUNT, collageCard, 'collage-'),
-  ...sig('papier', ['D1', 'D2', 'DS'], S),
+  ...sig('papier', ['FARWEST'], X),
+  ...sig('papier', ['D2', 'DS'], S),
   ...gen('papier', PAPIER_COUNT, papierCard, 'papier-'),
-  ...sig('illustration', ['ECHECS'], X),
+  ...sig('illustration', ['ECHECS', 'VALISE', 'MIRAGE', 'CANAPE', 'CITE', 'OMBRE_CHAT', 'OMBRE_HEROS', 'BOXE'], X),
 ];
 
 export const CARD_TOTAL = DECK.length;

@@ -373,10 +373,26 @@ function cartePostale(p, r, K, j) {
   return s;
 }
 
-const FAMS = { profil, animal, mainFil, teteObjet, dechirure, oeilSoleil, bandes, valise, cadre, timbre, engrenages, robe, parapluie, montgolfiere, cartePostale };
+// une main tient une loupe : dans la lentille, le monde ordinaire devient merveilleux
+function loupe(p, r, K, j) {
+  const g1 = '#a9a49a', g2 = '#8a857c', g3 = '#6f6a62';
+  let s = `<rect width="200" height="280" fill="${K.paper}"/>` + tornBand(p, 30, 110, '#cfcac0', -2) + tornBand(p, 150, 60, g1, 3) + tornBand(p, 200, 90, g2, -2);
+  s += `<g filter="url(#${p}torn)">${Array.from({ length: 9 }, (_, k) => { const x = 6 + k * 22, h = 30 + ((k * 37) % 50); return `<rect x="${x}" y="${150 - h}" width="18" height="${h}" fill="${g3}"/>${Array.from({ length: 4 }, (_, n) => `<rect x="${x + 3}" y="${154 - h + n * 9}" width="4" height="5" fill="#c9c4ba"/><rect x="${x + 11}" y="${154 - h + n * 9}" width="4" height="5" fill="#c9c4ba"/>`).join('')}`; }).join('')}</g>`;
+  s += `<rect width="200" height="280" fill="url(#${p}dots)" opacity=".08"/>`;
+  const cx = 92, cy = 128, R = 52;
+  s += `<defs><clipPath id="${p}lp"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs>`;
+  s += `<g filter="url(#${p}drop)"><circle cx="${cx}" cy="${cy}" r="${R + 7}" fill="#2b2b33"/></g><g clip-path="url(#${p}lp)"><g transform="translate(${cx - 70} ${cy - 98}) scale(.7)">${scene('sousmarin', p, r)}</g></g>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${R + 3.5}" fill="none" stroke="#c9a24a" stroke-width="3"/><path d="M${cx - 34} ${cy - 30} Q${cx - 20} ${cy - 44} ${cx - 2} ${cy - 46}" stroke="#ffffff" stroke-width="4" opacity=".45" fill="none" stroke-linecap="round"/>`;
+  s += torn(p, `<path d="M${cx + 38} ${cy + 40} L${cx + 82} ${cy + 96} L${cx + 72} ${cy + 106} L${cx + 30} ${cy + 48} Z" fill="#5a3a24"/>`);
+  s += torn(p, `<path d="M${cx + 64} ${cy + 84} Q${cx + 58} ${cy + 72} ${cx + 70} ${cy + 70} Q${cx + 86} ${cy + 66} ${cx + 96} ${cy + 80} L${cx + 112} ${cy + 152} H${cx + 74} L${cx + 70} ${cy + 116} Q${cx + 58} ${cy + 108} ${cx + 62} ${cy + 98} Z" fill="#e8c4a0"/>`) + `<path d="M${cx + 70} ${cy + 86} h14 M${cx + 68} ${cy + 96} h16 M${cx + 70} ${cy + 106} h14" stroke="#b98a64" stroke-width="1.2"/><rect x="${cx + 72}" y="${cy + 140}" width="44" height="20" fill="${K.b}"/>`;
+  s += man(34, 262, 1.5, '#4a4640') + label(p, 14, 20, -6);
+  return s;
+}
+
+const FAMS = { profil, animal, mainFil, teteObjet, dechirure, oeilSoleil, bandes, valise, cadre, timbre, engrenages, robe, parapluie, montgolfiere, cartePostale, loupe };
 // liste explicite (famille, graine, variante) : les cartes appréciées gardent leur graine d'origine
 const SPEC = [
-  ['profil', 0, 0], ['valise', 30, 0], ['teteObjet', 3, 0], ['cadre', 31, 0], ['dechirure', 4, 0], ['timbre', 32, 0], ['robe', 33, 0], ['animal', 1, 0], ['engrenages', 34, 0],
+  ['loupe', 46, 0], ['valise', 30, 0], ['teteObjet', 3, 0], ['cadre', 31, 0], ['dechirure', 4, 0], ['timbre', 32, 0], ['robe', 33, 0], ['animal', 1, 0], ['engrenages', 34, 0],
   ['parapluie', 35, 0], ['oeilSoleil', 12, 1], ['montgolfiere', 36, 0], ['cartePostale', 37, 0], ['mainFil', 9, 1], ['valise', 38, 1], ['bandes', 6, 0], ['cadre', 39, 1],
   ['profil', 14, 2], ['timbre', 40, 1], ['robe', 41, 1], ['dechirure', 18, 2], ['engrenages', 42, 1], ['animal', 15, 2], ['parapluie', 43, 1], ['teteObjet', 24, 3],
   ['montgolfiere', 44, 1], ['cartePostale', 45, 1],
