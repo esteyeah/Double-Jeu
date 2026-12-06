@@ -19,9 +19,8 @@ export function CONDOR(p) {
   const r = rng(5101), G = gens(p);
   let s = `<defs>${lin(p, 'sk', ['#3f78c0', '#7fb2de', '#cfe2ee'])}${lin(p, 'gold', ['#fff4b8', '#e6b43a', '#8a5a10'], 1, 1)}${lin(p, 'st', ['#d9b25a', '#9a7a3a'])}</defs><rect width="200" height="280" fill="url(#${p}sk)"/>`;
   s += `<g filter="url(#${p}b2)">${cloud(40, 60, 90, 0.9)}${cloud(150, 92, 70, 0.8)}${cloud(80, 128, 110, 0.6, '#eef3f8')}</g>`;
-  // montagnes au loin et cité d'or
+  // montagnes au loin
   s += `<path d="M-10 176 L18 150 L30 156 L56 128 L74 146 L92 140 L118 160 L150 132 L170 142 L210 128 V200 H-10 Z" fill="#4a4a5e" opacity=".85"/><path d="M-10 186 L30 168 L70 176 L110 164 L160 176 L210 166 V210 H-10 Z" fill="#2e2e3a"/>`;
-  s += `<g transform="translate(148 132)"><path d="M-10 0 L-6 -14 H6 L10 0 Z M-4 -14 L-2 -22 H2 L4 -14 Z" fill="url(#${p}gold)"/><path d="M-14 0 H14" stroke="#ffe9a0" stroke-width="1"/><circle cy="-23" r="1.6" fill="#fff6c8" filter="url(#${p}glow)"/></g>`;
   // steppe dorée
   s += `<rect y="196" width="200" height="90" fill="url(#${p}st)"/>${Array.from({ length: 140 }, () => { const x = bt(r, 0, 200), y = bt(r, 196, 282), h = 2 + (y - 196) * 0.08; return `<path d="M${f(x)} ${f(y)} q${f(bt(r, 1, 3))} ${f(-h)} ${f(bt(r, 2, 5))} ${f(-h * 1.3)}" stroke="${pick(r, ['#f0d080', '#b8903a', '#7a5a22', '#e8c46a'])}" stroke-width=".8" fill="none" opacity=".8"/>`; }).join('')}`;
   // l'oiseau d'or mécanique, ailes déployées
