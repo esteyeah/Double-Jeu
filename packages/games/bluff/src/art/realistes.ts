@@ -148,9 +148,8 @@ export function CITE(p) {
     return t;
   };
   s += tower(-8, 58, 104, 16) + tower(156, 56, 120, 14) + tower(56, 34, 170, 9);
-  // le toit et le muret, le « 91 » tagué
+  // le toit et le muret
   s += `<path d="M-10 212 H210 V290 H-10 Z" fill="url(#${p}roof)"/><rect x="-10" y="204" width="220" height="12" fill="#4a4652"/><path d="M-10 204 H210" stroke="#7a7488" stroke-width="1"/>${Array.from({ length: 50 }, () => `<circle cx="${f(bt(r, 0, 200))}" cy="${f(bt(r, 216, 280))}" r=".6" fill="#5a5664" opacity=".6"/>`).join('')}`;
-  s += `<g transform="translate(26 260) rotate(-5)"><text font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="38" fill="none" stroke="#1a1428" stroke-width="5" stroke-linejoin="round">91</text><text font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="38" fill="#b9a2ff" stroke="#fff" stroke-width="1">91</text><path d="M4 -24 l4 -6 M40 -28 l3 -4" stroke="#fff" stroke-width="1.4"/><path d="M8 4 v8 M30 4 v6" stroke="#b9a2ff" stroke-width="1.4"/></g>`;
   // les deux frères assis sur le muret, de dos
   const back = (x, k, hood, fill, rim) => {
     let b = `<g transform="translate(${x} 206) scale(${k})">`;
@@ -215,10 +214,19 @@ export function OMBRE_HEROS(p) {
   // fenêtre au clair de lune et poster
   s += `<rect x="150" y="20" width="44" height="58" fill="#0e1430" stroke="#c9cce0" stroke-width="2.4"/><path d="M172 20 V78 M150 49 H194" stroke="#c9cce0" stroke-width="1.6"/><circle cx="184" cy="32" r="6" fill="#f6f0dc"/><rect x="14" y="26" width="26" height="36" fill="#e9c46a" transform="rotate(-4 27 44)"/><path d="M20 52 L27 34 L34 52 Z" fill="#e63946" transform="rotate(-4 27 44)"/>`;
   // l'ombre : un super-héros qui s'envole, poing en avant, cape au vent (dessinée puis aplatie en ombre)
-  s += `<g filter="url(#${p}sil)"><g transform="translate(92 112) rotate(-58) scale(1.05)">`;
-  s += `<path d="M-22 34 Q-60 60 -70 120 Q-40 100 -30 120 Q-20 96 0 110 Q10 80 22 34 Z"/>`;
-  s += H.person({ x: 0, y: 0, k: 1, top: '#000', kind: 'tee', skin: '#000', hair: '#000', style: 'court', armL: 'up', armR: 'up', pants: true, bottoms: '#000', shoes: '#000', shadow: false });
-  s += `<path d="M-26 40 Q-34 34 -30 26 M26 40 Q34 34 30 26" stroke="#000" stroke-width="12" stroke-linecap="round"/></g></g>`;
+  s += `<g filter="url(#${p}sil)"><g transform="translate(104 92) rotate(-34) scale(1.25)">`;
+  // cape qui claque au vent, en plis
+  s += `<path d="M26 -8 Q4 -30 -30 -30 Q-46 -30 -62 -40 Q-58 -30 -66 -24 Q-54 -22 -60 -12 Q-46 -16 -44 -6 Q-30 -12 -20 -4 Q0 -4 22 0 Z"/>`;
+  // jambes tendues derrière, bottes
+  s += `<path d="M-10 -2 L-48 -8" stroke="#000" stroke-width="10" stroke-linecap="round"/><path d="M-10 6 L-44 14" stroke="#000" stroke-width="10" stroke-linecap="round"/><path d="M-50 -12 Q-60 -10 -58 -4 L-46 -4 Z M-46 10 Q-56 14 -52 20 L-42 18 Z"/>`;
+  // torse en V, épaules larges
+  s += `<path d="M32 -10 Q20 -14 4 -10 Q-10 -6 -14 -4 L-14 10 Q-2 10 8 10 Q22 12 32 8 Z"/>`;
+  // le bras en avant, poing fermé
+  s += `<path d="M28 -6 L52 -12 L66 -14" stroke="#000" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="70" cy="-14" r="6"/>`;
+  // l'autre bras le long du corps
+  s += `<path d="M24 6 L8 16 L-4 18" stroke="#000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // la tête et la mèche
+  s += `<circle cx="40" cy="-10" r="9"/><path d="M44 -20 Q50 -24 54 -18 Q48 -18 46 -14 Z"/><path d="M34 -2 L40 -2 L38 4 Z"/></g></g>`;
   // le sol, le lit
   s += `<path d="M0 212 H200 V280 H0 Z" fill="url(#${p}fl)"/><rect y="208" width="200" height="5" fill="#5a4a6a"/>`;
   s += `<rect x="146" y="176" width="60" height="40" rx="4" fill="#3a5a9a"/><rect x="146" y="168" width="60" height="14" rx="5" fill="#e8e8f0"/><path d="M150 196 Q170 190 200 198" stroke="#2a4a8a" stroke-width="2" fill="none"/>`;
@@ -236,12 +244,12 @@ export function OMBRE_HEROS(p) {
 /* ───────────── Combat de boxe entre deux robots casqués ───────────── */
 export function BOXE(p) {
   const r = rng(6606);
-  let s = `<defs>${lin(p, 'bg', ['#05040c', '#170b26', '#2a1236'])}${rad(p, 'spot', ['#ffffff@.38', '#ffffff@0'], '50%', '0%', '100%')}${lin(p, 'gold', ['#fff6c0', '#e8b93a', '#8a6210', '#d4a93a'], 1, 1)}${lin(p, 'chrome', ['#ffffff', '#b8bec8', '#4a505c', '#d8dde4'], 1, 1)}${rad(p, 'skA', ['#e6b08a', '#c88a62', '#7a4a2e'], '38%', '30%', '75%')}${rad(p, 'skB', ['#9a6a4a', '#6e4428', '#3a2010'], '38%', '30%', '75%')}${rad(p, 'gR', ['#ff6a6a', '#c1121f', '#5a0408'], '35%', '30%', '75%')}${rad(p, 'gB', ['#6aa0ff', '#1d4f9e', '#08204a'], '35%', '30%', '75%')}${lin(p, 'canvas', ['#2a4a8a', '#16305e'])}${lin(p, 'beam', ['#d8c8ff@.35', '#d8c8ff@0'])}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  let s = `<defs>${lin(p, 'bg', ['#05040c', '#170b26', '#2a1236'])}${rad(p, 'spot', ['#ffffff@.38', '#ffffff@0'], '50%', '0%', '100%')}${lin(p, 'gold', ['#fff6c0', '#e8b93a', '#8a6210', '#d4a93a'], 1, 1)}${lin(p, 'chrome', ['#ffffff', '#b8bec8', '#4a505c', '#d8dde4'], 1, 1)}${rad(p, 'skA', ['#e6b08a', '#c88a62', '#7a4a2e'], '38%', '30%', '75%')}${rad(p, 'skB', ['#9a6a4a', '#6e4428', '#3a2010'], '38%', '30%', '75%')}${rad(p, 'gR', ['#ff6a6a', '#c1121f', '#5a0408'], '35%', '30%', '75%')}${rad(p, 'gB', ['#6aa0ff', '#1d4f9e', '#08204a'], '35%', '30%', '75%')}${rad(p, 'gK', ['#5a5a66', '#16161c', '#000000'], '35%', '30%', '75%')}${lin(p, 'canvas', ['#2a4a8a', '#16305e'])}${lin(p, 'beam', ['#d8c8ff@.35', '#d8c8ff@0'])}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
   // rampe de projecteurs et faisceaux dans la fumée
   s += `<rect x="0" y="6" width="200" height="4" fill="#2a2a34"/>${[20, 60, 100, 140, 180].map((x) => `<path d="M${x} 10 L${x - 30} 210 H${x + 30} Z" fill="url(#${p}beam)"/><circle cx="${x}" cy="10" r="3" fill="#fff" filter="url(#${p}glow)"/>`).join('')}`;
   // la pyramide de lumière
   s += `<g stroke="#ff4fd8" stroke-width=".9" fill="none" opacity=".85" filter="url(#${p}glow)"><path d="M100 26 L18 142 H182 Z"/>${Array.from({ length: 7 }, (_, k) => { const t = (k + 1) / 8; return `<path d="M${f(100 - 82 * t)} ${f(26 + 116 * t)} H${f(100 + 82 * t)}"/>`; }).join('')}${Array.from({ length: 9 }, (_, k) => `<path d="M100 26 L${f(18 + k * 20.5)} 142"/>`).join('')}</g><path d="M100 26 L18 142 H182 Z" fill="#ff4fd8" opacity=".06"/>`;
-  s += `<rect x="38" y="14" width="124" height="12" rx="2" fill="#0a0a0a" stroke="#2a2a2a"/><text x="100" y="23" text-anchor="middle" font-family="Courier New,monospace" font-weight="700" font-size="6.6" fill="#ff3b3b" letter-spacing="1" filter="url(#${p}glow)">ROUND AROUND THE WORLD</text>`;
+  s += `<rect x="38" y="14" width="124" height="12" rx="2" fill="#0a0a0a" stroke="#2a2a2a"/><text x="100" y="23" text-anchor="middle" font-family="Courier New,monospace" font-weight="700" font-size="6.6" fill="#ff3b3b" letter-spacing="1" filter="url(#${p}glow)">ROUND AROUND THE WORLD</text><text x="100" y="36" text-anchor="middle" font-family="Courier New,monospace" font-weight="700" font-size="5" fill="#4cc9f0" letter-spacing="1.4" filter="url(#${p}glow)">ONE MORE ROUND</text>`;
   // la foule, des têtes en contre-jour et des flashs de téléphones
   s += `<rect y="130" width="200" height="80" fill="#0a0612"/>${Array.from({ length: 60 }, (_, k) => { const row = k % 3, x = bt(r, -4, 204), y = 146 + row * 14; return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(4 + row)}" fill="${['#140c1e', '#100a18', '#0c0812'][row]}"/><path d="M${f(x - 6 - row)} ${f(y + 10)} Q${f(x)} ${f(y + 2)} ${f(x + 6 + row)} ${f(y + 10)}" fill="${['#140c1e', '#100a18', '#0c0812'][row]}"/>`; }).join('')}${Array.from({ length: 16 }, () => `<rect x="${f(bt(r, 0, 200))}" y="${f(bt(r, 140, 176))}" width="1.6" height="2.4" fill="#e8f0ff" opacity=".85" filter="url(#${p}glow)"/>`).join('')}`;
   // le ring en perspective
@@ -250,7 +258,7 @@ export function BOXE(p) {
   [158, 170, 182].forEach((y, k) => { const c = ['#e63946', '#f6f6f6', '#3a6ad8'][k]; s += `<path d="M14 ${y} Q100 ${y + 4} 186 ${y}" stroke="${c}" stroke-width="2.2" fill="none"/><path d="M14 ${y} L-20 ${y + 40 + k * 12}" stroke="${c}" stroke-width="2.6"/><path d="M186 ${y} L220 ${y + 40 + k * 12}" stroke="${c}" stroke-width="2.6"/>`; });
   // un boxeur (repère : face à droite)
   const limb = (pts, w, fill, shade) => `<path d="M${pts.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L')}" stroke="${fill}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M${pts.map(([x, y]) => `${f(x + 1.6)} ${f(y + 1)}`).join(' L')}" stroke="${shade}" stroke-width="${w * 0.45}" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/>`;
-  const glove = (x, y, rot, g) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${rot})"><rect x="-14" y="-6" width="8" height="12" rx="2" fill="#f4f4f4"/><path d="M-8 -9 Q-8 -12 0 -12 Q11 -12 12 -2 Q12 10 2 11 L-8 10 Z" fill="url(#${p}${g})"/><path d="M-6 6 Q0 12 6 6 Q4 2 -2 4 Z" fill="url(#${p}${g})" opacity=".9"/><path d="M-2 -10 Q6 -10 9 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".45"/><path d="M-8 -8 V9" stroke="#000" stroke-width="1" opacity=".3"/></g>`;
+  const glove = (x, y, rot, g) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${rot})"><rect x="-14" y="-6" width="8" height="12" rx="2" fill="#f4f4f4"/><path d="M-8 -9 Q-8 -12 0 -12 Q11 -12 12 -2 Q12 10 2 11 L-8 10 Z" fill="url(#${p}${g})"/><path d="M-6 6 Q0 12 6 6 Q4 2 -2 4 Z" fill="url(#${p}${g})" opacity=".9"/>${[[-4, -6], [2, -8], [7, -5], [4, 0], [-2, 3], [8, 4], [0, -2]].map(([a, c]) => `<circle cx="${a}" cy="${c}" r=".7" fill="#fff" opacity=".8"/>`).join('')}<path d="M-2 -10 Q6 -10 9 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".45"/><path d="M-8 -8 V9" stroke="#000" stroke-width="1" opacity=".3"/></g>`;
   const boxer = (x, dir, sk, helmet, g, trunk, trunkB, pose) => {
     const skin = `url(#${p}${sk})`, shade = sk === 'skA' ? '#5a2e18' : '#1e0e04';
     let b = `<g transform="translate(${x} 128) scale(${dir} 1)"><ellipse cx="0" cy="122" rx="34" ry="5" fill="#000" opacity=".45"/>`;
@@ -262,16 +270,19 @@ export function BOXE(p) {
     // torse musclé
     b += `<path d="M-20 0 Q-30 2 -28 16 Q-24 38 -18 54 H18 Q24 38 28 16 Q30 2 20 0 Q0 -4 -20 0 Z" fill="${skin}"/>`;
     b += `<path d="M-18 14 Q-8 24 0 20 Q8 24 18 14" stroke="${shade}" stroke-width="1.2" fill="none" opacity=".55"/><path d="M0 4 V50" stroke="${shade}" stroke-width=".9" opacity=".4"/>${[30, 38, 46].map((y) => `<path d="M-8 ${y} Q-4 ${y + 1.6} -1 ${y} M1 ${y} Q4 ${y + 1.6} 8 ${y}" stroke="${shade}" stroke-width=".9" fill="none" opacity=".45"/>`).join('')}<path d="M-20 22 Q-16 36 -14 50 M20 22 Q16 36 14 50" stroke="${shade}" stroke-width="1" fill="none" opacity=".4"/><path d="M-12 6 Q-4 4 2 8" stroke="#fff" stroke-width="2" fill="none" opacity=".18"/>`;
+    // débardeur noir pailleté, comme leurs tenues de scène
+    b += `<path d="M-19 4 Q-24 20 -20 40 Q-18 48 -18 54 H18 Q18 48 20 40 Q24 20 19 4 Q10 12 0 12 Q-10 12 -19 4 Z" fill="#0b0b10"/>${Array.from({ length: 26 }, (_, k) => `<circle cx="${f(-16 + ((k * 37) % 32))}" cy="${f(10 + ((k * 13) % 42))}" r=".7" fill="${trunkB}" opacity=".75"/>`).join('')}<path d="M-19 4 Q-10 12 0 12 Q10 12 19 4" stroke="${trunkB}" stroke-width="1.2" fill="none"/>`;
     // cou et casque
     b += `<path d="M-5 -6 V2 Q0 4 5 2 V-6 Z" fill="${skin}"/>`;
-    if (helmet === 'or') b += `<path d="M-13 -14 Q-14 -36 2 -37 Q16 -36 15 -14 Q15 -2 2 0 Q-13 -2 -13 -14 Z" fill="url(#${p}gold)"/><path d="M-12 -22 Q2 -30 15 -22 L15 -13 Q2 -19 -12 -13 Z" fill="#050505"/><path d="M-6 -24 Q4 -28 13 -23" stroke="#ff9ad8" stroke-width="1" fill="none" opacity=".7"/><path d="M-8 -33 Q2 -37 10 -32" stroke="#fff" stroke-width="1.6" fill="none" opacity=".7"/><path d="M-13 -14 Q-14 -6 -8 -2" stroke="#6a4a08" stroke-width="1" fill="none"/>`;
-    else b += `<path d="M-13 -14 Q-14 -36 2 -37 Q16 -36 15 -14 Q15 -2 2 0 Q-13 -2 -13 -14 Z" fill="url(#${p}chrome)"/><path d="M-9 -28 H14 Q16 -18 13 -8 H-9 Q-11 -18 -9 -28 Z" fill="#05050a"/>${Array.from({ length: 24 }, (_, k) => { const c = k % 6, rr = Math.floor(k / 6), on = [0, 2, 3, 5, 6, 8, 9, 11, 13, 16, 19, 21, 22].includes(k); return on ? `<rect x="${-6 + c * 3.2}" y="${-25 + rr * 4}" width="2.2" height="2.6" fill="#ff3b3b" filter="url(#${p}glow)"/>` : ''; }).join('')}<circle cx="-12" cy="-18" r="3.4" fill="url(#${p}chrome)" stroke="#5a606c" stroke-width=".6"/><path d="M-6 -34 Q2 -38 10 -33" stroke="#fff" stroke-width="1.6" fill="none" opacity=".8"/>`;
+    const shell = `<path d="M-17 -12 Q-19 -44 2 -45 Q22 -44 20 -12 Q20 4 2 5 Q-17 4 -17 -12 Z"`;
+    if (helmet === 'or') b += `${shell} fill="url(#${p}gold)"/><path d="M-6 -33 Q8 -37 20 -30 Q22 -14 18 -2 Q8 2 -2 -1 Q-8 -16 -6 -33 Z" fill="#030303"/><path d="M-3 -30 Q8 -33 18 -27 L17 -22 Q8 -27 -3 -25 Z" fill="#ff7ad0" opacity=".35"/><path d="M-4 -20 Q8 -22 19 -17 L19 -14 Q8 -19 -4 -17 Z" fill="#6ad8ff" opacity=".25"/><path d="M-6 -33 Q8 -37 20 -30 Q22 -14 18 -2 Q8 2 -2 -1 Q-8 -16 -6 -33 Z" fill="none" stroke="#8a6210" stroke-width="1.2"/><circle cx="-11" cy="-16" r="5" fill="url(#${p}gold)" stroke="#6a4a08" stroke-width="1"/><circle cx="-11" cy="-16" r="2" fill="#8a6210"/><path d="M-10 -40 Q2 -44 14 -38" stroke="#fff" stroke-width="2" fill="none" opacity=".75"/><path d="M-17 -12 Q-17 0 -6 4" stroke="#6a4a08" stroke-width="1.2" fill="none"/>`;
+    else b += `${shell} fill="url(#${p}chrome)"/><path d="M-4 -33 Q8 -36 20 -30 Q22 -18 19 -6 Q12 2 4 0 Q-2 -2 -2 -8 L-6 -14 Q-7 -24 -4 -33 Z" fill="#05050a"/>${Array.from({ length: 24 }, (_, k) => { const c = k % 6, rr = Math.floor(k / 6), on = [0, 2, 3, 5, 6, 8, 9, 11, 13, 16, 19, 21, 22].includes(k); return on ? `<rect x="${-1 + c * 3.2}" y="${-28 + rr * 4}" width="2.2" height="2.6" fill="#ff3b3b" filter="url(#${p}glow)"/>` : ''; }).join('')}<path d="M-4 -33 Q8 -36 20 -30" stroke="#ffffff" stroke-width=".8" fill="none" opacity=".6"/><rect x="-17" y="-26" width="9" height="16" rx="3" fill="url(#${p}chrome)" stroke="#4a505c" stroke-width=".8"/>${[-22, -19, -16, -13].map((y) => `<path d="M-15 ${y} h5" stroke="#4a505c" stroke-width=".7"/>`).join('')}<path d="M-8 -41 Q2 -45 14 -39" stroke="#fff" stroke-width="2" fill="none" opacity=".85"/><path d="M2 -45 V-34" stroke="#8a909c" stroke-width=".8"/>`;
     // bras
     if (pose === 'frappe') b += limb([[-20, 6], [-18, 26], [-4, 6]], 10, skin, shade) + glove(-4, 0, -60, g) + limb([[20, 6], [38, 4], [56, 0]], 10, skin, shade) + `<ellipse cx="28" cy="2" rx="7" ry="5" fill="${skin}"/>` + glove(62, -1, 0, g);
     else b += limb([[-20, 6], [-16, 30], [-2, -6]], 10, skin, shade) + glove(-1, -12, -80, g) + limb([[20, 6], [24, 30], [12, -6]], 10, skin, shade) + glove(13, -14, -96, g);
     return b + `</g>`;
   };
-  s += boxer(64, 1, 'skA', 'or', 'gR', '#0a0a0a', '#d4a93a', 'frappe') + boxer(138, -1, 'skB', 'chrome', 'gB', '#c9ccd2', '#1d3557', 'garde');
+  s += boxer(64, 1, 'skA', 'or', 'gK', '#0a0a0a', '#d4a93a', 'frappe') + boxer(138, -1, 'skA', 'chrome', 'gK', '#0a0a0a', '#c9ccd2', 'garde');
   // l'impact
   s += `<g filter="url(#${p}glow)">${star4(118, 124, 8, '#fff6c8')}${star4(124, 114, 3, '#ffffff')}</g>${Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; return `<path d="M${f(118 + Math.cos(a) * 10)} ${f(124 + Math.sin(a) * 10)} l${f(Math.cos(a) * 6)} ${f(Math.sin(a) * 6)}" stroke="#fff6c8" stroke-width="1" opacity=".8"/>`; }).join('')}`;
   s += Array.from({ length: 24 }, () => `<circle cx="${f(bt(r, 0, 200))}" cy="${f(bt(r, 20, 140))}" r="${f(bt(r, 0.6, 1.6))}" fill="${pick(r, ['#ff4fd8', '#4cc9f0', '#ffd166'])}" opacity=".6" filter="url(#${p}glow)"/>`).join('');

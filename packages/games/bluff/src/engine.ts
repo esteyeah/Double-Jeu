@@ -1,6 +1,6 @@
 import type { GameMeta, GameModule, PlayerId, PlayerInfo, Rng } from '@arcade/game-sdk';
 import { norm } from '@arcade/echo';
-import { CARD_COUNT, HAND } from './cards';
+import { CARD_COUNT, HAND, PHOTO_CARDS, CUSTOM_CARDS } from './cards';
 import { QUESTIONS } from './questions';
 import { configSchema, moveSchema, type FsConfig, type FsMove, type FsView, type Mode, type Phase } from './shared';
 
@@ -22,6 +22,8 @@ export interface FsState {
   scores: Record<PlayerId, number>;
   gains: Record<PlayerId, number>;
   // Images
+  /** Taille de la main (6, ou moins avec le petit paquet « photos perso »). */
+  hand?: number;
   hands: Record<PlayerId, number[]>;
   deck: number[];
   discard: number[];
@@ -57,6 +59,7 @@ export const bluffMeta: GameMeta = {
       label: 'Variante',
       choices: [
         { value: 'images', label: 'Images', hint: 'Un conteur décrit une image en un mot ou une phrase, les autres glissent une image qui colle, puis on retrouve la sienne.' },
+        { value: 'perso', label: 'Photos perso', hint: 'Comme Images, mais seulement avec les cartes tirées de vos propres photos (petite main de 3 ou 4 cartes ; au-delà de 4 joueurs, le paquet est complété par les autres cartes faites sur mesure).' },
         { value: 'questions', label: 'Questions', hint: 'Une question peu connue : chacun invente une fausse réponse, puis on vote pour la vraie.' },
       ],
     },
@@ -90,7 +93,9 @@ export const bluffMeta: GameMeta = {
 
 const ids = (s: FsState) => s.players.map((p) => p.id);
 const tellerId = (s: FsState) => s.players[s.teller]!.id;
-const voters = (s: FsState) => (s.mode === 'images' ? ids(s).filter((id) => id !== tellerId(s)) : ids(s));
+/** Variante à images (tout le paquet ou photos perso) ? */
+const img = (m: FsState['mode']) => m !== 'questions';
+const voters = (s: FsState) => (img(s.mode) ? ids(s).filter((id) => id !== tellerId(s)) : ids(s));
 const zero = (s: FsState) => Object.fromEntries(ids(s).map((id) => [id, 0]));
 
 /** Le faux est-il en fait la vraie réponse ? */
@@ -108,16 +113,32 @@ function drawCard(s: { deck: number[]; discard: number[] }, rng: Rng): number {
   return s.deck.pop()!;
 }
 
+/**
+ * Paquet et taille de main. Variante « photos perso » : uniquement les cartes tirées des photos
+ * (main de 4, sinon 3) ; s'il n'y en a pas assez pour tout le monde, on complète avec les autres
+ * cartes faites sur mesure. Il faut au moins `joueurs × main` cartes pour que le paquet tourne.
+ */
+export function buildDeck(mode: FsState['mode'], players: number, rng: Rng): { deck: number[]; hand: number } {
+  if (mode !== 'perso') return { deck: rng.shuffle(Array.from({ length: CARD_COUNT }, (_, i) => i)), hand: HAND };
+  const hand = PHOTO_CARDS.length >= players * 4 ? 4 : 3;
+  let deck = rng.shuffle([...PHOTO_CARDS]);
+  if (deck.length < players * hand) {
+    const extra = rng.shuffle(CUSTOM_CARDS.filter((c) => !PHOTO_CARDS.includes(c)));
+    deck = rng.shuffle([...deck, ...extra.slice(0, players * hand - deck.length + players)]);
+  }
+  return { deck, hand };
+}
+
 function startRound(s: FsState): FsState {
   const base = { ...s, round: s.round + 1, picks: {}, fakes: {}, votes: {}, entries: [], clue: '', tellerCard: -1 };
-  if (s.mode === 'images') return { ...base, phase: 'tell', teller: s.round === 0 ? s.teller : (s.teller + 1) % s.players.length };
+  if (img(s.mode)) return { ...base, phase: 'tell', teller: s.round === 0 ? s.teller : (s.teller + 1) % s.players.length };
   const [q, ...qdeck] = s.qdeck;
   return { ...base, phase: 'write', q: q!, qdeck };
 }
 
 function toVote(s: FsState, rng: Rng): FsState {
   let entries: Entry[];
-  if (s.mode === 'images') {
+  if (img(s.mode)) {
     entries = [{ card: s.tellerCard, owners: [tellerId(s)], truth: true }, ...Object.entries(s.picks).map(([id, card]) => ({ card, owners: [id], truth: false }))].map((e) => ({ ...e, id: '' }));
   } else {
     // Les mensonges identiques sont fusionnés : leurs auteurs se partagent les votes.
@@ -140,7 +161,7 @@ function score(s: FsState): FsState {
   const finders = Object.entries(s.votes)
     .filter(([, e]) => e === truth.id)
     .map(([id]) => id);
-  if (s.mode === 'images') {
+  if (img(s.mode)) {
     const n = voters(s).length;
     const t = tellerId(s);
     if (finders.length === 0 || finders.length === n) for (const id of voters(s)) gains[id]! += 2;
@@ -151,7 +172,7 @@ function score(s: FsState): FsState {
   } else for (const id of finders) gains[id]! += FOUND;
   for (const [, eid] of Object.entries(s.votes)) {
     const e = s.entries.find((x) => x.id === eid)!;
-    if (!e.truth) for (const o of e.owners) gains[o]! += s.mode === 'images' ? 1 : FOOLED;
+    if (!e.truth) for (const o of e.owners) gains[o]! += img(s.mode) ? 1 : FOOLED;
   }
   const scores = Object.fromEntries(ids(s).map((id) => [id, (s.scores[id] ?? 0) + gains[id]!]));
   return { ...s, gains, scores, phase: 'reveal' };
@@ -163,7 +184,7 @@ function refill(s: FsState, rng: Rng): FsState {
   for (const id of ids(s)) {
     const used = id === tellerId(s) ? s.tellerCard : s.picks[id];
     hands[id] = hands[id]!.filter((c) => c !== used);
-    while (hands[id]!.length < HAND) hands[id] = [...hands[id]!, drawCard(pool, rng)];
+    while (hands[id]!.length < (s.hand ?? HAND)) hands[id] = [...hands[id]!, drawCard(pool, rng)];
   }
   return { ...s, hands, deck: pool.deck, discard: pool.discard };
 }
@@ -176,18 +197,19 @@ export const bluff: GameModule<FsState, FsMove, FsView, FsConfig> = {
 
   setup(players: PlayerInfo[], config, rng: Rng) {
     const ps = rng.shuffle(players).map((p) => ({ id: p.id, name: p.name }));
-    const deck = rng.shuffle(Array.from({ length: CARD_COUNT }, (_, i) => i));
-    const hands = Object.fromEntries(ps.map((p) => [p.id, deck.splice(0, HAND)]));
+    const { deck, hand } = buildDeck(config.mode, ps.length, rng);
+    const hands = Object.fromEntries(ps.map((p) => [p.id, deck.splice(0, hand)]));
     const s: FsState = {
       config,
       mode: config.mode,
       players: ps,
       phase: 'tell',
       round: 0,
-      total: config.mode === 'images' ? ps.length * config.turns : config.questions,
+      total: img(config.mode) ? ps.length * config.turns : config.questions,
       scores: Object.fromEntries(ps.map((p) => [p.id, 0])),
       gains: {},
-      hands: config.mode === 'images' ? hands : {},
+      hand,
+      hands: img(config.mode) ? hands : {},
       deck,
       discard: [],
       teller: 0,
@@ -214,7 +236,7 @@ export const bluff: GameModule<FsState, FsMove, FsView, FsConfig> = {
       case 'vote':
         return voters(s).filter((id) => !(id in s.votes));
       case 'reveal':
-        return s.mode === 'images' ? [tellerId(s)] : ids(s);
+        return img(s.mode) ? [tellerId(s)] : ids(s);
       default:
         return [];
     }
@@ -267,7 +289,7 @@ export const bluff: GameModule<FsState, FsMove, FsView, FsConfig> = {
         return voters(s).every((id) => id in votes) ? score(next) : next;
       }
       case 'next': {
-        const done = s.mode === 'images' ? refill(s, rng) : s;
+        const done = img(s.mode) ? refill(s, rng) : s;
         if (s.round >= s.total || (s.mode === 'questions' && !s.qdeck.length)) return { ...done, phase: 'over' };
         return startRound(done);
       }
@@ -289,12 +311,12 @@ export const bluff: GameModule<FsState, FsMove, FsView, FsConfig> = {
       gains: open ? s.gains : {},
       round: s.round,
       total: s.total,
-      teller: s.mode === 'images' ? tellerId(s) : null,
-      clue: s.mode === 'images' && s.phase !== 'tell' ? s.clue : null,
+      teller: img(s.mode) ? tellerId(s) : null,
+      clue: img(s.mode) && s.phase !== 'tell' ? s.clue : null,
       question: s.mode === 'questions' && s.q >= 0 ? QUESTIONS[s.q]!.q : null,
       answer: s.mode === 'questions' && open ? QUESTIONS[s.q]!.a : null,
-      hand: s.mode === 'images' && me ? (s.hands[me] ?? null) : null,
-      myCard: me ? (me === tellerId(s) && s.mode === 'images' ? (s.tellerCard >= 0 ? s.tellerCard : null) : (s.picks[me] ?? null)) : null,
+      hand: img(s.mode) && me ? (s.hands[me] ?? null) : null,
+      myCard: me ? (me === tellerId(s) && img(s.mode) ? (s.tellerCard >= 0 ? s.tellerCard : null) : (s.picks[me] ?? null)) : null,
       myText: me ? (s.fakes[me] ?? null) : null,
       myVote: me ? (s.votes[me] ?? null) : null,
       done,

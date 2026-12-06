@@ -31,7 +31,7 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
     setTimeout(() => setBusy(false), 1200);
   };
 
-  const images = view.mode === 'images';
+  const images = view.mode !== 'questions';
   const open = view.phase === 'reveal' || view.phase === 'over';
   const me = actingAs;
   const isTeller = me !== null && me === view.teller;

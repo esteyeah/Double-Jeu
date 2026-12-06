@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyMove, seededRng, type PlayerInfo } from '@arcade/game-sdk';
-import { CARD_COUNT, QUESTIONS, bluff, isTruth, type FsState } from '../src';
+import { CARD_COUNT, CUSTOM_CARDS, PHOTO_CARDS, QUESTIONS, bluff, isTruth, type FsState } from '../src';
 import { CARD_TOTAL, cardInfo, cardSvg } from '../src/art';
 import { CONTE_COUNT, CONTE_PLAN } from '../src/art/conte';
 
@@ -19,9 +19,9 @@ describe('Trompe-l’Œil', () => {
     expect(new Set(QUESTIONS.map((q) => q.q)).size).toBe(QUESTIONS.length);
   });
 
-  it('175 illustrations, toutes différentes, dans les cinq styles', () => {
+  it('186 illustrations, toutes différentes, dans les cinq styles', () => {
     expect(CARD_TOTAL).toBe(CARD_COUNT);
-    expect(CARD_COUNT).toBe(175);
+    expect(CARD_COUNT).toBe(186);
     const count: Record<string, number> = {};
     const svgs = new Set<string>();
     for (let i = 0; i < CARD_COUNT; i++) {
@@ -34,10 +34,37 @@ describe('Trompe-l’Œil', () => {
       for (const m of svg.matchAll(/id="([^"]+)"/g)) expect(m[1]!.startsWith(`t${i}-`)).toBe(true);
       svgs.add(svg.replace(new RegExp(`t${i}-`, 'g'), ''));
     }
-    expect(count).toEqual({ conte: 89, abstrait: 32, collage: 30, papier: 8, illustration: 16 });
+    expect(count).toEqual({ conte: 89, abstrait: 32, collage: 30, papier: 8, illustration: 27 });
     // dans le style conte, chaque sujet généré n'apparaît qu'une seule fois
     expect(new Set(Array.from({ length: CONTE_COUNT }, (_, i) => CONTE_PLAN[i]!.hero)).size).toBe(CONTE_COUNT);
     expect(svgs.size).toBe(CARD_COUNT);
+  });
+
+  it('Photos perso : petit paquet, main réduite, le paquet tourne', () => {
+    for (const style of CUSTOM_CARDS.map((c) => cardInfo(c).style)) expect(style).toBe('illustration');
+    expect(PHOTO_CARDS.length).toBeGreaterThanOrEqual(12);
+    for (const n of [3, 4, 8]) {
+      let s = bluff.setup(players(n), { mode: 'perso', turns: 2, questions: 5 }, seededRng(10 + n));
+      const allowed = n <= 4 ? PHOTO_CARDS : CUSTOM_CARDS;
+      const all = [...s.deck, ...Object.values(s.hands).flat()];
+      expect(new Set(all).size).toBe(all.length);
+      for (const c of all) expect(allowed).toContain(c);
+      if (n === 3) expect(s.hand).toBe(4);
+      if (n === 8) expect(s.hand).toBe(3);
+      // trois tours complets : les mains se remplissent toujours, sans doublon sur la table
+      for (let t = 0; t < 3; t++) {
+        const tt = teller(s);
+        s = play(s, tt, { type: 'tell', card: s.hands[tt]![0]!, clue: 'souvenir' });
+        const others = s.players.map((p) => p.id).filter((id) => id !== tt);
+        for (const id of others) s = play(s, id, { type: 'pick', card: s.hands[id]![0]! });
+        expect(new Set(s.entries.map((e) => e.card)).size).toBe(n);
+        const truth = s.entries.find((e) => e.truth)!.id;
+        for (const id of others) s = play(s, id, { type: 'vote', entry: s.entries.find((e) => !e.owners.includes(id))!.id });
+        s = play(s, tt, { type: 'next' });
+        expect(Object.values(s.hands).every((h) => h.length === s.hand)).toBe(true);
+        void truth;
+      }
+    }
   });
 
   it('isTruth reconnaît la vraie réponse sous d’autres formes', () => {
