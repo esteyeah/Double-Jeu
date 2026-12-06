@@ -1,10 +1,10 @@
 /**
- * Paquet d'illustrations de Trompe-l'Œil : 199 cartes en cinq styles.
+ * Paquet d'illustrations de Trompe-l'Œil : 200 cartes en cinq styles.
  * - A « conte onirique » (89) : les cartes signature + 78 scènes générées, chaque sujet une seule fois ;
  * - B « abstrait pictural » (32) ;
  * - C « collage surréaliste » (30) ;
  * - D « papier découpé » (8) ;
- * - « illustration » (40) : un style plus figuratif, dont des cartes tirées de photos.
+ * - « illustration » (41) : un style plus figuratif, dont des cartes tirées de photos.
  * Chaque carte est un SVG en texte, entièrement original, calculé à la demande puis mis en cache.
  */
 import { SIGNATURE } from './signature';
@@ -47,7 +47,7 @@ const DECK: Entry[] = [
     // à partir d'ici : les cartes tirées de vos photos (variante « Photos perso »)
     'CONDOR', 'BONNET', 'EQUIPE_BLANCHE', 'SALON', 'EQUIPE_VIOLETTE', 'NUIT', 'TOURNOI', 'MELANGE',
     'COSTUME', 'MUR_JAUNE', 'POSTE', 'VILLAGE', 'MAIRIE',
-    'SOIREE', 'JONGLE', 'SNACK', 'PARESSEUX', 'TIFO', 'PORT'], X),
+    'SOIREE', 'JONGLE', 'SNACK', 'PARESSEUX', 'TIFO', 'PORT', 'BOL'], X),
 ];
 
 export const CARD_TOTAL = DECK.length;
@@ -80,5 +80,5 @@ export const PERSO_IDS = DECK.map((e, i) => (e.name.includes('-') ? -1 : i)).fil
  * la bande. Les cartes perso assez neutres (cadres, sapin en cubes, mairie, poste de jeu…) restent.
  */
 const PRIVE = ['CONDOR', 'BONNET', 'EQUIPE_BLANCHE', 'SALON', 'EQUIPE_VIOLETTE', 'NUIT', 'TOURNOI', 'MELANGE',
-  'COSTUME', 'MUR_JAUNE', 'SOIREE', 'JONGLE', 'SNACK', 'PARESSEUX', 'PORT', 'VILLAGE'];
+  'COSTUME', 'MUR_JAUNE', 'SOIREE', 'JONGLE', 'SNACK', 'PARESSEUX', 'PORT', 'VILLAGE', 'BOL'];
 export const NEUTRE_IDS = DECK.map((e, i) => (PRIVE.includes(e.name) ? -1 : i)).filter((i) => i >= 0);

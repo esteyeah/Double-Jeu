@@ -612,14 +612,34 @@ export function BILLARD(p) {
   // le triangle de billes
   const bille = (x, y, c, n, R = 6.4) => `<g transform="translate(${f(x)} ${f(y)})"><ellipse cy="${R * 0.8}" rx="${R}" ry="${R * 0.35}" fill="#000" opacity=".35"/><circle r="${R}" fill="${c}"/>${n ? `<circle r="${R * 0.48}" fill="#fff"/><text y="${R * 0.25}" text-anchor="middle" font-family="Arial" font-weight="700" font-size="${R * 0.7}" fill="#111">${n}</text>` : ''}<circle cx="${-R * 0.35}" cy="${-R * 0.4}" r="${R * 0.3}" fill="#fff" opacity=".7"/></g>`;
   const cols = ['#f2c81a', '#1a4ac8', '#d42a2a', '#6a2a8a', '#f2721a', '#1a8a3a', '#8a1a1a', '#111', '#f2c81a', '#1a4ac8', '#d42a2a', '#6a2a8a', '#f2721a', '#1a8a3a', '#8a1a1a'];
-  let n = 0;
-  for (let row = 0; row < 5; row++) for (let k = 0; k <= row; k++) { const c = cols[n]; s += bille(100 + (k - row / 2) * 11, 150 - row * 9, c, n === 4 ? 8 : n + 1, 5.6 - row * 0.2); n++; }
-  // la blanche lancée et la queue
-  s += `<path d="M100 214 L100 168" stroke="#fff" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/>${bille(100, 214, '#f8f6ee', 0, 7)}`;
-  s += `<path d="M102 226 L140 290" stroke="#000" stroke-width="8" opacity=".25"/><path d="M100 224 L136 290" stroke="url(#${p}queue)" stroke-width="5" stroke-linecap="round"/><path d="M100 224 L102 228" stroke="#3a6ac8" stroke-width="5"/>`;
+  // partie en cours : il ne reste que quelques billes, la noire attend près d'une poche
+  s += [[56, 128, cols[0], 1], [142, 118, cols[2], 3], [128, 196, cols[5], 6], [40, 200, cols[9], 10], [150, 160, cols[11], 12], [84, 108, cols[7], 8]].map(([x, y, c, k]) => bille(x, y, c, k, 6)).join('');
+  // la blanche, la ligne de visée vers la 12 qui file vers la poche du milieu, et la queue
+  s += `<path d="M112 186 L148 162" stroke="#fff" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/><path d="M152 158 L172 170" stroke="#fff" stroke-width=".8" stroke-dasharray="2 3" opacity=".4"/>${bille(110, 188, '#f8f6ee', 0, 6.6)}`;
+  s += `<path d="M98 202 L40 286" stroke="#000" stroke-width="8" opacity=".25"/><path d="M104 196 L36 284" stroke="url(#${p}queue)" stroke-width="5" stroke-linecap="round"/><path d="M104 196 L102 199" stroke="#3a6ac8" stroke-width="5"/>`;
+  s += `<path d="M32 248 Q48 238 62 246 L56 262 Q44 258 34 264 Z" fill="#e8b890"/><path d="M40 246 Q44 240 50 244" stroke="#c8906a" stroke-width="1" fill="none"/>`;
   s += `<g transform="translate(176 262) rotate(-20)"><rect x="-6" y="-4" width="12" height="8" fill="#3a6ac8"/><path d="M-6 -4 L-4 -7 H4 L6 -4" fill="#5a8ae8"/></g>`;
+  s += `<g transform="translate(176 82)"><rect x="-16" y="-8" width="32" height="14" rx="2" fill="#0a0604" opacity=".8"/><text y="2" text-anchor="middle" font-family="Courier New,monospace" font-weight="700" font-size="8" fill="#f2c81a">3 - 2</text></g>`;
   s += Array.from({ length: 6 }, () => `<circle cx="${f(bt(r, 90, 110))}" cy="${f(bt(r, 160, 210))}" r=".6" fill="#fff" opacity=".4"/>`).join('');
   return card(p, 9313, s, { grain: 0.12 });
 }
 
-export const DEMANDES = { COEUR_MAIN, TROIS_POMMES, PIEDS_PLAT, PETANQUE, HALLOWEEN, BILLES, COSTUME, MUR_JAUNE, POSTE, VILLAGE, MAIRIE, ARENE, EVASION, DESERT_LABO, SOIREE, JONGLE, SNACK, PARESSEUX, TIFO, PORT, CADRES, SQUELETTE, SINGE_BAR, BILLARD };
+/* ───────────── Le garçon à la coupe au bol vert sombre, tunique blanche, fond rouge (d'après une image) ───────────── */
+export function BOL(p) {
+  const r = rng(9414);
+  let s = `<defs>${lin(p, 'bg', ['#5a1410', '#8a2a1a', '#3a0a08'], 1, 1)}${rad(p, 'peau', ['#fbe8d8', '#f0d0b8', '#c89a80'], '45%', '35%', '75%')}${lin(p, 'cheveux', ['#3a4a3a', '#1e2a22', '#141a16'])}${lin(p, 'tun', ['#fbfaf4', '#d8d8d0'])}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  s += Array.from({ length: 10 }, (_, k) => `<path d="M${k * 22} 0 V280" stroke="#2a0806" stroke-width="2" opacity=".3"/>`).join('') + `<path d="M0 60 H200" stroke="#c8a040" stroke-width="3" opacity=".4"/><rect x="140" y="20" width="50" height="90" fill="#2a0806" opacity=".35"/>`;
+  // la tunique blanche à liseré bleu
+  s += `<path d="M20 290 Q24 220 60 200 Q100 186 140 200 Q176 220 180 290 Z" fill="url(#${p}tun)"/><path d="M76 196 L100 240 L124 196" stroke="#2a4a9a" stroke-width="5" fill="none"/><path d="M80 196 L100 232 L120 196" fill="url(#${p}tun)"/><path d="M60 220 Q64 250 58 290 M140 220 Q136 250 142 290" stroke="#c8c8c0" stroke-width="1.4" fill="none"/>`;
+  // le cou et le visage, de trois quarts, regard en coin
+  s += `<path d="M88 168 V202 Q100 208 112 202 V168 Z" fill="#e8c4a8"/><path d="M68 112 Q66 70 100 66 Q134 70 132 112 Q132 150 112 170 Q100 178 88 170 Q68 150 68 112 Z" fill="url(#${p}peau)"/>`;
+  s += `<path d="M78 122 Q86 116 96 120 M108 120 Q116 114 124 120" stroke="#2a2a22" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  s += `<path d="M80 130 Q88 125 96 130 Q88 134 80 130 Z M106 130 Q114 125 122 130 Q114 134 106 130 Z" fill="#fff"/><circle cx="92" cy="130" r="3.4" fill="#3a5a3a"/><circle cx="118" cy="130" r="3.4" fill="#3a5a3a"/><circle cx="92" cy="130" r="1.6" fill="#0a0a0a"/><circle cx="118" cy="130" r="1.6" fill="#0a0a0a"/><circle cx="93" cy="129" r=".8" fill="#fff"/><circle cx="119" cy="129" r=".8" fill="#fff"/><path d="M80 129 Q88 123 96 129 M106 129 Q114 123 122 129" stroke="#2a2a22" stroke-width="1.6" fill="none"/>`;
+  s += `<path d="M104 136 L106 148 L102 149" stroke="#c8906a" stroke-width="1" fill="none"/><path d="M94 160 Q101 158 108 160" stroke="#a8604a" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  // la coupe au bol, lisse et droite, frange au ras des sourcils
+  s += `<path d="M62 168 L60 104 Q60 56 100 54 Q140 56 140 104 L138 168 L124 168 L124 110 Q100 116 76 110 L76 168 Z" fill="url(#${p}cheveux)"/><path d="M64 110 Q100 118 136 110 L136 116 Q100 124 64 116 Z" fill="#141a16"/>`;
+  s += `<path d="M74 70 Q100 60 126 70" stroke="#5a6a5a" stroke-width="3" fill="none" opacity=".6"/>${Array.from({ length: 10 }, (_, k) => `<path d="M${70 + k * 6.6} 62 V${110 + (k % 2) * 2}" stroke="#0e140e" stroke-width=".6" opacity=".6"/>`).join('')}`;
+  return card(p, 9414, s, { grain: 0.12 });
+}
+
+export const DEMANDES = { COEUR_MAIN, TROIS_POMMES, PIEDS_PLAT, PETANQUE, HALLOWEEN, BILLES, COSTUME, MUR_JAUNE, POSTE, VILLAGE, MAIRIE, ARENE, EVASION, DESERT_LABO, SOIREE, JONGLE, SNACK, PARESSEUX, TIFO, PORT, CADRES, SQUELETTE, SINGE_BAR, BILLARD, BOL };

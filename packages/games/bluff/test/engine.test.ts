@@ -19,9 +19,9 @@ describe('Trompe-l’Œil', () => {
     expect(new Set(QUESTIONS.map((q) => q.q)).size).toBe(QUESTIONS.length);
   });
 
-  it('199 illustrations, toutes différentes, dans les cinq styles', () => {
+  it('200 illustrations, toutes différentes, dans les cinq styles', () => {
     expect(CARD_TOTAL).toBe(CARD_COUNT);
-    expect(CARD_COUNT).toBe(199);
+    expect(CARD_COUNT).toBe(200);
     const count: Record<string, number> = {};
     const svgs = new Set<string>();
     for (let i = 0; i < CARD_COUNT; i++) {
@@ -34,7 +34,7 @@ describe('Trompe-l’Œil', () => {
       for (const m of svg.matchAll(/id="([^"]+)"/g)) expect(m[1]!.startsWith(`t${i}-`)).toBe(true);
       svgs.add(svg.replace(new RegExp(`t${i}-`, 'g'), ''));
     }
-    expect(count).toEqual({ conte: 89, abstrait: 32, collage: 30, papier: 8, illustration: 40 });
+    expect(count).toEqual({ conte: 89, abstrait: 32, collage: 30, papier: 8, illustration: 41 });
     // dans le style conte, chaque sujet généré n'apparaît qu'une seule fois
     expect(new Set(Array.from({ length: CONTE_COUNT }, (_, i) => CONTE_PLAN[i]!.hero)).size).toBe(CONTE_COUNT);
     expect(svgs.size).toBe(CARD_COUNT);

@@ -1,14 +1,14 @@
 /**
- * Paquet d'images de la variante Images : 199 illustrations originales en cinq styles
+ * Paquet d'images de la variante Images : 200 illustrations originales en cinq styles
  * (conte onirique, abstrait pictural, collage surréaliste, papier découpé, illustration), dessinées dans
  * `src/art` et affichées par `DreamCard`. Le moteur n'a besoin que de leur nombre.
  */
-export const CARD_COUNT = 199;
+export const CARD_COUNT = 200;
 export const HAND = 6;
 /** Les cartes du style « illustration », faites sur mesure, sont les dernières du paquet. */
 export const CUSTOM_FROM = 159;
 /** Cartes tirées des photos de la bande, retirées de la variante « Images (sans perso) ». */
-export const PRIVE_CARDS = [180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 191, 193, 194, 195, 196, 198];
+export const PRIVE_CARDS = [180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 191, 193, 194, 195, 196, 198, 199];
 export const NEUTRE_CARDS = Array.from({ length: CARD_COUNT }, (_, i) => i).filter((i) => !PRIVE_CARDS.includes(i));
 export const CUSTOM_CARDS = Array.from({ length: CARD_COUNT - CUSTOM_FROM }, (_, i) => CUSTOM_FROM + i);
 /**
