@@ -1,9 +1,9 @@
 /**
- * Paquet d'images de la variante Images : 189 illustrations originales en cinq styles
+ * Paquet d'images de la variante Images : 195 illustrations originales en cinq styles
  * (conte onirique, abstrait pictural, collage surréaliste, papier découpé, illustration), dessinées dans
  * `src/art` et affichées par `DreamCard`. Le moteur n'a besoin que de leur nombre.
  */
-export const CARD_COUNT = 189;
+export const CARD_COUNT = 195;
 export const HAND = 6;
 /** Les cartes du style « illustration », faites sur mesure, sont les dernières du paquet. */
 export const CUSTOM_FROM = 159;

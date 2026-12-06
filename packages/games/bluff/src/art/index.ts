@@ -1,10 +1,10 @@
 /**
- * Paquet d'illustrations de Trompe-l'Œil : 189 cartes en cinq styles.
+ * Paquet d'illustrations de Trompe-l'Œil : 195 cartes en cinq styles.
  * - A « conte onirique » (89) : les cartes signature + 78 scènes générées, chaque sujet une seule fois ;
  * - B « abstrait pictural » (32) ;
  * - C « collage surréaliste » (30) ;
  * - D « papier découpé » (8) ;
- * - « illustration » (30) : un style plus figuratif, dont des cartes tirées de photos.
+ * - « illustration » (36) : un style plus figuratif, dont des cartes tirées de photos.
  * Chaque carte est un SVG en texte, entièrement original, calculé à la demande puis mis en cache.
  */
 import { SIGNATURE } from './signature';
@@ -46,7 +46,8 @@ const DECK: Entry[] = [
     'COEUR_MAIN', 'TROIS_POMMES', 'PIEDS_PLAT', 'PETANQUE', 'HALLOWEEN', 'BILLES', 'ARENE', 'EVASION', 'DESERT_LABO',
     // à partir d'ici : les cartes tirées de vos photos (variante « Photos perso »)
     'CONDOR', 'BONNET', 'EQUIPE_BLANCHE', 'SALON', 'EQUIPE_VIOLETTE', 'NUIT', 'TOURNOI', 'MELANGE',
-    'COSTUME', 'MUR_JAUNE', 'POSTE', 'VILLAGE', 'MAIRIE'], X),
+    'COSTUME', 'MUR_JAUNE', 'POSTE', 'VILLAGE', 'MAIRIE',
+    'SOIREE', 'JONGLE', 'SNACK', 'PARESSEUX', 'TIFO', 'PORT'], X),
 ];
 
 export const CARD_TOTAL = DECK.length;

@@ -163,7 +163,8 @@ export function BILLES(p) {
   const marble = (x, y, m, R = 5) => `<g transform="translate(${f(x)} ${f(y)})"><circle r="${R}" fill="${MC[m][0]}"/><path d="M${-R * 0.7} ${R * 0.2} Q0 ${-R * 0.8} ${R * 0.7} ${R * 0.1} Q0 ${R * 0.7} ${-R * 0.7} ${R * 0.2} Z" fill="${MC[m][1]}" opacity=".8"/><circle cx="${-R * 0.35}" cy="${-R * 0.4}" r="${R * 0.28}" fill="#fff" opacity=".85"/><circle r="${R}" fill="none" stroke="#000" stroke-width=".4" opacity=".3"/></g>`;
   const along = (i, t) => { const [x, y] = bz(segs[i], t); return [x, y - 5]; };
   [[0, 0.3, 3], [1, 0.2, 1], [1, 0.62, 4], [2, 0.5, 0], [3, 0.3, 5], [3, 0.72, 2]].forEach(([i, t, m]) => { const [x, y] = along(i, t), [px, py] = along(i, Math.max(0, t - 0.08)); s += `<path d="M${f(x)} ${f(y)} L${f(px)} ${f(py)}" stroke="${MC[m][0]}" stroke-width="7" opacity=".3" stroke-linecap="round"/>` + marble(x, y, m); });
-  s += marble(52, 48, 0, 4) + marble(64, 44, 3, 4);
+  s += marble(52, 48, 0, 4) + marble(64, 44, 3, 4) + marble(44, 42, 4, 3.6) + marble(72, 50, 5, 3.6) + marble(58, 40, 1, 3.6);
+  s += `<rect x="4" y="34" width="192" height="210" rx="6" fill="#bfe8ff" opacity=".05" stroke="#bfe8ff" stroke-width="1" stroke-opacity=".25"/><path d="M14 40 L40 240" stroke="#fff" stroke-width="6" opacity=".05"/>`;
   s += `<g filter="url(#${p}glow)">${star4(96, 224, 5, '#fff6c8')}</g>` + marble(88, 230, 2, 5.4);
   return card(p, 7606, s, { grain: 0.1 });
 }
@@ -306,6 +307,7 @@ export function ARENE(p) {
   s += `<path d="M-10 -10 Q-12 -32 0 -34 Q12 -32 10 -10 Q0 -14 -10 -10 Z" fill="#1e2a50"/><path d="M-6 -16 Q0 -20 6 -16 L4 -12 H-4 Z" fill="#0a0e1a"/><circle cx="-2.4" cy="-15" r=".9" fill="#8af0ff" filter="url(#${p}glow)"/><circle cx="2.4" cy="-15" r=".9" fill="#8af0ff" filter="url(#${p}glow)"/>`;
   s += `<path d="M10 -6 L22 -2" stroke="#2a3a6a" stroke-width="5" stroke-linecap="round"/><g transform="translate(22 -2) rotate(-50)"><rect x="-1.6" y="-4" width="3.2" height="8" fill="#5a3a1a"/><rect x="-6" y="-5.4" width="12" height="2" fill="#c9a24a"/><path d="M-2.4 -6 L0 -46 L2.4 -6 Z" fill="url(#${p}blade)" filter="url(#${p}glow)"/></g>`;
   s += `<path d="M-10 -6 L-24 -14" stroke="#2a3a6a" stroke-width="5" stroke-linecap="round"/><circle cx="-27" cy="-16" r="6" fill="#8af0ff" filter="url(#${p}glow)"/><path d="M-30 -18 Q-60 -40 -84 -40" stroke="#8af0ff" stroke-width="3" fill="none" opacity=".6" filter="url(#${p}glow)"/></g>`;
+  s += `<g filter="url(#${p}glow)">${Array.from({ length: 18 }, () => `<circle cx="${f(bt(r, 10, 190))}" cy="${f(bt(r, 20, 240))}" r="${f(bt(r, 0.5, 1.2))}" fill="${pick(r, ['#8af0ff', '#ffe08a', '#ff8ab0'])}" opacity=".8"/>`).join('')}</g><rect width="200" height="250" fill="none" stroke="#c9a24a" stroke-width="2" opacity=".6"/>`;
   // barre de vie au-dessus du héros
   s += `<rect x="112" y="146" width="36" height="4" fill="#000" stroke="#c9a24a" stroke-width=".5"/><rect x="112.4" y="146.4" width="26" height="3.2" fill="#3ad06a"/><rect x="112.4" y="149" width="20" height=".8" fill="#4c9aff"/>`;
   // l'interface : quatre sorts, l'or, la minicarte
@@ -332,6 +334,7 @@ export function EVASION(p) {
   s += `<path d="M-24 46 h12 v10 h-12 Z M14 66 h14 v18 h-14 Z M-26 96 h18 v16 h-18 Z M16 126 h12 v10 h-12 Z" stroke-width="1"/><path d="M-36 76 Q-20 70 -4 76 T28 76 Q38 80 40 100" stroke-width="2.2"/><path d="M-36 76 Q-20 70 -4 76 T28 76 Q38 80 40 100" stroke="#e8c8a8" stroke-width=".8"/>`;
   s += `<path d="M-6 100 Q-24 90 -38 104 Q-26 102 -20 110 Q-12 104 -6 112 Z M6 100 Q24 90 38 104 Q26 102 20 110 Q12 104 6 112 Z" stroke-width="1" fill="#1e2a4a" fill-opacity=".25"/><circle cx="0" cy="98" r="4" stroke-width="1"/>`;
   s += `${Array.from({ length: 14 }, (_, k) => `<circle cx="${-42 + k * 6.4}" cy="50" r=".9" fill="#1e2a4a"/>`).join('')}<path d="M-50 70 Q-56 96 -52 118 M50 70 Q56 96 52 118" stroke-width="1.2" stroke-dasharray="2 2"/></g>`;
+  s += `<g stroke="#1a2440" fill="none" opacity=".9">${[-36, -18, 0, 18, 36].map((x) => `<path d="M${x - 7} 46 V30 Q${x} 18 ${x + 7} 30 V46" stroke-width="1.1"/><path d="M${x} 22 V46" stroke-width=".4"/>`).join('')}<circle cx="0" cy="128" r="12" stroke-width="1.2"/><circle cx="0" cy="128" r="5" stroke-width=".8"/>${Array.from({ length: 12 }, (_, k) => { const a = (k / 12) * Math.PI * 2; return `<path d="M${f(Math.cos(a) * 5)} ${f(128 + Math.sin(a) * 5)} L${f(Math.cos(a) * 12)} ${f(128 + Math.sin(a) * 12)}" stroke-width=".6"/>`; }).join('')}${Array.from({ length: 24 }, (_, k) => `<path d="M${-46 + k * 4} 142 l3 6" stroke-width=".5"/>`).join('')}<path d="M-44 62 Q-36 58 -32 66 Q-28 74 -20 70 M44 62 Q36 58 32 66 Q28 74 20 70" stroke-width="1.6"/><path d="M-16 66 H16 V86 H-16 Z" stroke-width=".7"/><path d="M-16 70 H16 M-16 74 H16 M-16 78 H16 M-16 82 H16" stroke-width=".3"/></g>`;
   s += `<path d="M0 20 V150" stroke="#9a6a4a" stroke-width="1.4" opacity=".35"/><path d="M-30 22 Q-40 34 -42 52 M30 22 Q40 34 42 52" stroke="#9a6a4a" stroke-width="1.2" opacity=".35" fill="none"/></g>`;
   // les barreaux devant
   s += [8, 44, 80, 116, 152, 188].map((x) => `<rect x="${x - 4}" y="0" width="8" height="280" fill="url(#${p}bar)"/>`).join('') + `<rect x="0" y="22" width="200" height="7" fill="url(#${p}bar)"/><rect x="0" y="246" width="200" height="7" fill="url(#${p}bar)"/>`;
@@ -363,4 +366,125 @@ export function DESERT_LABO(p) {
   return card(p, 8303, s, { grain: 0.14 });
 }
 
-export const DEMANDES = { COEUR_MAIN, TROIS_POMMES, PIEDS_PLAT, PETANQUE, HALLOWEEN, BILLES, COSTUME, MUR_JAUNE, POSTE, VILLAGE, MAIRIE, ARENE, EVASION, DESERT_LABO };
+/* ───────────── La bande en chemise blanche, gobelets levés, devant la palissade (d'après une photo) ───────────── */
+export function SOIREE(p) {
+  const r = rng(8404), G = gens(p);
+  let s = `<defs>${lin(p, 'bg', ['#0a0c08', '#14180e'])}${lin(p, 'wood', ['#c8844a', '#9a5a2a'])}${rad(p, 'flash', ['#fff4dc@.55', '#fff4dc@0'], '50%', '55%', '60%')}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  s += Array.from({ length: 40 }, () => `<path d="M${f(bt(r, 0, 200))} ${f(bt(r, 0, 40))} q${f(bt(r, -8, 8))} -10 ${f(bt(r, -4, 10))} -14" stroke="${pick(r, ['#2a3a1a', '#3a4a22', '#1e2a12'])}" stroke-width="${f(bt(r, 2, 5))}" fill="none"/>`).join('');
+  s += `<rect y="34" width="200" height="246" fill="url(#${p}wood)"/>${Array.from({ length: 14 }, (_, k) => `<path d="M0 ${34 + k * 18} H200" stroke="#5a3010" stroke-width="1.6"/><path d="M0 ${42 + k * 18} H200" stroke="#e0a066" stroke-width=".5" opacity=".4"/>`).join('')}${Array.from({ length: 10 }, () => `<ellipse cx="${f(bt(r, 0, 200))}" cy="${f(bt(r, 40, 270))}" rx="2" ry="1.2" fill="#6a3a14"/>`).join('')}<path d="M160 34 V280" stroke="#e0a066" stroke-width="3" opacity=".5"/>`;
+  s += `<rect width="200" height="280" fill="url(#${p}flash)"/><path d="M0 262 H200 V280 H0 Z" fill="#3a1e0a"/>`;
+  const cup = (x, y) => `<path d="M${x - 3.4} ${y - 5} L${x - 2.6} ${y + 4} H${x + 2.6} L${x + 3.4} ${y - 5} Z" fill="#f4f0e8" stroke="#b8b0a0" stroke-width=".4"/>`;
+  // le rang du fond
+  const back = [
+    { x: 30, hair: '#3a2418', style: 'court', top: '#1e2a5a', kind: 'costume', beard: 'courte', glasses: 'clair', armL: 'hold', armR: 'down' },
+    { x: 62, hair: '#6a4a2a', style: 'meche', top: '#f4f4f4', kind: 'tee', armL: 'down', armR: 'hold', mouth: 'grin' },
+    { x: 100, hair: '#2a1a10', style: 'boucles', top: '#f4f4f4', kind: 'tee', armL: 'face', armR: 'down' },
+    { x: 140, hair: '#4a3020', style: 'court', top: '#4a4e54', kind: 'costume', glasses: 'clair', beard: 'moustache', armL: 'down', armR: 'hold' },
+    { x: 172, hair: '#2a1a10', style: 'mi-long', top: '#1a1a1e', kind: 'sweat', beard: 'courte', mouth: 'smile', armL: 'down', armR: 'hold' },
+  ];
+  back.forEach((o, i) => { s += G.person({ y: 104, k: 0.46, skin: pick(r, ['#f0c8a8', '#e8b890', '#f2d0b4']), eyes: '#3a2a1a', pants: true, bottoms: '#1a1a20', shoes: '#141414', legs: 'stand', shadow: false, ...o }); });
+  s += cup(22, 150) + cup(87, 148) + cup(100, 104) + cup(156, 146) + cup(188, 150);
+  // le rang de devant : nœud papillon et poing sur le cœur, sweat noir et pantalon blanc
+  s += G.person({ x: 76, y: 128, k: 0.5, skin: '#e8b890', hair: '#1a100a', style: 'court', beard: 'barbe', brows: 'frown', top: '#141418', kind: 'costume', tie: 'noeud', armL: 'chest', armR: 'hold', pants: true, bottoms: '#141418', shoes: '#101010', legs: 'stand' });
+  s += `<path d="M70 156 l6 3 l6 -3 l-6 -2 Z" fill="#000"/>` + cup(62, 196);
+  s += G.person({ x: 116, y: 130, k: 0.5, skin: '#f2d0b4', hair: '#4a3020', style: 'long', mouth: 'smile', top: '#121216', kind: 'zip', armL: 'down', armR: 'down', pants: true, bottoms: '#f2f0ea', shoes: '#eaeaea', legs: 'stand' });
+  s += `<rect x="115" y="168" width="2" height="8" fill="#ff6a1a"/>`;
+  return card(p, 8404, s + G.defs(), { grain: 0.2 });
+}
+
+/* ───────────── Le petit jongleur au city stade (d'après une photo) ───────────── */
+export function JONGLE(p) {
+  const r = rng(8505), G = gens(p);
+  let s = `<defs>${lin(p, 'bg', ['#8ac8f0', '#c8e8f8'])}${lin(p, 'sol', ['#c8c4b8', '#a8a498'])}${rad(p, 'ball', ['#ffd04a', '#e84a2a', '#8a1a0a'], '35%', '30%', '75%')}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  s += Array.from({ length: 50 }, () => `<circle cx="${f(bt(r, 0, 200))}" cy="${f(bt(r, 0, 130))}" r="${f(bt(r, 6, 18))}" fill="${pick(r, ['#5a8a2a', '#7aa83a', '#3a6a1a', '#a8c84a'])}" opacity=".85"/>`).join('');
+  s += `<g stroke="#2a6a4a" stroke-width=".5" opacity=".6">${Array.from({ length: 30 }, (_, k) => `<path d="M${k * 7} 0 L${k * 7 + 60} 140 M${k * 7} 0 L${k * 7 - 60} 140"/>`).join('')}</g><path d="M40 0 L48 140 M120 0 L114 140" stroke="#1e5a3a" stroke-width="2"/>`;
+  s += `<path d="M0 140 H200 V280 H0 Z" fill="url(#${p}sol)"/><rect x="0" y="120" width="200" height="40" fill="none"/><g stroke="#4a9a6a" stroke-width="1">${Array.from({ length: 34 }, (_, k) => `<path d="M${k * 6} 118 V160"/>`).join('')}<path d="M0 118 H200 M0 132 H200 M0 146 H200 M0 160 H200"/></g><path d="M0 116 H200" stroke="#2a5a8a" stroke-width="3"/><path d="M150 116 V164" stroke="#1e5a3a" stroke-width="4"/><path d="M0 0 V260 L14 250 V0 Z" fill="#3a8a5a" opacity=".85"/>`;
+  // les ombres des feuilles sur le sol
+  s += Array.from({ length: 24 }, () => `<ellipse cx="${f(bt(r, 60, 200))}" cy="${f(bt(r, 170, 280))}" rx="${f(bt(r, 4, 14))}" ry="${f(bt(r, 2, 6))}" fill="#5a564a" opacity=".35"/>`).join('');
+  s += G.person({ x: 96, y: 112, k: 0.6, skin: '#e8b890', hair: '#6a4422', style: 'meche', mouth: 'neutral', brows: 'frown', top: '#5a6a8a', kind: 'tee', armL: 'down', armR: 'hip', pants: false, bottoms: '#7aa0c8', shoes: '#3a9aa8', legs: 'stand' });
+  s += `<text x="96" y="150" text-anchor="middle" font-family="Arial Black,Arial" font-size="5" fill="#e8e8f0" opacity=".8">VELO</text>`;
+  s += `<g transform="translate(120 194)"><circle r="11" fill="url(#${p}ball)"/><path d="M-4 -4 L3 -6 L6 1 L0 6 L-6 2 Z" fill="#c81a1a" opacity=".7"/><path d="M-8 -6 Q-2 -12 6 -9" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/></g>`;
+  s += `<ellipse cx="150" cy="262" rx="14" ry="8" fill="#4a463a" opacity=".55"/>`;
+  return card(p, 8505, s + G.defs(), { grain: 0.12 });
+}
+
+/* ───────────── Premier dans la file du snack (d'après une story) ───────────── */
+export function SNACK(p) {
+  const r = rng(8606), G = gens(p);
+  let s = `<defs>${lin(p, 'bg', ['#2a2a30', '#5a5a62'])}${lin(p, 'sol', ['#c8a878', '#a88858'])}${lin(p, 'scr', ['#f2a03a', '#e8701a'])}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  s += `<rect y="0" width="200" height="22" fill="#1a1a1e"/>${[30, 90, 150].map((x) => `<rect x="${x}" y="6" width="40" height="5" fill="#fffbe8"/>`).join('')}<rect x="96" y="40" width="80" height="70" fill="#d8e8f4" opacity=".7"/><path d="M136 40 V110" stroke="#2a2a30" stroke-width="2"/><path d="M0 110 L200 120 V280 H0 Z" fill="url(#${p}sol)"/>`;
+  // le frigo à boissons rouge, à gauche
+  s += `<rect x="0" y="40" width="34" height="200" fill="#c81a1a"/><rect x="6" y="50" width="22" height="170" fill="#8ab0c8" opacity=".5"/>${[70, 100, 130, 160, 190].map((y) => `<path d="M6 ${y} H28" stroke="#5a5a62"/>`).join('')}`;
+  // la file et les tabourets
+  s += [[140, 80], [158, 82], [176, 86]].map(([x, y], k) => G.person({ x, y, k: 0.28, skin: '#e8b890', hair: pick(r, ['#2a1a10', '#4a3020']), style: 'court', top: pick(r, ['#2a2a30', '#e8c04a', '#3a4a6a']), kind: 'tee', armL: 'down', armR: 'down', pants: true, bottoms: '#1a1a20', legs: 'stand', shadow: false })).join('');
+  s += [[150, 196], [182, 206]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="#2a8a8a"/><path d="M${x} ${y} V${y + 50}" stroke="#c8a040" stroke-width="2"/>`).join('');
+  // le gars, frange blonde, polo kaki, téléphone brandi
+  s += G.person({ x: 92, y: 100, k: 0.74, skin: '#f0c8a8', hair: '#c8a060', style: 'mi-long', mouth: 'smile', eyes: '#3a5a7a', top: '#6a6a5a', kind: 'tee', armL: 'down', armR: 'up', pants: true, bottoms: '#2a2a30', legs: 'none', shadow: false });
+  s += `<g transform="translate(118 80) scale(.7)"><rect x="-10" y="-20" width="20" height="38" rx="3" fill="#1a1a1e"/><rect x="-8" y="-17" width="16" height="31" fill="url(#${p}scr)"/>${[-12, -6, 0, 6].map((y) => `<rect x="-6" y="${y}" width="12" height="3" fill="#c81a1a"/>`).join('')}<rect x="-6" y="-16" width="12" height="4" fill="#4cc9f0"/></g>`;
+  // la caisse au premier plan
+  s += `<path d="M90 214 L196 206 L200 260 L96 270 Z" fill="#1a1a1e"/><path d="M98 218 L190 212 L193 254 L102 262 Z" fill="#3a6ac8"/>${Array.from({ length: 9 }, (_, k) => `<rect x="${110 + (k % 3) * 26}" y="${222 + Math.floor(k / 3) * 12}" width="22" height="9" fill="#f2a03a"/>`).join('')}`;
+  // le bandeau façon story
+  s += `<rect x="0" y="172" width="200" height="16" fill="#e8301a"/><text x="100" y="184" text-anchor="middle" font-family="Courier New,monospace" font-weight="700" font-size="10" fill="#fff">1er sur les 100</text><rect x="20" y="190" width="160" height="16" fill="#e8301a"/><text x="100" y="202" text-anchor="middle" font-family="Courier New,monospace" font-weight="700" font-size="10" fill="#fff">c'est parti les amis</text>`;
+  return card(p, 8606, s + G.defs(), { grain: 0.12 });
+}
+
+/* ───────────── Le paresseux à casquette (d'après une photo) ───────────── */
+export function PARESSEUX(p) {
+  const r = rng(8707);
+  let s = `<defs>${lin(p, 'bg', ['#1a3a1a', '#3a6a2a', '#1e3a14'])}${rad(p, 'fur', ['#c8b088', '#9a8060', '#5a4a34'], '45%', '40%', '70%')}${rad(p, 'face', ['#f0e4c8', '#d8c8a0'], '50%', '40%', '60%')}${lin(p, 'cap', ['#8a8e96', '#5a5e66'])}${lin(p, 'leaf', ['#5aa83a', '#2a6a1a'])}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  s += Array.from({ length: 30 }, () => `<circle cx="${f(bt(r, 0, 200))}" cy="${f(bt(r, 0, 280))}" r="${f(bt(r, 8, 24))}" fill="${pick(r, ['#4a8a2a', '#2a5a1a', '#6aa83a'])}" opacity=".35" filter="url(#${p}b2)"/>`).join('');
+  // les bras qui s'étirent sur la branche
+  s += `<path d="M-10 120 Q50 100 100 128 Q150 100 210 116 V150 Q150 130 100 160 Q50 130 -10 152 Z" fill="url(#${p}fur)"/>${Array.from({ length: 60 }, () => { const x = bt(r, 0, 200), y = 128 + Math.sin(x / 30) * 4 + bt(r, -10, 10); return `<path d="M${f(x)} ${f(y)} q2 4 1 8" stroke="#5a4a34" stroke-width=".8" fill="none" opacity=".6"/>`; }).join('')}`;
+  // la tête
+  s += `<ellipse cx="100" cy="156" rx="46" ry="42" fill="url(#${p}fur)"/><ellipse cx="100" cy="164" rx="34" ry="28" fill="url(#${p}face)"/>`;
+  s += `<path d="M66 156 Q74 144 88 152 Q86 164 74 166 Q66 164 66 156 Z M134 156 Q126 144 112 152 Q114 164 126 166 Q134 164 134 156 Z" fill="#3a2a1a"/><circle cx="80" cy="156" r="4.4" fill="#1a1008"/><circle cx="120" cy="156" r="4.4" fill="#1a1008"/><circle cx="81.4" cy="154.6" r="1.3" fill="#fff"/><circle cx="121.4" cy="154.6" r="1.3" fill="#fff"/>`;
+  s += `<ellipse cx="100" cy="170" rx="9" ry="6.4" fill="#1a1008"/><ellipse cx="98" cy="168" rx="3" ry="1.6" fill="#5a4a3a"/><path d="M84 180 Q100 192 116 180" stroke="#3a2a1a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  // la casquette grise à visière bleue, sans inscription
+  s += `<path d="M58 132 Q56 90 100 88 Q144 90 142 132 Z" fill="url(#${p}cap)"/>${Array.from({ length: 50 }, () => `<circle cx="${f(bt(r, 64, 136))}" cy="${f(bt(r, 94, 128))}" r=".5" fill="#c8ccd4" opacity=".5"/>`).join('')}<path d="M100 88 V132 M78 92 Q74 110 74 132 M122 92 Q126 110 126 132" stroke="#4a4e56" stroke-width="1"/><circle cx="100" cy="89" r="3" fill="#1a2a6a"/><path d="M50 132 Q100 144 150 132 Q148 140 100 146 Q52 140 50 132 Z" fill="#1a2a6a"/><path d="M86 108 h28 M90 116 h20" stroke="#1a2a6a" stroke-width="3" stroke-linecap="round"/>`;
+  // feuilles au premier plan
+  s += Array.from({ length: 6 }, (_, k) => `<path d="M${k * 40 - 10} 280 Q${k * 40 + 10} 220 ${k * 40 + 30} 230 Q${k * 40 + 20} 260 ${k * 40 - 10} 280 Z" fill="url(#${p}leaf)"/><path d="M${k * 40 - 6} 276 Q${k * 40 + 12} 240 ${k * 40 + 28} 232" stroke="#8ad06a" stroke-width=".8" fill="none"/>`).join('');
+  return card(p, 8707, s, { grain: 0.14 });
+}
+
+/* ───────────── Le tifo bleu et blanc sous le toit du stade (d'après une photo) ───────────── */
+export function TIFO(p) {
+  const r = rng(8808);
+  let s = `<defs>${lin(p, 'bg', ['#0a0e1a', '#1a2438'])}${lin(p, 'pel', ['#3aa83a', '#2a8a2a'])}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  // le toit en vague et sa charpente éclairée
+  s += `<path d="M-10 0 H210 V30 Q100 54 -10 30 Z" fill="#c8ccd4"/>${Array.from({ length: 16 }, (_, k) => `<path d="M${k * 13} 4 L${k * 13 + 6} ${32 + Math.sin(k / 2.5) * 6}" stroke="#8a8e96" stroke-width="1"/>`).join('')}${Array.from({ length: 12 }, (_, k) => `<circle cx="${10 + k * 17}" cy="${40 - Math.abs(k - 6) * 1.2}" r="2" fill="#fffbe0" filter="url(#${p}glow)"/>`).join('')}`;
+  // la tribune en mosaïque : bleu, blanc, et une grande vague avec l'étoile
+  for (let row = 0; row < 24; row++) for (let k = 0; k < 40; k++) { const x = k * 5, y = 48 + row * 5, wave = y > 70 + Math.sin(x / 22) * 18 && y < 100 + Math.sin(x / 22) * 18; const c = wave ? '#ffffff' : (k + row) % 7 < 4 ? '#2a7ad8' : '#e8f0ff'; s += `<rect x="${x}" y="${y}" width="4.6" height="4.6" fill="${c}" opacity="${f(bt(r, 0.75, 1))}"/>`; }
+  s += `<path d="M160 58 l3.6 8 8.4 .8 -6.4 5.6 2 8.4 -7.6 -4.4 -7.6 4.4 2 -8.4 -6.4 -5.6 8.4 -.8 Z" fill="#f2c81a" filter="url(#${p}glow)"/>`;
+  s += `<rect y="166" width="200" height="8" fill="#1a3a8a"/>${Array.from({ length: 10 }, (_, k) => `<rect x="${k * 20 + 2}" y="167.6" width="14" height="4.8" fill="#4cc9f0" opacity=".7"/>`).join('')}`;
+  // la pelouse rayée et les joueurs alignés
+  s += `<path d="M0 174 H200 V280 H0 Z" fill="url(#${p}pel)"/>${Array.from({ length: 8 }, (_, k) => `<path d="M${k * 28 - 20} 280 L${k * 26} 174 H${k * 26 + 13} L${k * 28 + 6} 280 Z" fill="#fff" opacity=".06"/>`).join('')}<ellipse cx="100" cy="226" rx="34" ry="10" fill="none" stroke="#fff" stroke-width="1" opacity=".8"/><path d="M0 226 H200" stroke="#fff" stroke-width="1" opacity=".8"/>`;
+  s += Array.from({ length: 12 }, (_, k) => `<rect x="${78 + k * 4}" y="196" width="2.4" height="7" fill="${k % 2 ? '#fff' : '#1a1a2a'}"/>`).join('');
+  // les drapeaux agités au premier plan
+  s += `<path d="M-10 280 Q10 200 40 210 Q30 240 50 280 Z" fill="#4cc9f0" opacity=".85"/><path d="M-10 260 Q20 220 30 180 Q50 220 20 270 Z" fill="#fff" opacity=".5"/>`;
+  return card(p, 8808, s, { grain: 0.14 });
+}
+
+/* ───────────── Les trois du port et leur bateau-pétanque (d'après une photo) ───────────── */
+export function PORT(p) {
+  const r = rng(8909), G = gens(p);
+  let s = `<defs>${lin(p, 'sky', ['#3a8ad8', '#a8d4f4'])}${lin(p, 'sea', ['#2a5a8a', '#1a3a5a'])}${lin(p, 'quai', ['#c8b8a0', '#a8987e'])}${lin(p, 'sand', ['#f0e4c8', '#d8c8a8'])}${rad(p, 'boule', ['#ffffff', '#b8bec8', '#5a606a'], '35%', '30%', '75%')}</defs><rect width="200" height="280" fill="url(#${p}sky)"/>`;
+  // la forêt de mâts et les voiliers
+  s += Array.from({ length: 22 }, () => { const x = bt(r, 0, 200), h = bt(r, 50, 100); return `<path d="M${f(x)} ${f(110 - h)} V112" stroke="#e8ecf0" stroke-width=".9"/><path d="M${f(x)} ${f(112 - h)} L${f(x + 12)} 108" stroke="#8a9aa8" stroke-width=".3"/>`; }).join('');
+  s += `<rect x="150" y="80" width="56" height="34" fill="#e8ecf0"/><path d="M168 40 V80 M168 44 H196 V60" stroke="#c8a83a" stroke-width="2" fill="none"/>`;
+  s += `<path d="M0 108 H200 V160 H0 Z" fill="url(#${p}sea)"/>${Array.from({ length: 10 }, (_, k) => `<path d="M${k * 22 - 6} 112 l4 -6 H${k * 22 + 18} l-2 6 Z" fill="#f4f6f8"/>`).join('')}${Array.from({ length: 14 }, () => `<path d="M${f(bt(r, 0, 200))} ${f(bt(r, 120, 158))} h10" stroke="#8ac0e8" stroke-width=".6" opacity=".6"/>`).join('')}`;
+  s += `<path d="M10 140 Q30 150 70 146 L74 132 H14 Z" fill="#f4f6f8"/><path d="M20 132 Q40 122 60 132" stroke="#c8c0b0" stroke-width="1.4" fill="#d8d0c0"/>`;
+  s += `<path d="M0 158 H200 V280 H0 Z" fill="url(#${p}quai)"/>${Array.from({ length: 8 }, (_, k) => `<path d="M0 ${166 + k * 15} H200" stroke="#9a8a70" stroke-width=".6"/>`).join('')}`;
+  // les trois copains, casquettes beiges, t-shirts blancs, shorts rayés, verres de bière
+  const amis = [[62, '#8ab0c8', 'courte', 'clair'], [100, '#3a5aa8', null, null], [138, '#e8b0b8', 'courte', null]];
+  amis.forEach(([x, sh, beard, gl], i) => { s += G.person({ x, y: 104, k: 0.48, skin: '#e8b890', hair: '#2a1a10', style: 'court', beard, glasses: gl, hat: 'casquette', hatCol: '#d8c4a0', mouth: i === 1 ? 'grin' : 'smile', top: '#f6f6f4', kind: 'tee', armL: i === 0 ? 'hold' : i === 2 ? 'down' : 'up', armR: i === 2 ? 'hold' : i === 0 ? 'shoulder' : 'down', pants: false, bottoms: sh, shoes: '#1a1a1a', legs: 'stand', shadow: false }); });
+  s += [[48, 124], [152, 124]].map(([x, y]) => `<path d="M${x - 3} ${y - 4} L${x - 2.4} ${y + 4} H${x + 2.4} L${x + 3} ${y - 4} Z" fill="#e88a3a" opacity=".85" stroke="#fff" stroke-width=".4"/>`).join('');
+  // la bannière en tissu au bout du bâton
+  s += `<path d="M112 40 V150" stroke="#b8945a" stroke-width="2"/><path d="M104 20 Q100 6 112 4 Q124 6 122 22 Q126 34 118 44 Q108 46 104 38 Q100 30 104 20 Z" fill="#f4f2ec"/><path d="M104 30 Q112 34 120 30 M106 38 Q112 40 118 38" stroke="#a8845a" stroke-width="3" fill="none"/>`;
+  // le bateau-pétanque de sable au premier plan, avec ses boules et le cochonnet
+  s += `<path d="M4 206 L196 206 L200 280 H0 Z" fill="url(#${p}sand)" stroke="#f4f4f0" stroke-width="2"/>${Array.from({ length: 50 }, () => `<circle cx="${f(bt(r, 8, 192))}" cy="${f(bt(r, 210, 278))}" r=".6" fill="#b8a888"/>`).join('')}<path d="M64 212 H136 L130 246 H70 Z" fill="#f4f4f2" stroke="#c8c0b0"/><text x="88" y="224" font-family="Arial" font-size="8" fill="#2a7ad8">04</text><path d="M78 236 l8 -8 M120 236 l-8 -8" stroke="#6a6a72" stroke-width="3"/>`;
+  s += [[40, 256, 8], [52, 262, 8], [120, 262, 8]].map(([x, y, rr]) => `<ellipse cx="${x + 2}" cy="${y + rr - 1}" rx="${rr}" ry="2" fill="#000" opacity=".25"/><circle cx="${x}" cy="${y}" r="${rr}" fill="url(#${p}boule)"/>`).join('') + `<circle cx="78" cy="262" r="2.6" fill="#e8301a"/>`;
+  s += `<g transform="translate(176 236) rotate(30)"><path d="M0 -30 V20" stroke="#c8ccd4" stroke-width="2.4"/><path d="M-6 20 Q-8 40 0 46 Q8 40 6 20 Z" fill="#2a7ad8"/></g>`;
+  return card(p, 8909, s + G.defs(), { grain: 0.12 });
+}
+
+export const DEMANDES = { COEUR_MAIN, TROIS_POMMES, PIEDS_PLAT, PETANQUE, HALLOWEEN, BILLES, COSTUME, MUR_JAUNE, POSTE, VILLAGE, MAIRIE, ARENE, EVASION, DESERT_LABO, SOIREE, JONGLE, SNACK, PARESSEUX, TIFO, PORT };

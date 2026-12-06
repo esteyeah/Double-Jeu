@@ -35,13 +35,13 @@ export function CONDOR(p) {
   s += `<path d="M-12 -4 Q-14 -24 2 -30 Q18 -34 30 -26 Q38 -24 40 -16 Q35 -17 36 -12 Q42 -8 40 -2 Q35 -5 32 -2 Q35 4 30 10 Q25 4 20 4 Q16 -6 8 -6 Z" fill="url(#${p}hairG)"/>`;
   s += G.torso({ top: '#f3efe6', kind: 'tee', trim: '#c9c2b2' }).replace('<path d="M-7.6 28.6', '<path d="M-6 28 L0 44 L6 28 Z" fill="#d9a87e"/><path d="M-7.6 28.6');
   s += G.arm({ top: '#f3efe6', kind: 'tee', skin: '#d9a87e' }, -1, 'down') + G.arm({ top: '#f3efe6', kind: 'tee', skin: '#d9a87e' }, 1, 'down');
-  s += G.head({ skin: '#dcaa80', hair, style: 'aucun', eyes: '#2a1a10', brows: 'frown', mouth: 'neutral', turn: -0.35 });
+  s += G.head({ skin: '#dcaa80', hair, style: 'mi-long', eyes: '#2a1a10', brows: 'frown', mouth: 'neutral', turn: -0.35 });
   // le dessus : volume arrondi, mèches souples rabattues vers l'arrière, reflets
   s += `<path d="M-15 2 Q-20 -18 -8 -28 Q4 -36 20 -32 Q30 -30 36 -22 Q30 -22 31 -18 Q24 -18 22 -14 Q18 -18 12 -16 Q6 -18 0 -14 Q-6 -14 -9 -8 Q-12 -4 -15 2 Z" fill="url(#${p}hairG)"/>`;
   s += `<clipPath id="${p}hairC"><path d="M-15 2 Q-20 -18 -8 -28 Q4 -36 20 -32 Q30 -30 36 -22 Q30 -22 31 -18 Q24 -18 22 -14 Q18 -18 12 -16 Q6 -18 0 -14 Q-6 -14 -9 -8 Q-12 -4 -15 2 Z"/></clipPath><g clip-path="url(#${p}hairC)">` + Array.from({ length: 26 }, (_, k) => { const t = k / 25, x0 = -14 + t * 18, y0 = -6 - t * 22 + (k % 3), l = 22 + (k % 5) * 3; return `<path d="M${f(x0)} ${f(y0)} Q${f(x0 + l * 0.5)} ${f(y0 - 7 + t * 3)} ${f(x0 + l)} ${f(y0 - 2 + t * 6)}" stroke="${k % 3 ? '#0e0805' : '#6a4a32'}" stroke-width="${k % 3 ? 0.5 : 0.7}" fill="none" opacity="${k % 3 ? 0.55 : 0.8}"/>`; }).join('') + '</g>';
   s += `<path d="M-6 -28 Q8 -34 24 -28" stroke="#9a7458" stroke-width="1.4" fill="none" opacity=".55"/><path d="M-12 -10 Q-10 -20 -2 -24" stroke="#8a6a50" stroke-width=".9" fill="none" opacity=".5"/>`;
   // mèches qui retombent sur le front
-  s += `<path d="M-11 -12 Q-17 -4 -15 4 Q-12 -4 -7 -9 Z M-4 -15 Q-9 -6 -7 0 Q-4 -7 0 -11 Z" fill="#1a110a"/>`;
+  s += `<path d="M-16 4 Q-20 -12 -12 -20 Q-4 -24 6 -20 Q2 -16 0 -12 Q-4 -14 -8 -10 Q-12 -4 -12 6 Z" fill="url(#${p}hairG)"/><path d="M-11 -12 Q-17 -4 -15 6 Q-12 -4 -7 -9 Z M-4 -15 Q-9 -6 -7 0 Q-4 -7 0 -11 Z M2 -14 Q0 -8 2 -4 Q4 -9 7 -12 Z" fill="#1a110a"/>`;
   s += `<path d="M-10 -14 Q-16 -6 -14 2 Q-12 -6 -8 -10 Z M-4 -16 Q-8 -8 -6 -2 Q-4 -8 -1 -12 Z" fill="${hair}"/>`;
   s += `<path d="M-24 92 Q0 98 24 92 L24 100 Q0 106 -24 100 Z" fill="#5a3a22"/><rect x="-4" y="93" width="8" height="7" fill="#c9a24a"/>`;
   s += `</g>`;
