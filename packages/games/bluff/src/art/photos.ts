@@ -27,14 +27,12 @@ export function CONDOR(p) {
   // l'oiseau d'or mécanique, ailes déployées
   s += `<g transform="translate(138 52) rotate(-8)"><path d="M0 0 Q-26 -12 -54 -4 Q-30 -2 -18 6 Q-34 8 -46 16 Q-20 12 -6 10 Z" fill="url(#${p}gold)"/><path d="M0 0 Q26 -14 52 -10 Q30 -4 18 4 Q32 8 42 14 Q18 12 6 10 Z" fill="url(#${p}gold)"/><path d="M-8 4 Q0 -4 10 2 Q14 8 6 12 Q-4 14 -8 4 Z" fill="#c8962a"/><path d="M10 2 Q16 -2 20 2 L14 5 Z" fill="#8a5a10"/><circle cx="12" cy="1.6" r=".9" fill="#2a1a08"/>${[-40, -30, -20, 20, 30, 40].map((x) => `<path d="M${x} ${Math.abs(x) * -0.14} l${x < 0 ? 3 : -3} 9" stroke="#8a5a10" stroke-width=".6"/>`).join('')}<path d="M-46 -3 Q-20 -10 0 0" stroke="#fff6c8" stroke-width="1" fill="none" opacity=".8"/></g>`;
   s += `<g filter="url(#${p}glow)"><path d="M100 46 l1.4 4 l4 1.4 l-4 1.4 l-1.4 4 l-1.4 -4 l-4 -1.4 l4 -1.4 Z" fill="#fff"/></g>`;
-  // le garçon, de trois quarts, cheveux au vent
+  // le garçon, de trois quarts, cheveux mi-longs
   const hair = '#22160f';
   s += `<g transform="translate(78 142) scale(2.3)">`;
-  s += `<path d="M-12 -10 Q-8 -30 8 -30 Q24 -30 34 -22 Q26 -20 30 -14 Q38 -12 42 -4 Q32 -6 30 -2 Q36 4 36 12 Q28 6 22 8 Q24 16 18 22 L14 2 Z" fill="${hair}"/>`;
   s += G.torso({ top: '#f3efe6', kind: 'tee', trim: '#c9c2b2' }).replace('<path d="M-7.6 28.6', '<path d="M-6 28 L0 44 L6 28 Z" fill="#d9a87e"/><path d="M-7.6 28.6');
   s += G.arm({ top: '#f3efe6', kind: 'tee', skin: '#d9a87e' }, -1, 'down') + G.arm({ top: '#f3efe6', kind: 'tee', skin: '#d9a87e' }, 1, 'down');
-  s += G.head({ skin: '#dcaa80', hair, style: 'aucun', eyes: '#2a1a10', brows: 'frown', mouth: 'neutral', turn: -0.35 });
-  s += `<path d="M-14 0 Q-17 -24 0 -26 Q14 -27 22 -20 Q14 -18 10 -14 Q14 -10 12 -4 Q8 -12 2 -14 Q4 -8 0 -6 Q-2 -12 -8 -12 Q-10 -6 -14 0 Z" fill="${hair}"/><path d="M-6 -22 Q8 -26 20 -20 M-10 -14 Q0 -20 12 -16" stroke="#4a3426" stroke-width=".8" fill="none"/>`;
+  s += G.head({ skin: '#dcaa80', hair, style: 'mi-long', eyes: '#2a1a10', brows: 'frown', mouth: 'neutral', turn: -0.35 });
   s += `<path d="M-24 92 Q0 98 24 92 L24 100 Q0 106 -24 100 Z" fill="#5a3a22"/><rect x="-4" y="93" width="8" height="7" fill="#c9a24a"/>`;
   s += `</g>`;
   return card(p, 5101, s + G.defs(), { grain: 0.12 });

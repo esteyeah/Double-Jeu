@@ -700,7 +700,7 @@ export function IMMEUBLE(p) {
   // l'immeuble et ses voisins
   s += `<rect x="0" y="120" width="26" height="160" fill="#14141c"/><rect x="176" y="100" width="24" height="180" fill="#14141c"/>`;
   s += `<rect x="30" y="40" width="140" height="240" fill="url(#${p}facade)"/><rect x="26" y="34" width="148" height="8" fill="#4a4a5a"/><rect x="90" y="20" width="20" height="14" fill="#2a2a34"/>`;
-  for (let row = 0; row < 11; row++) for (let k = 0; k < 6; k++) {
+  for (let row = 0; row < 10; row++) for (let k = 0; k < 6; k++) {
     const x = 40 + k * 21.6, y = 52 + row * 19.6, v = r();
     const fill = v < 0.38 ? `url(#${p}chaud)` : v < 0.46 ? `url(#${p}tele)` : '#14161e';
     s += `<rect x="${f(x)}" y="${f(y)}" width="14" height="12" fill="${fill}"/>`;
@@ -710,7 +710,7 @@ export function IMMEUBLE(p) {
     s += `<rect x="${f(x - 1)}" y="${f(y + 12)}" width="16" height="1.6" fill="#4a4a5a"/>`;
   }
   // la porte d'entrée et le trottoir
-  s += `<rect x="86" y="256" width="28" height="24" fill="url(#${p}chaud)" opacity=".85"/><path d="M100 256 V280" stroke="#3a3a4a" stroke-width="1.4"/><rect x="0" y="274" width="200" height="6" fill="#2a2a34"/><path d="M12 274 V236" stroke="#3a3a44" stroke-width="2"/><circle cx="12" cy="234" r="4" fill="#ffe8a8" filter="url(#${p}glow)"/>`;
+  s += `<rect x="82" y="250" width="36" height="24" fill="#2a2a34"/><rect x="86" y="254" width="28" height="20" fill="#ffe0a0"/><path d="M100 254 V274" stroke="#3a3a4a" stroke-width="1.6"/><rect x="80" y="246" width="40" height="5" fill="#4a4a5a"/><rect x="0" y="274" width="200" height="6" fill="#2a2a34"/><path d="M12 274 V236" stroke="#3a3a44" stroke-width="2"/><circle cx="12" cy="234" r="4" fill="#ffe8a8" filter="url(#${p}glow)"/>`;
   return card(p, 9717, s, { grain: 0.14 });
 }
 
