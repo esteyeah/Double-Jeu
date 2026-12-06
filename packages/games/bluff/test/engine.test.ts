@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyMove, seededRng, type PlayerInfo } from '@arcade/game-sdk';
-import { CARD_COUNT, CUSTOM_CARDS, PHOTO_CARDS, QUESTIONS, bluff, isTruth, type FsState } from '../src';
-import { CARD_TOTAL, PERSO_IDS, cardInfo, cardSvg } from '../src/art';
+import { CARD_COUNT, CUSTOM_CARDS, NEUTRE_CARDS, PHOTO_CARDS, QUESTIONS, bluff, isTruth, type FsState } from '../src';
+import { CARD_TOTAL, NEUTRE_IDS, PERSO_IDS, cardInfo, cardSvg } from '../src/art';
 import { CONTE_COUNT, CONTE_PLAN } from '../src/art/conte';
 
 const players = (n: number): PlayerInfo[] => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `J${i}`, isBot: false }));
@@ -19,9 +19,9 @@ describe('Trompe-l’Œil', () => {
     expect(new Set(QUESTIONS.map((q) => q.q)).size).toBe(QUESTIONS.length);
   });
 
-  it('198 illustrations, toutes différentes, dans les cinq styles', () => {
+  it('199 illustrations, toutes différentes, dans les cinq styles', () => {
     expect(CARD_TOTAL).toBe(CARD_COUNT);
-    expect(CARD_COUNT).toBe(198);
+    expect(CARD_COUNT).toBe(199);
     const count: Record<string, number> = {};
     const svgs = new Set<string>();
     for (let i = 0; i < CARD_COUNT; i++) {
@@ -34,7 +34,7 @@ describe('Trompe-l’Œil', () => {
       for (const m of svg.matchAll(/id="([^"]+)"/g)) expect(m[1]!.startsWith(`t${i}-`)).toBe(true);
       svgs.add(svg.replace(new RegExp(`t${i}-`, 'g'), ''));
     }
-    expect(count).toEqual({ conte: 89, abstrait: 32, collage: 30, papier: 8, illustration: 39 });
+    expect(count).toEqual({ conte: 89, abstrait: 32, collage: 30, papier: 8, illustration: 40 });
     // dans le style conte, chaque sujet généré n'apparaît qu'une seule fois
     expect(new Set(Array.from({ length: CONTE_COUNT }, (_, i) => CONTE_PLAN[i]!.hero)).size).toBe(CONTE_COUNT);
     expect(svgs.size).toBe(CARD_COUNT);
@@ -65,6 +65,15 @@ describe('Trompe-l’Œil', () => {
         void truth;
       }
     }
+  });
+
+  it('Images (sans perso) : pas de cartes tirées des photos de la bande', () => {
+    expect(NEUTRE_CARDS).toEqual(NEUTRE_IDS);
+    const s = bluff.setup(players(5), { mode: 'neutre', turns: 1, questions: 5 }, seededRng(7));
+    const all = [...s.deck, ...Object.values(s.hands).flat()];
+    expect(all.length).toBe(NEUTRE_CARDS.length);
+    for (const c of all) expect(NEUTRE_CARDS).toContain(c);
+    expect(all).toContain(PHOTO_CARDS[0]);
   });
 
   it('isTruth reconnaît la vraie réponse sous d’autres formes', () => {

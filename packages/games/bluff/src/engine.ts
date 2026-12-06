@@ -1,6 +1,6 @@
 import type { GameMeta, GameModule, PlayerId, PlayerInfo, Rng } from '@arcade/game-sdk';
 import { norm } from '@arcade/echo';
-import { CARD_COUNT, HAND, PHOTO_CARDS, CUSTOM_CARDS } from './cards';
+import { CARD_COUNT, HAND, PHOTO_CARDS, CUSTOM_CARDS, NEUTRE_CARDS } from './cards';
 import { QUESTIONS } from './questions';
 import { configSchema, moveSchema, type FsConfig, type FsMove, type FsView, type Mode, type Phase } from './shared';
 
@@ -59,7 +59,8 @@ export const bluffMeta: GameMeta = {
       label: 'Variante',
       choices: [
         { value: 'images', label: 'Images', hint: 'Un conteur décrit une image en un mot ou une phrase, les autres glissent une image qui colle, puis on retrouve la sienne.' },
-        { value: 'perso', label: 'Photos perso', hint: 'Comme Images, mais seulement avec les cartes faites pour vous, d’après vos photos et vos idées (62 cartes, main de 6).' },
+        { value: 'neutre', label: 'Images (sans perso)', hint: 'Comme Images, sans les cartes tirées de vos photos : pour jouer avec des gens qui ne vous connaissent pas.' },
+        { value: 'perso', label: 'Photos perso', hint: 'Comme Images, mais seulement avec les cartes faites pour vous, d’après vos photos et vos idées (64 cartes, main de 6).' },
         { value: 'questions', label: 'Questions', hint: 'Une question peu connue : chacun invente une fausse réponse, puis on vote pour la vraie.' },
       ],
     },
@@ -119,6 +120,7 @@ function drawCard(s: { deck: number[]; discard: number[] }, rng: Rng): number {
  * cartes faites sur mesure. Il faut au moins `joueurs × main` cartes pour que le paquet tourne.
  */
 export function buildDeck(mode: FsState['mode'], players: number, rng: Rng): { deck: number[]; hand: number } {
+  if (mode === 'neutre') return { deck: rng.shuffle([...NEUTRE_CARDS]), hand: HAND };
   if (mode !== 'perso') return { deck: rng.shuffle(Array.from({ length: CARD_COUNT }, (_, i) => i)), hand: HAND };
   const hand = PHOTO_CARDS.length >= players * HAND * 1.25 ? HAND : PHOTO_CARDS.length >= players * 4 ? 4 : 3;
   let deck = rng.shuffle([...PHOTO_CARDS]);

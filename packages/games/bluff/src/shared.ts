@@ -2,12 +2,12 @@ import { z } from 'zod';
 import type { PlayerId } from '@arcade/game-sdk';
 
 /** images : tout le paquet ; perso : seulement les cartes tirées de vos photos ; questions : bluff écrit. */
-export type Mode = 'images' | 'perso' | 'questions';
+export type Mode = 'images' | 'neutre' | 'perso' | 'questions';
 /** images : tell → pick → vote → reveal ; questions : write → vote → reveal. */
 export type Phase = 'tell' | 'pick' | 'write' | 'vote' | 'reveal' | 'over';
 
 export const configSchema = z.object({
-  mode: z.enum(['images', 'perso', 'questions']),
+  mode: z.enum(['images', 'neutre', 'perso', 'questions']),
   /** Images : nombre de fois où chacun sera conteur. */
   turns: z.union([z.literal(1), z.literal(2)]),
   /** Questions : nombre de questions de la partie. */

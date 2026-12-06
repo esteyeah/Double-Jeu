@@ -574,11 +574,12 @@ export function SINGE_BAR(p) {
   s += `<circle cx="150" cy="40" r="60" fill="url(#${p}neon)"/><path d="M128 30 q10 -14 20 0 q10 14 20 0" stroke="#ff5ab8" stroke-width="2.4" fill="none" filter="url(#${p}glow)"/>`;
   s += [64, 100].map((y) => `<rect x="0" y="${y}" width="200" height="3" fill="#8a5a34"/>${Array.from({ length: 14 }, (_, k) => `<rect x="${6 + k * 14}" y="${y - 22 + (k % 3) * 2}" width="7" height="${22 - (k % 3) * 2}" rx="2" fill="${pick(r, ['#3a6a3a', '#8a3a1a', '#c8a040', '#3a4a8a', '#d8d8e0'])}" opacity=".8"/>`).join('')}`).join('');
   // la dame, sur son téléphone, l'air totalement ailleurs
-  s += G.person({ x: 150, y: 120, k: 0.56, skin: '#f0c8a8', hair: '#2a1a10', style: 'long', eyes: '#3a2a1a', mouth: 'neutral', brows: 'frown', tired: true, turn: 0.4, top: '#c81a4a', kind: 'tee', armL: 'chest', armR: 'chest', legs: 'none', shadow: false });
+  s += G.person({ x: 150, y: 120, k: 0.56, skin: '#f0c8a8', hair: '#2a1a10', style: 'long', eyes: '#3a2a1a', mouth: 'neutral', brows: 'frown', tired: true, turn: 0.4, top: '#c81a4a', kind: 'tee', armL: 'chest', armR: 'chest', pants: true, bottoms: '#1a1a2a', shoes: '#141414', legs: 'stand', shadow: false });
   s += `<g transform="translate(150 158) rotate(-8)"><rect x="-6" y="-10" width="12" height="20" rx="2" fill="#141418"/><rect x="-5" y="-8.6" width="10" height="16" fill="#6ac8ff"/><path d="M-3 -5 h6 M-3 -2 h4 M-3 1 h6" stroke="#fff" stroke-width=".8"/></g><path d="M140 100 L160 100 L156 150 L144 150 Z" fill="#6ac8ff" opacity=".08"/>`;
   s += `<text x="174" y="104" font-family="Arial" font-size="9" fill="#fff" opacity=".85">…</text>`;
   // le singe : épaules massives, mâchoire bien carrée, bière à la main
   s += `<g transform="translate(66 140)">`;
+  s += `<path d="M-24 76 L-28 124 H-12 L-8 80 M24 76 L28 124 H12 L8 80" fill="url(#${p}poil)"/><path d="M-30 120 h20 v6 h-22 Z M10 120 h20 l2 6 h-22 Z" fill="#3a2a20"/><ellipse cy="128" rx="40" ry="4" fill="#000" opacity=".3"/>`;
   s += `<path d="M-44 80 Q-50 30 -30 12 Q0 0 30 12 Q48 30 44 80 Z" fill="url(#${p}poil)"/>`;
   s += `<path d="M-36 20 Q-58 40 -52 70 L-40 72 Q-40 48 -28 34 Z" fill="url(#${p}poil)"/>`;
   s += `<path d="M28 24 Q46 30 54 14 L46 6 Q40 18 26 14 Z" fill="url(#${p}poil)"/><ellipse cx="52" cy="10" rx="7" ry="6" fill="url(#${p}peau)"/>`;
@@ -587,15 +588,38 @@ export function SINGE_BAR(p) {
   s += `<path d="M-22 -10 Q-24 -40 0 -42 Q24 -40 22 -10 Z" fill="url(#${p}poil)"/>`;
   s += `<path d="M-16 -26 Q0 -30 16 -26 L18 -14 H-18 Z" fill="url(#${p}peau)"/><path d="M-18 -26 Q0 -32 18 -26" stroke="#2a1a10" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
   s += `<circle cx="-7" cy="-21" r="2.4" fill="#1a0e08"/><circle cx="7" cy="-21" r="2.4" fill="#1a0e08"/><circle cx="-6.2" cy="-21.8" r=".7" fill="#fff"/><circle cx="7.8" cy="-21.8" r=".7" fill="#fff"/>`;
-  s += `<path d="M-24 -14 H24 V10 Q24 16 18 16 H-18 Q-24 16 -24 10 Z" fill="url(#${p}peau)"/><path d="M-24 4 H24" stroke="#5a3a2a" stroke-width=".8" opacity=".5"/>`;
+  s += `<path d="M-20 -14 H20 Q22 2 18 10 Q14 15 0 15 Q-14 15 -18 10 Q-22 2 -20 -14 Z" fill="url(#${p}peau)"/><path d="M-14 11 Q0 14 14 11" stroke="#5a3a2a" stroke-width=".8" opacity=".4" fill="none"/>`;
   s += `<ellipse cx="-4" cy="-10" rx="2" ry="1.4" fill="#2a1a10"/><ellipse cx="4" cy="-10" rx="2" ry="1.4" fill="#2a1a10"/>`;
   s += `<path d="M-14 0 Q0 8 14 0 Q0 4 -14 0 Z" fill="#2a0e0a"/><path d="M-10 1.4 H10" stroke="#f4f0e0" stroke-width="1.6"/>`;
-  s += `<path d="M-24 -10 Q-30 -6 -26 2 M24 -10 Q30 -6 26 2" stroke="#9a7058" stroke-width="5" fill="none" stroke-linecap="round"/></g>`;
+  s += `<path d="M-22 -12 Q-27 -8 -23 -2 M22 -12 Q27 -8 23 -2" stroke="#9a7058" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
   // la bulle de drague
   s += `<path d="M76 62 Q76 44 104 44 Q132 44 132 62 Q132 80 104 80 L92 80 L84 90 L86 78 Q76 74 76 62 Z" fill="#fff"/><text x="104" y="60" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#2a1a2a">Tu viens</text><text x="104" y="71" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#2a1a2a">souvent ici ?</text>`;
-  // le comptoir
-  s += `<path d="M-10 230 H210 V290 H-10 Z" fill="url(#${p}comptoir)"/><path d="M-10 230 H210" stroke="#a86a3a" stroke-width="3"/><g transform="translate(168 226)"><path d="M-5 -16 L-4 0 H4 L5 -16 Z" fill="#ff5ab8" opacity=".7"/><path d="M0 -16 V-26" stroke="#fff" stroke-width=".8"/><circle cy="-10" r="1.6" fill="#3ad06a"/></g>`;
+  // le sol et la table haute entre eux deux
+  s += `<path d="M-10 268 H210 V290 H-10 Z" fill="#1a0e14"/><path d="M-10 268 H210" stroke="#4a2a3a" stroke-width="2"/><ellipse cx="116" cy="206" rx="22" ry="5" fill="url(#${p}comptoir)"/><path d="M116 210 V266" stroke="#2a1a0a" stroke-width="4"/><ellipse cx="116" cy="267" rx="12" ry="3" fill="#2a1a0a"/><g transform="translate(124 202)"><path d="M-5 -16 L-4 0 H4 L5 -16 Z" fill="#ff5ab8" opacity=".7"/><path d="M0 -16 V-26" stroke="#fff" stroke-width=".8"/><circle cy="-10" r="1.6" fill="#3ad06a"/></g>`;
   return card(p, 9212, s + G.defs(), { grain: 0.16 });
 }
 
-export const DEMANDES = { COEUR_MAIN, TROIS_POMMES, PIEDS_PLAT, PETANQUE, HALLOWEEN, BILLES, COSTUME, MUR_JAUNE, POSTE, VILLAGE, MAIRIE, ARENE, EVASION, DESERT_LABO, SOIREE, JONGLE, SNACK, PARESSEUX, TIFO, PORT, CADRES, SQUELETTE, SINGE_BAR };
+/* ───────────── Le billard : la queue, la bille blanche, le coup qui part ───────────── */
+export function BILLARD(p) {
+  const r = rng(9313);
+  let s = `<defs>${lin(p, 'bg', ['#140c08', '#2a1a10'])}${rad(p, 'lamp', ['#fff4c8@.55', '#fff4c8@0'], '50%', '35%', '65%')}${rad(p, 'tapis', ['#2aa85a', '#1a7a3a', '#0e4a22'], '50%', '45%', '75%')}${lin(p, 'bois', ['#8a4a1e', '#4a220a'])}${lin(p, 'queue', ['#f4e0b0', '#c8945a', '#2a1a10'], 1, 0)}</defs><rect width="200" height="280" fill="url(#${p}bg)"/>`;
+  // la lampe au-dessus
+  s += `<path d="M100 0 V24" stroke="#3a3a3a" stroke-width="1.4"/><path d="M70 40 Q100 18 130 40 Z" fill="#1a5a2a"/><path d="M70 40 H130" stroke="#c8a040" stroke-width="1.6"/><ellipse cx="100" cy="41" rx="18" ry="2" fill="#fff8d8" filter="url(#${p}glow)"/>`;
+  // la table en perspective
+  s += `<path d="M24 92 H176 L198 250 H2 Z" fill="url(#${p}bois)"/><path d="M34 100 H166 L184 240 H16 Z" fill="url(#${p}tapis)"/><rect width="200" height="280" fill="url(#${p}lamp)"/>`;
+  s += [[34, 100], [166, 100], [184, 240], [16, 240], [25, 170], [175, 170]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="4" fill="#050302"/>`).join('');
+  s += `<path d="M40 216 H160" stroke="#fff" stroke-width=".5" opacity=".3"/><circle cx="100" cy="216" r="1.2" fill="#fff" opacity=".5"/>${[60, 80, 120, 140].map((x) => `<circle cx="${x}" cy="97" r="1" fill="#f4e0b0"/>`).join('')}`;
+  // le triangle de billes
+  const bille = (x, y, c, n, R = 6.4) => `<g transform="translate(${f(x)} ${f(y)})"><ellipse cy="${R * 0.8}" rx="${R}" ry="${R * 0.35}" fill="#000" opacity=".35"/><circle r="${R}" fill="${c}"/>${n ? `<circle r="${R * 0.48}" fill="#fff"/><text y="${R * 0.25}" text-anchor="middle" font-family="Arial" font-weight="700" font-size="${R * 0.7}" fill="#111">${n}</text>` : ''}<circle cx="${-R * 0.35}" cy="${-R * 0.4}" r="${R * 0.3}" fill="#fff" opacity=".7"/></g>`;
+  const cols = ['#f2c81a', '#1a4ac8', '#d42a2a', '#6a2a8a', '#f2721a', '#1a8a3a', '#8a1a1a', '#111', '#f2c81a', '#1a4ac8', '#d42a2a', '#6a2a8a', '#f2721a', '#1a8a3a', '#8a1a1a'];
+  let n = 0;
+  for (let row = 0; row < 5; row++) for (let k = 0; k <= row; k++) { const c = cols[n]; s += bille(100 + (k - row / 2) * 11, 150 - row * 9, c, n === 4 ? 8 : n + 1, 5.6 - row * 0.2); n++; }
+  // la blanche lancée et la queue
+  s += `<path d="M100 214 L100 168" stroke="#fff" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/>${bille(100, 214, '#f8f6ee', 0, 7)}`;
+  s += `<path d="M102 226 L140 290" stroke="#000" stroke-width="8" opacity=".25"/><path d="M100 224 L136 290" stroke="url(#${p}queue)" stroke-width="5" stroke-linecap="round"/><path d="M100 224 L102 228" stroke="#3a6ac8" stroke-width="5"/>`;
+  s += `<g transform="translate(176 262) rotate(-20)"><rect x="-6" y="-4" width="12" height="8" fill="#3a6ac8"/><path d="M-6 -4 L-4 -7 H4 L6 -4" fill="#5a8ae8"/></g>`;
+  s += Array.from({ length: 6 }, () => `<circle cx="${f(bt(r, 90, 110))}" cy="${f(bt(r, 160, 210))}" r=".6" fill="#fff" opacity=".4"/>`).join('');
+  return card(p, 9313, s, { grain: 0.12 });
+}
+
+export const DEMANDES = { COEUR_MAIN, TROIS_POMMES, PIEDS_PLAT, PETANQUE, HALLOWEEN, BILLES, COSTUME, MUR_JAUNE, POSTE, VILLAGE, MAIRIE, ARENE, EVASION, DESERT_LABO, SOIREE, JONGLE, SNACK, PARESSEUX, TIFO, PORT, CADRES, SQUELETTE, SINGE_BAR, BILLARD };
