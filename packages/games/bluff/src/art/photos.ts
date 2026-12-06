@@ -37,12 +37,14 @@ export function CONDOR(p) {
   s += G.arm({ top: '#f3efe6', kind: 'tee', skin: '#d9a87e' }, -1, 'down') + G.arm({ top: '#f3efe6', kind: 'tee', skin: '#d9a87e' }, 1, 'down');
   s += G.head({ skin: '#dcaa80', hair, style: 'mi-long', eyes: '#2a1a10', brows: 'frown', mouth: 'neutral', turn: -0.35 });
   // le dessus : volume arrondi, mèches souples rabattues vers l'arrière, reflets
+  s += `<g transform="translate(0 6) scale(1 .84)">`;
   s += `<path d="M-16 4 Q-24 -20 -10 -34 Q4 -44 22 -38 Q34 -34 38 -24 Q32 -23 34 -18 Q26 -16 23 -12 Q18 -17 12 -15 Q6 -18 0 -13 Q-6 -13 -9 -7 Q-12 -3 -16 4 Z" fill="url(#${p}hairG)"/>`;
   s += `<clipPath id="${p}hairC"><path d="M-16 4 Q-24 -20 -10 -34 Q4 -44 22 -38 Q34 -34 38 -24 Q32 -23 34 -18 Q26 -16 23 -12 Q18 -17 12 -15 Q6 -18 0 -13 Q-6 -13 -9 -7 Q-12 -3 -16 4 Z"/></clipPath><g clip-path="url(#${p}hairC)">` + Array.from({ length: 30 }, (_, k) => { const t = k / 29, x0 = -15 + t * 20, y0 = -6 - t * 28 + (k % 3), l = 20 + (k % 5) * 3, w = 3 + (k % 4); return `<path d="M${f(x0)} ${f(y0)} C${f(x0 + l * 0.3)} ${f(y0 - w - 3)} ${f(x0 + l * 0.6)} ${f(y0 + w)} ${f(x0 + l)} ${f(y0 - 2 + t * 4)}" stroke="${k % 3 ? '#0e0805' : '#6a4a32'}" stroke-width="${k % 3 ? 0.5 : 0.8}" fill="none" opacity="${k % 3 ? 0.55 : 0.8}"/>`; }).join('') + '</g>';
   s += `<path d="M-6 -28 Q8 -34 24 -28" stroke="#9a7458" stroke-width="1.4" fill="none" opacity=".55"/><path d="M-12 -10 Q-10 -20 -2 -24" stroke="#8a6a50" stroke-width=".9" fill="none" opacity=".5"/>`;
   // mèches qui retombent sur le front
-  s += `<path d="M-16 4 Q-20 -12 -12 -20 Q-4 -24 6 -20 Q2 -16 0 -12 Q-4 -14 -8 -10 Q-12 -4 -12 6 Z" fill="url(#${p}hairG)"/><path d="M-11 -12 Q-17 -4 -15 6 Q-12 -4 -7 -9 Z M-4 -15 Q-9 -6 -7 0 Q-4 -7 0 -11 Z M2 -14 Q0 -8 2 -4 Q4 -9 7 -12 Z" fill="#1a110a"/>`;
+  s += `<path d="M-16 0 Q-20 -14 -12 -21 Q-4 -25 6 -21 Q2 -17 0 -14 Q-4 -15 -8 -13 Q-12 -9 -13 -2 Z" fill="url(#${p}hairG)"/><path d="M-11 -14 Q-16 -8 -15 -2 Q-12 -8 -7 -11 Z M-4 -16 Q-8 -11 -7 -7 Q-4 -11 0 -13 Z M2 -15 Q0 -11 2 -8 Q4 -11 7 -13 Z" fill="#1a110a"/>`;
   s += `<path d="M-10 -14 Q-16 -6 -14 2 Q-12 -6 -8 -10 Z M-4 -16 Q-8 -8 -6 -2 Q-4 -8 -1 -12 Z" fill="${hair}"/>`;
+  s += `</g>`;
   s += `<path d="M-24 92 Q0 98 24 92 L24 100 Q0 106 -24 100 Z" fill="#5a3a22"/><rect x="-4" y="93" width="8" height="7" fill="#c9a24a"/>`;
   s += `</g>`;
   s += Array.from({ length: 10 }, (_, k) => { const y = bt(r, 60, 230), x = k % 2 ? bt(r, 0, 30) : bt(r, 150, 180); return `<path d="M${f(x)} ${f(y)} q8 -6 16 -2 t16 -2" stroke="#fff" stroke-width=".6" opacity=".35" fill="none"/>`; }).join('');

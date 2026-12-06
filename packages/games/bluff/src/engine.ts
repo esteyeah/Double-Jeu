@@ -59,7 +59,7 @@ export const bluffMeta: GameMeta = {
       label: 'Variante',
       choices: [
         { value: 'images', label: 'Images', hint: 'Un conteur décrit une image en un mot ou une phrase, les autres glissent une image qui colle, puis on retrouve la sienne.' },
-        { value: 'perso', label: 'Photos perso', hint: 'Comme Images, mais seulement avec les cartes tirées de vos propres photos (petite main de 3 ou 4 cartes ; au-delà de 4 joueurs, le paquet est complété par les autres cartes faites sur mesure).' },
+        { value: 'perso', label: 'Photos perso', hint: 'Comme Images, mais seulement avec les cartes faites pour vous, d’après vos photos et vos idées (62 cartes, main de 6).' },
         { value: 'questions', label: 'Questions', hint: 'Une question peu connue : chacun invente une fausse réponse, puis on vote pour la vraie.' },
       ],
     },
@@ -114,13 +114,13 @@ function drawCard(s: { deck: number[]; discard: number[] }, rng: Rng): number {
 }
 
 /**
- * Paquet et taille de main. Variante « photos perso » : uniquement les cartes tirées des photos
- * (main de 4, sinon 3) ; s'il n'y en a pas assez pour tout le monde, on complète avec les autres
+ * Paquet et taille de main. Variante « photos perso » : uniquement les cartes faites sur demande et d'après les photos
+ * (main normale s'il y a de quoi, sinon 4 ou 3) ; s'il n'y en a pas assez pour tout le monde, on complète avec les autres
  * cartes faites sur mesure. Il faut au moins `joueurs × main` cartes pour que le paquet tourne.
  */
 export function buildDeck(mode: FsState['mode'], players: number, rng: Rng): { deck: number[]; hand: number } {
   if (mode !== 'perso') return { deck: rng.shuffle(Array.from({ length: CARD_COUNT }, (_, i) => i)), hand: HAND };
-  const hand = PHOTO_CARDS.length >= players * 4 ? 4 : 3;
+  const hand = PHOTO_CARDS.length >= players * HAND * 1.25 ? HAND : PHOTO_CARDS.length >= players * 4 ? 4 : 3;
   let deck = rng.shuffle([...PHOTO_CARDS]);
   if (deck.length < players * hand) {
     const extra = rng.shuffle(CUSTOM_CARDS.filter((c) => !PHOTO_CARDS.includes(c)));

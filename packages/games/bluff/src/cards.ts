@@ -1,16 +1,19 @@
 /**
- * Paquet d'images de la variante Images : 197 illustrations originales en cinq styles
+ * Paquet d'images de la variante Images : 198 illustrations originales en cinq styles
  * (conte onirique, abstrait pictural, collage surréaliste, papier découpé, illustration), dessinées dans
  * `src/art` et affichées par `DreamCard`. Le moteur n'a besoin que de leur nombre.
  */
-export const CARD_COUNT = 197;
+export const CARD_COUNT = 198;
 export const HAND = 6;
 /** Les cartes du style « illustration », faites sur mesure, sont les dernières du paquet. */
 export const CUSTOM_FROM = 159;
-/** Parmi elles, les dernières sont tirées des photos envoyées : c'est le paquet « photos perso ». */
-export const PHOTO_FROM = 178;
 export const CUSTOM_CARDS = Array.from({ length: CARD_COUNT - CUSTOM_FROM }, (_, i) => CUSTOM_FROM + i);
-export const PHOTO_CARDS = Array.from({ length: CARD_COUNT - PHOTO_FROM }, (_, i) => PHOTO_FROM + i);
+/**
+ * Paquet « Photos perso » : toutes les cartes faites sur demande ou d'après vos photos et descriptions
+ * (sapin en cubes, Là-haut, l'évolution, le puzzle, l'horloge… et les cartes photo). Vérifié par les tests
+ * contre `PERSO_IDS` de `src/art`.
+ */
+export const PHOTO_CARDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 89, 90, 91, 92, 119, 120, 121, 122, 123, 151, 152, 153, ...Array.from({ length: CARD_COUNT - CUSTOM_FROM }, (_, i) => CUSTOM_FROM + i)];
 
 /** Petit générateur pseudo-aléatoire déterministe (mulberry32). */
 export function prng(seed: number): () => number {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyMove, seededRng, type PlayerInfo } from '@arcade/game-sdk';
 import { CARD_COUNT, CUSTOM_CARDS, PHOTO_CARDS, QUESTIONS, bluff, isTruth, type FsState } from '../src';
-import { CARD_TOTAL, cardInfo, cardSvg } from '../src/art';
+import { CARD_TOTAL, PERSO_IDS, cardInfo, cardSvg } from '../src/art';
 import { CONTE_COUNT, CONTE_PLAN } from '../src/art/conte';
 
 const players = (n: number): PlayerInfo[] => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `J${i}`, isBot: false }));
@@ -19,9 +19,9 @@ describe('Trompe-l’Œil', () => {
     expect(new Set(QUESTIONS.map((q) => q.q)).size).toBe(QUESTIONS.length);
   });
 
-  it('197 illustrations, toutes différentes, dans les cinq styles', () => {
+  it('198 illustrations, toutes différentes, dans les cinq styles', () => {
     expect(CARD_TOTAL).toBe(CARD_COUNT);
-    expect(CARD_COUNT).toBe(197);
+    expect(CARD_COUNT).toBe(198);
     const count: Record<string, number> = {};
     const svgs = new Set<string>();
     for (let i = 0; i < CARD_COUNT; i++) {
@@ -34,7 +34,7 @@ describe('Trompe-l’Œil', () => {
       for (const m of svg.matchAll(/id="([^"]+)"/g)) expect(m[1]!.startsWith(`t${i}-`)).toBe(true);
       svgs.add(svg.replace(new RegExp(`t${i}-`, 'g'), ''));
     }
-    expect(count).toEqual({ conte: 89, abstrait: 32, collage: 30, papier: 8, illustration: 38 });
+    expect(count).toEqual({ conte: 89, abstrait: 32, collage: 30, papier: 8, illustration: 39 });
     // dans le style conte, chaque sujet généré n'apparaît qu'une seule fois
     expect(new Set(Array.from({ length: CONTE_COUNT }, (_, i) => CONTE_PLAN[i]!.hero)).size).toBe(CONTE_COUNT);
     expect(svgs.size).toBe(CARD_COUNT);
@@ -42,15 +42,15 @@ describe('Trompe-l’Œil', () => {
 
   it('Photos perso : petit paquet, main réduite, le paquet tourne', () => {
     for (const style of CUSTOM_CARDS.map((c) => cardInfo(c).style)) expect(style).toBe('illustration');
-    expect(PHOTO_CARDS.length).toBeGreaterThanOrEqual(12);
+    expect(PHOTO_CARDS).toEqual(PERSO_IDS);
     for (const n of [3, 4, 8]) {
       let s = bluff.setup(players(n), { mode: 'perso', turns: 2, questions: 5 }, seededRng(10 + n));
-      const allowed = n <= 4 ? PHOTO_CARDS : CUSTOM_CARDS;
+      const allowed = PHOTO_CARDS;
       const all = [...s.deck, ...Object.values(s.hands).flat()];
       expect(new Set(all).size).toBe(all.length);
       for (const c of all) expect(allowed).toContain(c);
-      if (n === 3) expect(s.hand).toBe(4);
-      if (n === 8) expect(s.hand).toBe(3);
+      if (n === 3) expect(s.hand).toBe(6);
+      if (n === 8) expect(s.hand).toBe(6);
       // trois tours complets : les mains se remplissent toujours, sans doublon sur la table
       for (let t = 0; t < 3; t++) {
         const tt = teller(s);
