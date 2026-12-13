@@ -62,7 +62,7 @@ export interface MapData {
   missions: MissionData[];
 }
 
-export const MAP_IDS = ['europe', 'france', 'sud'] as const;
+export const MAP_IDS = ['europe', 'france', 'sud', 'rap'] as const;
 export type MapId = (typeof MAP_IDS)[number];
 
 export const configSchema = z.object({ map: z.enum(MAP_IDS) });
@@ -143,7 +143,7 @@ export const PLAYER_NAME = ['bleu', 'rouge', 'vert', 'jaune', 'violet'];
 
 /** Nombre de wagons par joueur selon la carte et la table. */
 export function wagonsFor(total: number, players: number): number {
-  return Math.max(14, Math.min(40, Math.round((total * 0.8) / players)));
+  return Math.max(14, Math.min(total >= 400 ? 50 : 40, Math.round((total * 0.8) / players)));
 }
 
 /** Façons de payer une voie avec une main donnée : couleur et nombre de locomotives. */

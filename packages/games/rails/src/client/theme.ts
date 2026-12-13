@@ -1,6 +1,6 @@
 /** Décor de Grandes Lignes : une ambiance par carte (Europe marine, France des stades, Pays du Sud carte postale). */
 export const RAILS_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&family=Baloo+2:wght@600;800&family=Pacifico&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&family=Baloo+2:wght@600;800&family=Pacifico&family=Bungee&family=Permanent+Marker&display=swap');
 .rl{position:relative;min-height:100dvh;display:flex;flex-direction:column;isolation:isolate;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.45;color:var(--ink);background:var(--bg);
   --bg:#0f1a33;--ink:#eef2fa;--muted:#a9b6cf;--panel:#16264a;--panel2:#1d3160;--line:rgba(201,209,224,.22);--accent:#E9A15B;--accent-ink:#1a1206;--map:#14213D;--title:'Space Grotesk',sans-serif;
   --color-fg:var(--ink);--color-muted:var(--muted);--color-accent:var(--accent);--color-bg:var(--bg);--color-surface:var(--panel);--color-surface-2:var(--panel2);--color-line:var(--line);color-scheme:dark}
@@ -10,6 +10,8 @@ export const RAILS_CSS = `
 .rl-top{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;padding-right:150px;border-bottom:1px solid var(--line);background:var(--panel)}
 .rl-brand{font-family:var(--title);font-weight:700;font-size:18px;letter-spacing:.02em;margin-right:6px;color:var(--accent)}
 .rl.sud .rl-brand{font-family:'Pacifico',cursive;font-weight:400}
+.rl.rap{--bg:#120c2c;--ink:#f4eeff;--muted:#a99bd6;--panel:#1a1240;--panel2:#241a55;--line:rgba(185,169,255,.25);--accent:#FF5FB8;--accent-ink:#1a0a24;--map:#1a1145;--title:'Bungee',sans-serif}
+.rl.rap .rl-brand{font-weight:400}
 .rl-p{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border-radius:999px;background:var(--panel2);border:2px solid transparent;font-size:12.5px;white-space:nowrap}
 .rl-p.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .rl-p .dot{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.85);flex:none}

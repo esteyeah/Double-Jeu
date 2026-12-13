@@ -57,7 +57,7 @@ export interface RailsState {
 export const railsMeta: GameMeta = {
   id: 'rails',
   name: 'Grandes Lignes',
-  tagline: 'Posez vos wagons, reliez vos destinations secrètes : Europe, France des stades ou Pays du Sud.',
+  tagline: 'Posez vos wagons, reliez vos destinations secrètes : Europe, France des stades, Pays du Sud ou Rap Tour.',
   minPlayers: 2,
   maxPlayers: 5,
   durationMinutes: [30, 75],
@@ -71,6 +71,7 @@ export const railsMeta: GameMeta = {
         { value: 'europe', label: 'Europe', hint: 'Lignes doubles, tunnels alpins et ferries.' },
         { value: 'france', label: 'France des stades', hint: 'De stade en stade, avec le coup de houle vers la Corse.' },
         { value: 'sud', label: 'Pays du Sud', hint: 'La Ciotat, Ceyreste, Cassis et les Calanques.' },
+        { value: 'rap', label: 'Rap Tour', hint: 'L’Archipel du Son : les artistes sont les gares, les clashs sont des tunnels.' },
       ],
     },
   ],

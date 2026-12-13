@@ -7,6 +7,7 @@ import { MAPS } from '../maps';
 import { BG as EU_BG, OVERLAY as EU_OV } from '../maps/europe';
 import { BG as FR_BG, OVERLAY as FR_OV } from '../maps/france';
 import { BG as SUD_BG, OVERLAY as SUD_OV } from '../maps/sud';
+import { BG as RAP_BG, OVERLAY as RAP_OV } from '../maps/rap';
 import {
   CARDS,
   CARD_HEX,
@@ -34,6 +35,7 @@ const ART: Record<MapId, { bg: string; ov: string; rx: number; stroke: string }>
   europe: { bg: EU_BG, ov: EU_OV, rx: 2, stroke: '#0B1428' },
   france: { bg: FR_BG, ov: FR_OV, rx: 3, stroke: '#F4F1E6' },
   sud: { bg: SUD_BG, ov: SUD_OV, rx: 4, stroke: '#FFF8EA' },
+  rap: { bg: RAP_BG, ov: RAP_OV, rx: 2, stroke: '#2A1B4A' },
 };
 
 const TrainGlyph = ({ size = 22, color = '#fff' }: { size?: number; color?: string }) => (
