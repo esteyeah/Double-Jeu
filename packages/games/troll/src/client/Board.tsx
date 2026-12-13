@@ -34,6 +34,9 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
   const canSee = view.phase === 'roles' && !!me && !view.done.includes(me) && !!role;
   const canVote = view.phase === 'vote' && !!me && !view.done.includes(me);
   const n = view.trollCount;
+  const secret = n === null;
+  const cap = view.maxTrolls;
+  const many = secret || n! > 1;
   const who = mode === 'hotseat' && me ? `${name(me)}, ` : '';
   const r = view.report;
 
@@ -50,7 +53,15 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
               Partie <b>{view.round}</b> / {view.rounds}
             </span>
             <span className="tr-chip">
-              <b>{n}</b> trolleur{n > 1 ? 's' : ''} parmi <b>{view.players.length}</b>
+              {secret ? (
+                <>
+                  <b>?</b> trolleur(s) parmi <b>{view.players.length}</b> — aléatoire
+                </>
+              ) : (
+                <>
+                  <b>{n}</b> trolleur{n! > 1 ? 's' : ''} parmi <b>{view.players.length}</b>
+                </>
+              )}
             </span>
           </div>
         </header>
@@ -101,7 +112,12 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
           <section className="tr-panel tr-act">
             <p>
               <b>Lancez votre partie de jeu vidéo !</b>
-              <small>Les joueurs normaux jouent pour gagner, le{n > 1 ? 's' : ''} trolleur{n > 1 ? 's' : ''} sabote{n > 1 ? 'nt' : ''} en douce. Quand c’est fini, dites comment ça s’est terminé.</small>
+              <small>
+                {secret
+                  ? 'Les joueurs normaux jouent pour gagner. Combien de trolleurs ? Peut-être plusieurs… peut-être aucun.'
+                  : `Les joueurs normaux jouent pour gagner, le${many ? 's' : ''} trolleur${many ? 's' : ''} sabote${many ? 'nt' : ''} en douce.`}{' '}
+                Quand c’est fini, dites comment ça s’est terminé.
+              </small>
             </p>
             {me && (
               <>
@@ -119,7 +135,8 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
         {canVote && (
           <section className="tr-panel">
             <div className="tr-kicker">
-              {who}qui {n > 1 ? `sont les ${n} trolleurs` : 'est le trolleur'} ?
+              {who}
+              {secret ? `qui a trollé ? (0 à ${cap} suspects, un innocent désigné coûte 1 point)` : `qui ${n! > 1 ? `sont les ${n} trolleurs` : 'est le trolleur'} ?`}
             </div>
             <div className="tr-pick">
               {view.players
@@ -132,7 +149,7 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
                       type="button"
                       className={`tr-opt${sel ? ' sel' : ''}`}
                       aria-pressed={sel}
-                      disabled={!sel && pick.length >= n}
+                      disabled={!sel && pick.length >= cap}
                       onClick={() => setPick((x) => (sel ? x.filter((y) => y !== p.id) : [...x, p.id]))}
                     >
                       {p.name}
@@ -141,8 +158,8 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
                 })}
             </div>
             <div className="tr-act">
-              <button className="tr-btn red" disabled={busy || pick.length !== n} onClick={() => send({ type: 'vote', targets: pick })}>
-                Désigner
+              <button className="tr-btn red" disabled={busy || (secret ? pick.length > cap : pick.length !== n)} onClick={() => send({ type: 'vote', targets: pick })}>
+                {secret && !pick.length ? 'Personne n’a trollé' : 'Désigner'}
               </button>
             </div>
           </section>
@@ -150,7 +167,10 @@ export function Table({ view, viewer, actingAs, mode, sendMove, plain }: Props &
 
         {r && (
           <section className="tr-panel">
-            <div className="tr-banner">{r.won ? 'L’équipe a gagné la partie' : 'L’équipe a perdu la partie'}</div>
+            <div className="tr-banner">
+              {r.won ? 'L’équipe a gagné la partie' : 'L’équipe a perdu la partie'}
+              {view.config.trolls === 'random' && <small style={{ display: 'block', fontSize: 14, opacity: 0.8 }}>{r.trolls.length ? `Il y avait ${r.trolls.length} trolleur${r.trolls.length > 1 ? 's' : ''}.` : 'Il n’y avait aucun trolleur !'}</small>}
+            </div>
             <div className="tr-rows">
               {view.players.map((p) => {
                 const isT = r.trolls.includes(p.id);

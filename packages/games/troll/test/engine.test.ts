@@ -40,6 +40,23 @@ describe('Le Trolleur', () => {
     expect(troll.result(s)).not.toBeNull();
   });
 
+  it('mode aléatoire : nombre secret, de 0 à plusieurs, vote libre', () => {
+    const counts = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) counts.add(troll.setup(players(7), { trolls: 'random', rounds: 1, allies: false }, seededRng(seed)).trolls.length);
+    expect([...counts].sort()).toEqual([0, 1, 2, 3]);
+    let s = troll.setup(players(5), { trolls: 'random', rounds: 1, allies: false }, seededRng(1));
+    const ids = s.players.map((p) => p.id);
+    expect(troll.view(s, ids[0]!).trollCount).toBeNull();
+    for (const id of ids) s = play(s, id, { type: 'seen' });
+    s = play(s, ids[0]!, { type: 'end', won: true });
+    expect(ok(s, ids[0]!, { type: 'vote', targets: [ids[1], ids[2], ids[3]] })).toBe(false);
+    for (const id of ids) s = play(s, id, { type: 'vote', targets: [] });
+    expect(s.phase).toBe('reveal');
+    expect(troll.view(s, ids[0]!).trollCount).toBe(s.trolls.length);
+    const normal = ids.find((id) => !s.trolls.includes(id))!;
+    expect(s.scores[normal]).toBe(s.trolls.length ? 1 : 2);
+  });
+
   it('limite le nombre de trolleurs à moins de la moitié de la table', () => {
     expect(trollsFor(4, 2)).toBe(1);
     expect(trollsFor(5, 2)).toBe(2);

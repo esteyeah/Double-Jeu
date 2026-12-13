@@ -32,6 +32,7 @@ export const trollMeta: GameMeta = {
         { value: 1, label: '1 trolleur' },
         { value: 2, label: '2 trolleurs', hint: 'À partir de 5 joueurs.' },
         { value: 3, label: '3 trolleurs', hint: 'À partir de 7 joueurs.' },
+        { value: 'random', label: 'Aléatoire', hint: 'De 0 à plusieurs trolleurs : personne ne sait combien.' },
       ],
     },
     {
@@ -56,6 +57,7 @@ export const trollMeta: GameMeta = {
     'Chacun pioche une carte en secret : une carte rouge « Trolleur », ou une carte « Joueur normal ».',
     'Lancez ensuite une vraie partie de jeu vidéo ensemble (n’importe lequel : foot, course, tir, battle royale…). Les joueurs normaux jouent pour gagner ; les trolleurs doivent faire perdre l’équipe sans se faire repérer.',
     'Partie finie ? Indiquez sur le site si l’équipe a gagné ou perdu, puis chacun désigne en secret le ou les joueurs qu’il soupçonne.',
+    'Mode aléatoire : le nombre de trolleurs est tiré au hasard à chaque partie (il peut n’y en avoir aucun !) et reste secret. Chacun désigne autant de suspects qu’il veut, ou personne ; un mauvais suspect coûte 1 point.',
     'Un trolleur est « cramé » si au moins la moitié des autres joueurs l’ont désigné.',
     'Joueur normal : +1 par trolleur bien désigné, +1 si l’équipe a gagné. Trolleur : +3 s’il n’est pas cramé, +1 si l’équipe a perdu.',
     'Les rôles sont redistribués à chaque partie. Le plus gros score à la fin gagne.',
@@ -65,9 +67,13 @@ export const trollMeta: GameMeta = {
 
 /** Nombre de trolleurs réellement distribués : toujours moins de la moitié de la table. */
 export const trollsFor = (players: number, wanted: number) => Math.max(1, Math.min(wanted, Math.floor((players - 1) / 2)));
+/** Nombre maximum de trolleurs en mode aléatoire. */
+export const maxTrolls = (players: number) => Math.max(1, Math.min(3, Math.floor((players - 1) / 2)));
+const isRandom = (c: TrollConfig) => c.trolls === 'random';
 
 function deal(s: TrollState, rng: Rng): TrollState {
-  const n = trollsFor(s.players.length, s.config.trolls);
+  const cap = maxTrolls(s.players.length);
+  const n = s.config.trolls === 'random' ? rng.int(cap + 1) : trollsFor(s.players.length, s.config.trolls);
   const trolls = rng.shuffle(s.players.map((p) => p.id)).slice(0, n);
   return { ...s, trolls, phase: 'roles', seen: [], won: null, votes: {}, report: null };
 }
@@ -82,7 +88,11 @@ function score(s: TrollState): TrollState {
     if (s.trolls.includes(id)) {
       gains[id] = (caught.includes(id) ? 0 : 3) + (s.won ? 0 : 1);
     } else {
-      gains[id] = (s.votes[id] ?? []).filter((v) => s.trolls.includes(v)).length + (s.won ? 1 : 0);
+      const mine = s.votes[id] ?? [];
+      const right = mine.filter((v) => s.trolls.includes(v)).length;
+      // Mode aléatoire : un innocent désigné coûte 1 point ; voir juste qu'il n'y avait personne en rapporte 1.
+      const guess = isRandom(s.config) ? Math.max(0, right - (mine.length - right)) + (!s.trolls.length && !mine.length ? 1 : 0) : right;
+      gains[id] = guess + (s.won ? 1 : 0);
     }
   }
   const scores = { ...s.scores };
@@ -102,7 +112,7 @@ export const troll: GameModule<TrollState, TrollMove, TrollView, TrollConfig> = 
   moveSchema,
 
   canStart(players, config) {
-    if (config.trolls > 1 && trollsFor(players, config.trolls) < config.trolls)
+    if (config.trolls !== 'random' && config.trolls > 1 && trollsFor(players, config.trolls) < config.trolls)
       return `Il faut au moins ${config.trolls * 2 + 1} joueurs pour ${config.trolls} trolleurs (sinon ils seraient trop nombreux).`;
     return null;
   },
@@ -146,7 +156,9 @@ export const troll: GameModule<TrollState, TrollMove, TrollView, TrollConfig> = 
         if (s.phase !== 'vote') return 'Ce n’est pas le moment de voter.';
         if (by in s.votes) return 'Tu as déjà voté.';
         const n = s.trolls.length;
-        if (move.targets.length !== n) return n === 1 ? 'Désigne un seul suspect.' : `Désigne ${n} suspects.`;
+        if (isRandom(s.config)) {
+          if (move.targets.length > maxTrolls(s.players.length)) return `Désigne au plus ${maxTrolls(s.players.length)} suspects.`;
+        } else if (move.targets.length !== n) return n === 1 ? 'Désigne un seul suspect.' : `Désigne ${n} suspects.`;
         if (new Set(move.targets).size !== move.targets.length) return 'Désigne des joueurs différents.';
         if (move.targets.includes(by)) return 'Tu ne peux pas te désigner toi-même.';
         if (!move.targets.every((t) => s.players.some((p) => p.id === t))) return 'Joueur inconnu.';
@@ -189,7 +201,8 @@ export const troll: GameModule<TrollState, TrollMove, TrollView, TrollConfig> = 
       players: s.players,
       round: s.round,
       rounds: s.config.rounds,
-      trollCount: s.trolls.length,
+      trollCount: isRandom(s.config) && !open ? null : s.trolls.length,
+      maxTrolls: isRandom(s.config) ? maxTrolls(s.players.length) : s.trolls.length,
       me:
         viewer && s.players.some((p) => p.id === viewer)
           ? {
