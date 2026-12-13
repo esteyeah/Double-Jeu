@@ -149,6 +149,23 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
     if (v.phase === 'over') sfx.fanfare();
   }, [v.phase]);
 
+  // Annonce du dernier tour, au moment où il se déclenche.
+  const last = v.lastTurns !== null && v.phase === 'play';
+  const trigger = last ? [...v.log].reverse().find((l) => l.t.includes('dernier tour')) : undefined;
+  const [lastPop, setLastPop] = useState(false);
+  const wasLast = useRef(last);
+  useEffect(() => {
+    if (last && !wasLast.current) {
+      setLastPop(true);
+      sfx.bell(0, 523, 0.14);
+      sfx.bell(0.25, 392, 0.14);
+      const t = window.setTimeout(() => setLastPop(false), 4500);
+      wasLast.current = last;
+      return () => window.clearTimeout(t);
+    }
+    wasLast.current = last;
+  }, [last]);
+
   const send = (m: RailsMove) => {
     sfx.click();
     sendMove(m);
@@ -206,6 +223,14 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
       </div>
       <div className="rl-main">
         <div className="rl-mapwrap">
+          {last && (
+            <div className={`rl-last ${myTurn ? 'me' : ''}`} role="status">
+              🚨 {myTurn ? 'C’est ton dernier tour !' : 'Dernier tour !'}{' '}
+              <span>
+                {trigger ? `${v.players[trigger.p]?.name} n’a presque plus de wagons. ` : ''}Chacun joue une dernière fois — encore {v.lastTurns} tour{v.lastTurns! > 1 ? 's' : ''}.
+              </span>
+            </div>
+          )}
           <div className="rl-zoom">
             <button type="button" onClick={() => setZoom((z) => Math.min(3, z + 0.4))} aria-label="Zoomer">
               +
@@ -259,7 +284,11 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
         <aside className="rl-side">
           <div className={`rl-status ${myTurn || v.offer ? 'me' : ''}`}>
             {status}
-            {v.lastTurns !== null && v.phase === 'play' && <div className="rl-hint">Derniers tours : il reste {v.lastTurns} tour{v.lastTurns > 1 ? 's' : ''}.</div>}
+            {last && (
+              <div className="rl-hint">
+                Dernier tour : encore {v.lastTurns} tour{v.lastTurns! > 1 ? 's' : ''} avant la fin.
+              </div>
+            )}
           </div>
 
           {v.phase === 'over' && v.final && <FinalTable v={v} map={map} />}
@@ -465,6 +494,18 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
             <button type="button" className="rl-btn ghost" onClick={() => setGare(null)}>
               Annuler
             </button>
+          </div>
+        </div>
+      )}
+
+      {lastPop && (
+        <div className="rl-lastpop" role="alert" onClick={() => setLastPop(false)}>
+          <div>
+            <b>Dernier tour !</b>
+            <span>
+              {trigger ? `${v.players[trigger.p]?.name} n’a plus que ${v.players[trigger.p]?.wagons} wagon${(v.players[trigger.p]?.wagons ?? 0) > 1 ? 's' : ''}.` : ''} Chaque joueur, lui compris,
+              joue encore un tour, puis on compte les points.
+            </span>
           </div>
         </div>
       )}

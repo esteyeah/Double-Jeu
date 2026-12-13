@@ -64,5 +64,15 @@ export const RAILS_CSS = `
 @keyframes rl-drop{from{transform:translateY(-14px);opacity:0}}
 .rl-target{animation:rl-pulse 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes rl-pulse{50%{opacity:.35}}
+.rl-last{position:sticky;top:0;left:0;z-index:3;margin:0;padding:8px 14px;text-align:center;font-family:var(--title);font-weight:700;font-size:16px;letter-spacing:.02em;color:#fff;background:linear-gradient(90deg,#b3241b,#e0542f,#b3241b);box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.rl-last span{font-family:'Inter',sans-serif;font-weight:500;font-size:13px;opacity:.95}
+.rl-last.me{animation:rl-blink 1.2s ease-in-out infinite}
+@keyframes rl-blink{50%{filter:brightness(1.25)}}
+.rl-lastpop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,0,0,.35);cursor:pointer;animation:rl-fade 4.5s ease both}
+.rl-lastpop>div{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:min(520px,92vw);padding:22px 28px;border-radius:20px;background:linear-gradient(160deg,#c0392b,#8f1a12);color:#fff;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);border:3px solid #fff;animation:rl-zoom .5s cubic-bezier(.2,1.6,.4,1) both}
+.rl-lastpop b{font-family:var(--title);font-size:42px;line-height:1.05;text-transform:uppercase;letter-spacing:.04em}
+.rl-lastpop span{font-size:15px}
+@keyframes rl-zoom{from{transform:scale(.4);opacity:0}}
+@keyframes rl-fade{0%,85%{opacity:1}100%{opacity:0}}
 .rl-hint{font-size:12px;color:var(--muted)}
 `;
