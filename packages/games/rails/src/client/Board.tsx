@@ -132,7 +132,11 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
   const offerKey = v.offer?.join(',') ?? '';
-  useEffect(() => setKeep(v.offer ? v.offer.slice() : []), [offerKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [offerMin, setOfferMin] = useState(false);
+  useEffect(() => {
+    setKeep(v.offer ? v.offer.slice() : []);
+    setOfferMin(false);
+  }, [offerKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Voies posées depuis le dernier affichage : petite animation.
   const prev = useRef<(number | null)[]>(v.owner);
@@ -180,9 +184,18 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
 
   const targets = new Set<string>();
   const missionList = v.missions ?? [];
+  const choosing = v.offer !== null && actingAs !== null && me !== null && v.players[me]?.id === actingAs;
+  // Missions tracées sur la carte (pointillés entre les deux villes) : celles proposées, ou celle survolée.
+  const traced: { m: number; n: number; on: boolean }[] = choosing
+    ? v.offer!.map((m, i) => ({ m, n: i + 1, on: hover === null ? keep.includes(m) : hover === m }))
+    : hover !== null
+      ? [{ m: hover, n: 0, on: true }]
+      : [];
   if (hover !== null) {
     const md = map.missions[hover];
     if (md) (targets.add(md.a), targets.add(md.b));
+  } else if (choosing) {
+    for (const m of keep) (targets.add(map.missions[m]!.a), targets.add(map.missions[m]!.b));
   } else for (const { m, done } of missionList) if (!done) (targets.add(map.missions[m]!.a), targets.add(map.missions[m]!.b));
 
   const cur = v.players[v.turn];
@@ -273,6 +286,27 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
                   ))}
             </g>
             <g style={{ pointerEvents: 'none' }}>
+              {traced.map(({ m, n, on }) => {
+                const md = map.missions[m]!;
+                const a = map.cities[md.a];
+                const b = map.cities[md.b];
+                if (!a || !b) return null;
+                return (
+                  <g key={m} opacity={on ? 1 : 0.45}>
+                    <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#1a1206" strokeWidth={on ? 7 : 5} strokeLinecap="round" opacity=".35" />
+                    <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#F2C94C" strokeWidth={on ? 4 : 3} strokeDasharray="10 7" strokeLinecap="round" />
+                    {n > 0 &&
+                      [a, b].map((p, k) => (
+                        <g key={k} transform={`translate(${p[0] + 16} ${p[1] + 16})`}>
+                          <circle r="10" fill="#F2C94C" stroke="#1a1206" strokeWidth="2" />
+                          <text y="4.5" textAnchor="middle" fontSize="13" fontWeight="800" fill="#1a1206" fontFamily="Inter,sans-serif">
+                            {n}
+                          </text>
+                        </g>
+                      ))}
+                  </g>
+                );
+              })}
               {[...targets].map((c) => {
                 const p = map.cities[c];
                 return p ? <circle key={c} className="rl-target" cx={p[0]} cy={p[1]} r={20} fill="none" stroke="#F2C94C" strokeWidth={4} /> : null;
@@ -358,7 +392,14 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
                 {v.missions.map(({ m, done }) => {
                   const md = map.missions[m]!;
                   return (
-                    <li key={m} className={`${done ? 'done' : ''} ${md.long ? 'long' : ''}`} onMouseEnter={() => setHover(m)} onMouseLeave={() => setHover(null)}>
+                    <li
+                      key={m}
+                      className={`${done ? 'done' : ''} ${md.long ? 'long' : ''} ${hover === m ? 'sel' : ''}`}
+                      onMouseEnter={() => setHover(m)}
+                      onMouseLeave={() => setHover(null)}
+                      onClick={() => setHover((h) => (h === m ? null : m))}
+                      title="Touche pour voir la mission sur la carte"
+                    >
                       <span>
                         {done ? '✅ ' : ''}
                         {md.a} → {md.b}
@@ -390,15 +431,25 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
         </aside>
       </div>
 
-      {v.offer && actingAs !== null && me !== null && v.players[me]?.id === actingAs && (
-        <div className="rl-modal">
-          <div className="rl-dlg">
-            <h3>Missions</h3>
+      {choosing && offerMin && (
+        <button type="button" className="rl-offer-pill" onClick={() => setOfferMin(false)}>
+          🎫 Choisir mes missions ({keep.length}/{v.offer!.length}) ▴
+        </button>
+      )}
+      {choosing && !offerMin && (
+        <div className="rl-offer">
+          <div>
+            <div className="rl-offer-head">
+              <h3>Missions</h3>
+              <button type="button" className="rl-btn ghost" onClick={() => (setHover(null), setOfferMin(true))} title="Réduire pour voir la carte">
+                Voir la carte ▾
+              </button>
+            </div>
             <p>
-              Garde au moins {v.minKeep} mission{v.minKeep > 1 ? 's' : ''}. Réussie : tu gagnes les points. Ratée : tu les perds.
+              Garde-en au moins {v.minKeep}. Réussie : +points, ratée : −points. Les numéros jaunes les situent sur la carte.
             </p>
             <ul className="rl-mis">
-              {v.offer.map((m) => {
+              {v.offer!.map((m) => {
                 const md = map.missions[m]!;
                 const on = keep.includes(m);
                 return (
@@ -410,7 +461,7 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
                     onMouseLeave={() => setHover(null)}
                   >
                     <span>
-                      {on ? '☑' : '☐'} {md.a} → {md.b}
+                      <b className="rl-num">{v.offer!.indexOf(m) + 1}</b> {on ? '☑' : '☐'} {md.a} → {md.b}
                       {md.long ? <small style={{ color: 'var(--muted)' }}> · grande ligne</small> : null}
                     </span>
                     <span className="rl-pts">{md.pts}</span>

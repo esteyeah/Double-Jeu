@@ -74,5 +74,13 @@ export const RAILS_CSS = `
 .rl-lastpop span{font-size:15px}
 @keyframes rl-zoom{from{transform:scale(.4);opacity:0}}
 @keyframes rl-fade{0%,85%{opacity:1}100%{opacity:0}}
+.rl-offer{position:fixed;left:12px;bottom:12px;z-index:40;width:min(420px,calc(100vw - 24px));max-height:min(62dvh,520px);overflow:auto;background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(6px);color:var(--ink);border:2px solid var(--accent);border-radius:16px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.rl-offer h3{font-family:var(--title);font-size:19px;margin:0}
+.rl-offer p{margin:4px 0 8px;color:var(--muted);font-size:12.5px}
+.rl-offer-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rl-offer-head .rl-btn{padding:6px 10px;font-size:13px}
+.rl-offer-pill{position:fixed;left:12px;bottom:12px;z-index:40;appearance:none;border:2px solid #fff;border-radius:999px;padding:10px 16px;font:700 14px 'Inter',sans-serif;background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer;animation:rl-blink 1.6s ease-in-out infinite}
+.rl-num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#F2C94C;color:#1a1206;font-size:12px;margin-right:2px}
+.rl-mis li.sel{outline:2px solid var(--accent)}
 .rl-hint{font-size:12px;color:var(--muted)}
 `;
