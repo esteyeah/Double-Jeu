@@ -13,6 +13,9 @@ import Chess3Classic from '@arcade/chess3/classic';
 import { compass } from '@arcade/compass';
 import CompassBoard, { skin as compassSkin } from '@arcade/compass/client';
 import CompassClassic from '@arcade/compass/classic';
+import { rails } from '@arcade/rails';
+import RailsBoard, { skin as railsSkin } from '@arcade/rails/client';
+import RailsClassic from '@arcade/rails/classic';
 import { court } from '@arcade/court';
 import CourtBoard, { skin as courtSkin } from '@arcade/court/client';
 import CourtClassic from '@arcade/court/classic';
@@ -112,6 +115,7 @@ const games: Record<string, ClientGame> = {
   gobe: { module: gobe, Board: GobeBoard, Classic: GobeClassic, immersive: gobeSkin, look: 'tavern' },
   vinyl: { module: vinyl, Board: VinylBoard, Classic: VinylClassic, immersive: vinylSkin, look: 'tavern' },
   compass: { module: compass, Board: CompassBoard, Classic: CompassClassic, immersive: compassSkin, look: 'explorer' },
+  rails: { module: rails, Board: RailsBoard, Classic: RailsClassic, immersive: railsSkin, look: 'explorer' },
 };
 
 export function getClientGame(id: string): ClientGame | undefined {
@@ -136,6 +140,14 @@ export interface CatalogEntry {
 
 /** Vitrine du hub : les jeux disponibles et ceux à venir. */
 export const catalog: CatalogEntry[] = [
+  {
+    id: 'rails',
+    name: 'Grandes Lignes',
+    tagline: 'Posez vos wagons et reliez vos destinations secrètes : Europe, France des stades ou Pays du Sud.',
+    players: '2–5',
+    ready: true,
+    accent: 'from-key/25 via-good/10',
+  },
   {
     id: 'reactor',
     name: 'Réacteur',

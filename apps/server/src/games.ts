@@ -18,6 +18,7 @@ import { demimot } from '@arcade/demimot';
 import { bluff } from '@arcade/bluff';
 import { gobe } from '@arcade/gobe';
 import { vinyl } from '@arcade/vinyl';
+import { rails } from '@arcade/rails';
 
 /** Registre des moteurs côté serveur. Ajouter un jeu = une ligne ici. */
 const registry: Record<string, AnyGameModule> = {
@@ -40,6 +41,7 @@ const registry: Record<string, AnyGameModule> = {
   [demimot.meta.id]: demimot,
   [bluff.meta.id]: bluff,
   [gobe.meta.id]: gobe,
+  [rails.meta.id]: rails,
 };
 
 export function getGame(id: string): AnyGameModule | undefined {

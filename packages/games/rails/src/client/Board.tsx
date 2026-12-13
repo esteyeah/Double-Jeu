@@ -1,0 +1,514 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { BoardProps } from '@arcade/game-sdk';
+import { sfx } from '@arcade/tabletop';
+import { MAPS } from '../maps';
+import { BG as EU_BG, OVERLAY as EU_OV } from '../maps/europe';
+import { BG as FR_BG, OVERLAY as FR_OV } from '../maps/france';
+import { BG as SUD_BG, OVERLAY as SUD_OV } from '../maps/sud';
+import {
+  CARDS,
+  CARD_HEX,
+  CARD_NAME,
+  PLAYER_HEX,
+  ROUTE_POINTS,
+  payOptions,
+  type Card,
+  type MapData,
+  type MapId,
+  type RailsMove,
+  type RailsView,
+  type RouteData,
+} from '../shared';
+import { RAILS_CSS } from './theme';
+
+export { skin } from './skin';
+
+type Props = BoardProps<RailsView, RailsMove>;
+
+const ART: Record<MapId, { bg: string; ov: string; rx: number; stroke: string }> = {
+  europe: { bg: EU_BG, ov: EU_OV, rx: 2, stroke: '#0B1428' },
+  france: { bg: FR_BG, ov: FR_OV, rx: 3, stroke: '#F4F1E6' },
+  sud: { bg: SUD_BG, ov: SUD_OV, rx: 4, stroke: '#FFF8EA' },
+};
+
+const TrainGlyph = ({ size = 22, color = '#fff' }: { size?: number; color?: string }) => (
+  <svg width={size} height={size * 0.7} viewBox="0 0 30 21" aria-hidden="true">
+    <path d="M3 4h15v10H3zM18 7h6l3 4v3h-9z" fill={color} opacity=".9" />
+    <circle cx="7" cy="17" r="2.6" fill={color} />
+    <circle cx="14" cy="17" r="2.6" fill={color} />
+    <circle cx="23" cy="17" r="2.6" fill={color} />
+  </svg>
+);
+
+function CardView({ c, n, onClick, off, title }: { c: Card | null; n?: number; onClick?: () => void; off?: boolean; title?: string }) {
+  if (!c) return <div className="rl-card empty" />;
+  const dark = c === 'W' || c === 'J';
+  return (
+    <button
+      type="button"
+      className={`rl-card ${c === 'L' ? 'loco' : ''} ${onClick && !off ? 'btn' : ''} ${off ? 'off' : ''}`}
+      style={{ background: CARD_HEX[c], color: dark ? '#222' : '#fff', textShadow: dark ? 'none' : undefined }}
+      onClick={off ? undefined : onClick}
+      disabled={!onClick || off}
+      title={title ?? CARD_NAME[c]}
+    >
+      <TrainGlyph color={dark ? '#333' : '#fff'} />
+      {n !== undefined ? n : ''}
+    </button>
+  );
+}
+
+const Chip = ({ c }: { c: Card }) => <span className={`rl-chip ${c === 'L' ? 'loco' : ''}`} style={{ background: CARD_HEX[c] }} title={CARD_NAME[c]} />;
+
+function routeOpen(v: RailsView, r: RouteData, p: number | null): boolean {
+  if (v.owner[r.id] !== null) return false;
+  if (r.twin !== null) {
+    const t = v.owner[r.twin];
+    if (t !== null && t !== undefined && (t === p || v.players.length <= 3)) return false;
+  }
+  return true;
+}
+
+function RouteShape({ r, v, map, me, can, onPick, fresh }: { r: RouteData; v: RailsView; map: MapData; me: number | null; can: boolean; onPick: () => void; fresh: boolean }) {
+  const own = v.owner[r.id];
+  const art = ART[v.map];
+  const w = map.wagonW;
+  const dead = own === null && !routeOpen(v, r, me) && !(me === null && r.twin !== null && v.owner[r.twin] !== null && v.players.length > 3);
+  const fill = own !== null && own !== undefined ? PLAYER_HEX[own]! : CARD_HEX[r.color];
+  const ferry = r.kind === 'f' || r.kind === 'h';
+  return (
+    <g className={`rl-route ${can ? 'can' : ''} ${dead ? 'dead' : ''} ${fresh ? 'claimed' : ''}`} onClick={can ? onPick : undefined}>
+      <title>{`${r.a} – ${r.b} · ${r.len} wagon${r.len > 1 ? 's' : ''}${r.kind === 't' ? ' · tunnel' : ''}${r.kind === 'f' ? ` · ferry (${r.locos} loco)` : ''}${r.kind === 'h' ? ' · coup de houle' : ''} · ${ROUTE_POINTS[r.len]} pts`}</title>
+      {r.slots.map(([x, y, a, len], i) => (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${a})`} className="rl-slot">
+          <rect
+            x={-len / 2}
+            y={-w / 2}
+            width={len}
+            height={w}
+            rx={art.rx}
+            fill={fill}
+            stroke={own !== null ? '#fff' : art.stroke}
+            strokeWidth={own !== null ? 2 : 1.6}
+            strokeDasharray={ferry && own === null ? '5 3' : undefined}
+          />
+          {own === null && ferry && i < r.locos && (
+            <g>
+              <circle r={w * 0.32} fill="#fff" opacity=".9" />
+              <circle r={w * 0.2} fill="#8E7CC3" />
+            </g>
+          )}
+          {own === null && r.kind === 'h' && i >= r.locos && (
+            <path d={`M${-len / 4} 0 q${len / 8} ${-w / 3} ${len / 4} 0 t${len / 4} 0`} fill="none" stroke="#fff" strokeWidth="1.6" opacity=".85" />
+          )}
+          {own !== null && own !== undefined && (
+            <g fill="rgba(255,255,255,.75)">
+              <rect x={-len / 2 + 3} y={-w / 2 + 2.5} width={len - 6} height={w * 0.28} rx="1.5" />
+              <circle cx={-len / 4} cy={w / 2 - 1} r={w * 0.16} fill="#111" />
+              <circle cx={len / 4} cy={w / 2 - 1} r={w * 0.16} fill="#111" />
+            </g>
+          )}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
+  const map = MAPS[v.map];
+  const art = ART[v.map];
+  const me = v.me;
+  const myTurn = me !== null && v.phase === 'play' && v.turn === me && actingAs !== null && v.players[me]?.id === actingAs;
+  const free = myTurn && !v.tunnel && !v.offer;
+  const hand = v.hand;
+  const [claim, setClaim] = useState<RouteData | null>(null);
+  const [keep, setKeep] = useState<number[]>([]);
+  const [hover, setHover] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const offerKey = v.offer?.join(',') ?? '';
+  useEffect(() => setKeep(v.offer ? v.offer.slice() : []), [offerKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Voies posées depuis le dernier affichage : petite animation.
+  const prev = useRef<(number | null)[]>(v.owner);
+  const fresh = useMemo(() => {
+    const s = new Set<number>();
+    v.owner.forEach((o, i) => o !== null && prev.current[i] === null && s.add(i));
+    return s;
+  }, [v.owner]);
+  useEffect(() => {
+    if (fresh.size) sfx.clank();
+    prev.current = v.owner;
+  }, [v.owner, fresh]);
+  useEffect(() => {
+    if (v.phase === 'over') sfx.fanfare();
+  }, [v.phase]);
+
+  const send = (m: RailsMove) => {
+    sfx.click();
+    sendMove(m);
+  };
+
+  const canClaim = (r: RouteData) =>
+    free && v.drew === 0 && me !== null && hand !== null && routeOpen(v, r, me) && v.players[me]!.wagons >= r.len && payOptions(r, hand).length > 0;
+
+  const targets = new Set<string>();
+  const missionList = v.missions ?? [];
+  if (hover !== null) {
+    const md = map.missions[hover];
+    if (md) (targets.add(md.a), targets.add(md.b));
+  } else for (const { m, done } of missionList) if (!done) (targets.add(map.missions[m]!.a), targets.add(map.missions[m]!.b));
+
+  const cur = v.players[v.turn];
+  const status =
+    v.phase === 'over'
+      ? 'Partie terminée'
+      : v.phase === 'pick'
+        ? v.offer
+          ? `Choisis tes missions (garde-en au moins ${v.minKeep})`
+          : `En attente : ${v.players.filter((_, i) => v.choosing[i]).map((p) => p.name).join(', ')} choisi${v.choosing.filter(Boolean).length > 1 ? 'ssent' : 't'} ses missions`
+        : myTurn
+          ? v.tunnel
+            ? 'Supplément à payer ?'
+            : v.offer
+              ? 'Trie tes nouvelles missions'
+              : v.drew
+                ? 'Prends une seconde carte'
+                : 'À toi : pioche, pose une voie ou prends des missions'
+          : `Au tour de ${cur?.name ?? '?'}`;
+
+  return (
+    <div className={`rl ${v.map}`}>
+      <style href="arcade-rails-v1" precedence="default">
+        {RAILS_CSS}
+      </style>
+      <div className="rl-top">
+        <span className="rl-brand">Grandes Lignes</span>
+        {v.players.map((p, i) => (
+          <span key={p.id} className={`rl-p ${v.phase === 'play' && v.turn === i ? 'on' : ''}`}>
+            <span className="dot" style={{ background: PLAYER_HEX[i] }} />
+            <b>{p.name}</b>
+            <span>{p.score} pts</span>
+            <small>
+              🚃{p.wagons} · 🂠{p.cards} · 🎫{p.missions}
+            </small>
+          </span>
+        ))}
+      </div>
+      <div className="rl-main">
+        <div className="rl-mapwrap">
+          <div className="rl-zoom">
+            <button type="button" onClick={() => setZoom((z) => Math.min(3, z + 0.4))} aria-label="Zoomer">
+              +
+            </button>
+            <button type="button" onClick={() => setZoom((z) => Math.max(1, z - 0.4))} aria-label="Dézoomer">
+              −
+            </button>
+          </div>
+          <svg
+            className="rl-map"
+            viewBox={`0 0 ${map.w} ${map.h}`}
+            style={{ width: `${zoom * 100}%`, maxWidth: zoom === 1 ? `calc((100dvh - 60px) * ${map.w / map.h})` : undefined, marginTop: -50 }}
+            role="img"
+            aria-label={`Carte ${map.name}`}
+          >
+            <g dangerouslySetInnerHTML={{ __html: art.bg }} />
+            <g>
+              {map.routes.map((r) => (
+                <RouteShape key={r.id} r={r} v={v} map={map} me={me} can={canClaim(r)} fresh={fresh.has(r.id)} onPick={() => (sfx.click(), setClaim(r))} />
+              ))}
+            </g>
+            <g style={{ pointerEvents: 'none' }} dangerouslySetInnerHTML={{ __html: art.ov }} />
+            <g style={{ pointerEvents: 'none' }}>
+              {[...targets].map((c) => {
+                const p = map.cities[c];
+                return p ? <circle key={c} className="rl-target" cx={p[0]} cy={p[1]} r={20} fill="none" stroke="#F2C94C" strokeWidth={4} /> : null;
+              })}
+            </g>
+          </svg>
+        </div>
+
+        <aside className="rl-side">
+          <div className={`rl-status ${myTurn || v.offer ? 'me' : ''}`}>
+            {status}
+            {v.lastTurns !== null && v.phase === 'play' && <div className="rl-hint">Derniers tours : il reste {v.lastTurns} tour{v.lastTurns > 1 ? 's' : ''}.</div>}
+          </div>
+
+          {v.phase === 'over' && v.final && <FinalTable v={v} map={map} />}
+
+          <section>
+            <div className="rl-h">
+              <span>Cartes visibles</span>
+              <span>pioche {v.deck}</span>
+            </div>
+            <div className="rl-cards">
+              {v.market.map((c, i) => (
+                <CardView
+                  key={i}
+                  c={c}
+                  onClick={free ? () => send({ t: 'drawMarket', i }) : undefined}
+                  off={free && c === 'L' && v.drew > 0}
+                  title={c === 'L' ? 'Locomotive : compte pour tes deux cartes' : c ? CARD_NAME[c] : undefined}
+                />
+              ))}
+              <button
+                type="button"
+                className={`rl-card back ${free && v.deck + v.discard > 0 ? 'btn' : ''}`}
+                onClick={free && v.deck + v.discard > 0 ? () => send({ t: 'drawDeck' }) : undefined}
+                disabled={!free || v.deck + v.discard === 0}
+                title="Piocher une carte cachée"
+              >
+                ?
+              </button>
+            </div>
+            {free && v.drew === 0 && (
+              <div className="rl-row" style={{ marginTop: 8 }}>
+                <button type="button" className="rl-btn ghost" disabled={v.missionDeck === 0} onClick={() => send({ t: 'drawMissions' })}>
+                  🎫 Piocher des missions ({v.missionDeck})
+                </button>
+              </div>
+            )}
+            {free && <PassButton v={v} me={me!} map={map} send={send} />}
+          </section>
+
+          {hand && (
+            <section>
+              <div className="rl-h">
+                <span>Ma main</span>
+                <span>{CARDS.reduce((x, c) => x + hand[c], 0)} cartes</span>
+              </div>
+              <div className="rl-cards">{CARDS.filter((c) => hand[c] > 0).map((c) => <CardView key={c} c={c} n={hand[c]} />)}</div>
+              {free && v.drew === 0 && <div className="rl-hint" style={{ marginTop: 6 }}>Touche une voie de la carte pour la poser.</div>}
+            </section>
+          )}
+
+          {v.missions && (
+            <section>
+              <div className="rl-h">
+                <span>Mes missions</span>
+                <span>
+                  {v.missions.filter((m) => m.done).length}/{v.missions.length}
+                </span>
+              </div>
+              <ul className="rl-mis">
+                {v.missions.map(({ m, done }) => {
+                  const md = map.missions[m]!;
+                  return (
+                    <li key={m} className={`${done ? 'done' : ''} ${md.long ? 'long' : ''}`} onMouseEnter={() => setHover(m)} onMouseLeave={() => setHover(null)}>
+                      <span>
+                        {done ? '✅ ' : ''}
+                        {md.a} → {md.b}
+                      </span>
+                      <span className="rl-pts">{md.pts}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <section>
+            <div className="rl-h">
+              <span>Journal</span>
+            </div>
+            <div className="rl-log">
+              {v.log
+                .slice()
+                .reverse()
+                .slice(0, 30)
+                .map((l, i) => (
+                  <div key={i}>
+                    <b style={{ color: PLAYER_HEX[l.p] }}>{v.players[l.p]?.name}</b> {l.t}
+                  </div>
+                ))}
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      {v.offer && actingAs !== null && me !== null && v.players[me]?.id === actingAs && (
+        <div className="rl-modal">
+          <div className="rl-dlg">
+            <h3>Missions</h3>
+            <p>
+              Garde au moins {v.minKeep} mission{v.minKeep > 1 ? 's' : ''}. Réussie : tu gagnes les points. Ratée : tu les perds.
+            </p>
+            <ul className="rl-mis">
+              {v.offer.map((m) => {
+                const md = map.missions[m]!;
+                const on = keep.includes(m);
+                return (
+                  <li
+                    key={m}
+                    className={`pick ${on ? 'sel' : ''} ${md.long ? 'long' : ''}`}
+                    onClick={() => setKeep((k) => (on ? k.filter((x) => x !== m) : [...k, m]))}
+                    onMouseEnter={() => setHover(m)}
+                    onMouseLeave={() => setHover(null)}
+                  >
+                    <span>
+                      {on ? '☑' : '☐'} {md.a} → {md.b}
+                      {md.long ? <small style={{ color: 'var(--muted)' }}> · grande ligne</small> : null}
+                    </span>
+                    <span className="rl-pts">{md.pts}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="rl-row" style={{ marginTop: 12 }}>
+              <button type="button" className="rl-btn" disabled={keep.length < v.minKeep} onClick={() => send({ t: 'keep', keep })}>
+                Garder {keep.length} mission{keep.length > 1 ? 's' : ''}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {claim && hand && (
+        <div className="rl-modal" onClick={() => setClaim(null)}>
+          <div className="rl-dlg" onClick={(e) => e.stopPropagation()}>
+            <h3>
+              {claim.a} – {claim.b}
+            </h3>
+            <p>
+              {claim.len} wagon{claim.len > 1 ? 's' : ''} · {ROUTE_POINTS[claim.len]} pts
+              {claim.kind === 't' && ' · tunnel : 3 cartes seront retournées, chaque carte de ta couleur ou locomotive coûte une carte de plus.'}
+              {claim.kind === 'f' && ` · ferry : ${claim.locos} locomotive${claim.locos > 1 ? 's' : ''} obligatoire${claim.locos > 1 ? 's' : ''}.`}
+              {claim.kind === 'h' &&
+                ` · coup de houle : ${claim.locos} locomotive${claim.locos > 1 ? 's' : ''} obligatoire${claim.locos > 1 ? 's' : ''}, puis 3 cartes retournées : chaque carte bleue ou locomotive coûte une carte de plus.`}
+            </p>
+            {payOptions(claim, hand).map((o, i) => (
+              <button
+                key={i}
+                type="button"
+                className="rl-pay"
+                onClick={() => {
+                  send({ t: 'claim', route: claim.id, color: o.color, locos: o.locos });
+                  setClaim(null);
+                }}
+              >
+                {o.color !== 'L' && Array.from({ length: claim.len - o.locos }, (_, k) => <Chip key={`c${k}`} c={o.color} />)}
+                {Array.from({ length: o.locos }, (_, k) => (
+                  <Chip key={`l${k}`} c="L" />
+                ))}
+                <span style={{ marginLeft: 'auto' }}>
+                  {o.color === 'L' ? 'tout en locomotives' : `${claim.len - o.locos} ${CARD_NAME[o.color]}${o.locos ? ` + ${o.locos} loco` : ''}`}
+                </span>
+              </button>
+            ))}
+            <button type="button" className="rl-btn ghost" onClick={() => setClaim(null)}>
+              Annuler
+            </button>
+          </div>
+        </div>
+      )}
+
+      {v.tunnel && myTurn && hand && <TunnelDialog v={v} map={map} send={send} />}
+    </div>
+  );
+}
+
+function PassButton({ v, me, map, send }: { v: RailsView; me: number; map: MapData; send: (m: RailsMove) => void }) {
+  const hand = v.hand;
+  if (!hand) return null;
+  const canDraw = v.deck + v.discard > 0 || v.market.some((c) => c && (c !== 'L' || v.drew === 0));
+  const canClaim = v.drew === 0 && map.routes.some((r) => routeOpen(v, r, me) && v.players[me]!.wagons >= r.len && payOptions(r, hand).length > 0);
+  const stuck = v.drew > 0 ? !canDraw : !canDraw && !canClaim && v.missionDeck === 0;
+  if (!stuck) return null;
+  return (
+    <div className="rl-row" style={{ marginTop: 8 }}>
+      <button type="button" className="rl-btn ghost" onClick={() => send({ t: 'pass' })}>
+        Passer (aucune action possible)
+      </button>
+    </div>
+  );
+}
+
+function TunnelDialog({ v, map, send }: { v: RailsView; map: MapData; send: (m: RailsMove) => void }) {
+  const t = v.tunnel!;
+  const hand = v.hand!;
+  const r = map.routes[t.route]!;
+  const opts: number[] = [];
+  for (let l = 0; l <= t.extra; l++) {
+    if (t.color === 'L' ? l === t.extra && hand.L >= l : hand.L >= l && hand[t.color] >= t.extra - l) opts.push(l);
+  }
+  return (
+    <div className="rl-modal">
+      <div className="rl-dlg">
+        <h3>{r.kind === 't' ? 'Tunnel' : 'Coup de houle'}</h3>
+        <p>
+          {r.a} – {r.b} : cartes retournées
+        </p>
+        <div className="rl-row" style={{ marginBottom: 10 }}>
+          {t.revealed.map((c, i) => (
+            <CardView key={i} c={c} />
+          ))}
+        </div>
+        <p>
+          Il faut payer <b style={{ color: 'var(--ink)' }}>{t.extra}</b> carte{t.extra > 1 ? 's' : ''} de plus ({t.color === 'L' ? 'locomotives' : `${CARD_NAME[t.color]} ou locomotives`}).
+        </p>
+        {opts.map((l) => (
+          <button key={l} type="button" className="rl-pay" onClick={() => send({ t: 'tunnel', accept: true, locos: l })}>
+            {t.color !== 'L' && Array.from({ length: t.extra - l }, (_, k) => <Chip key={`c${k}`} c={t.color} />)}
+            {Array.from({ length: l }, (_, k) => (
+              <Chip key={`l${k}`} c="L" />
+            ))}
+            <span style={{ marginLeft: 'auto' }}>Payer</span>
+          </button>
+        ))}
+        {!opts.length && <p>Tu n’as pas les cartes nécessaires.</p>}
+        <button type="button" className="rl-btn ghost" onClick={() => send({ t: 'tunnel', accept: false, locos: 0 })}>
+          {r.kind === 't' ? 'Renoncer (le tunnel reste fermé)' : 'Renoncer (le bateau reste à quai)'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function FinalTable({ v, map }: { v: RailsView; map: MapData }) {
+  const f = v.final!;
+  const best = Math.max(...f.map((x) => x.total));
+  return (
+    <section>
+      <div className="rl-h">
+        <span>Décompte</span>
+      </div>
+      <table className="rl-final">
+        <thead>
+          <tr>
+            <th>Joueur</th>
+            <th>Voies</th>
+            <th>Missions</th>
+            <th>Ligne</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {f.map((x, i) => (
+            <tr key={i} className={x.total === best ? 'win' : ''}>
+              <td>
+                <span style={{ color: PLAYER_HEX[i] }}>●</span> {v.players[i]!.name}
+              </td>
+              <td>{x.routes}</td>
+              <td>
+                +{x.missionsDone.reduce((a, b) => a + b.pts, 0)} / −{x.missionsFailed.reduce((a, b) => a + b.pts, 0)}
+              </td>
+              <td>{x.bonus ? `+${x.bonus} (${x.longest})` : x.longest}</td>
+              <td>{x.total}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {v.allMissions && (
+        <div style={{ marginTop: 8 }}>
+          {v.allMissions.map((ms, i) => (
+            <div key={i} className="rl-hint" style={{ marginBottom: 4 }}>
+              <b style={{ color: PLAYER_HEX[i] }}>{v.players[i]!.name}</b> :{' '}
+              {ms.map(({ m, done }) => `${done ? '✅' : '❌'} ${map.missions[m]!.a}–${map.missions[m]!.b} (${map.missions[m]!.pts})`).join(' · ')}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

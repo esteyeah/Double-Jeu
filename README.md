@@ -22,6 +22,7 @@ Jeux disponibles :
 - **Histoires en Chaîne** (2 à 12 joueurs) : chacun écrit une phrase en ne voyant que la précédente ; lecture de toutes les histoires et vote pour la meilleure phrase.
 - **À Demi-Mot** (4 à 12 joueurs, deux équipes) : les deux donneurs voient le même mot et le font deviner à leur équipe en même temps. 3 essais par équipe ; dès qu'une équipe trouve, l'autre a quelques secondes de rattrapage. Trouvé seul : 3 points ; rattrapé : 1 point. À voix haute (le donneur valide) ou par écrit (vérification automatique). Mots, expressions, mots ajoutés depuis le site, et mots personnalisés que chaque joueur glisse dans la pioche en début de partie.
 - **Trompe-l’Œil** (3 à 8 joueurs) : deux variantes. Images : un conteur donne un indice sur une de ses cartes « rêves » (203 illustrations originales : 89 « conte onirique » où chaque sujet n’apparaît qu’une fois, 32 « abstrait pictural », 30 « collage surréaliste », 8 « papier découpé » et 44 « illustration » plus figuratives (dont 20 cartes tirées de vos photos), avec quelques clins d’œil — Loup-Garou, séries, Minecraft, Là-haut, le numéro 10, un canapé orange, une pyramide de lumière…), les autres glissent une carte qui colle, puis on retrouve celle du conteur. Images (sans perso) : le même paquet sans les cartes tirées des photos de la bande. Photos perso : la même chose, mais uniquement avec les cartes faites pour vous, d'après vos photos et vos idées (68 cartes, main de 6). Questions : une question peu connue, chacun invente une fausse réponse, puis on vote pour la vraie (+2 si on la trouve, +1 par joueur tombé dans son mensonge).
+- **Grandes Lignes** (2 à 5 joueurs) : jeu de trains. On pioche des cartes wagon, on pose des voies et on relie ses destinations secrètes. Trois cartes au choix de l'hôte : Europe (lignes doubles, tunnels alpins, ferries), France des stades (de stade en stade, coup de houle vers la Corse) et Pays du Sud (La Ciotat, Ceyreste, Cassis, Aubagne, les Calanques en bateau). Missions, plus longue ligne, derniers tours quand un joueur n'a plus que 2 wagons. Bots possibles.
 - **Mise en Boîte** (4 à 12 joueurs, deux équipes) : une équipe connaît la réponse d'une question insolite et invente deux mensonges ; l'autre répartit tous ses jetons (15 au départ) sur les trois réponses : ceux posés sur un mensonge sont raflés par l'équipe qui a bluffé. Une équipe sans jeton a perdu ; sinon la plus riche gagne au bout de 8 ou 12 questions.
 
 ## Obtenir un lien à partager
@@ -160,6 +161,7 @@ packages/
     gobe/           Mise en Boîte : moteur (bluff en équipes), plateau, tests
     vinyl/          Platine : catalogue de titres, moteur, bots, plateau, tests
     chess3/         Échecs en Y : géométrie du plateau hexagonal, moteur, bot, plateau SVG, tests
+    rails/          Grandes Lignes : 3 cartes (src/maps, générées), moteur, bot, plateau SVG, tests
     chess/          Échecs Sournois : moteur (règles complètes + variantes), bot, plateau, tests
 ```
 
