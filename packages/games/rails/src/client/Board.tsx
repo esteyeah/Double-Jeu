@@ -309,7 +309,23 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
               })}
               {[...targets].map((c) => {
                 const p = map.cities[c];
-                return p ? <circle key={c} className="rl-target" cx={p[0]} cy={p[1]} r={20} fill="none" stroke="#F2C94C" strokeWidth={4} /> : null;
+                if (!p) return null;
+                if (hover === null) return <circle key={c} className="rl-target" cx={p[0]} cy={p[1]} r={20} fill="none" stroke="#F2C94C" strokeWidth={4} />;
+                // Mission survolée : ses deux villes en pleine lumière, avec leur nom.
+                const w = c.length * 7.6 + 22;
+                return (
+                  <g key={c}>
+                    <circle cx={p[0]} cy={p[1]} r={30} fill="#F2C94C" opacity=".35" />
+                    <circle className="rl-target" cx={p[0]} cy={p[1]} r={21} fill="none" stroke="#F2C94C" strokeWidth={6} />
+                    <circle cx={p[0]} cy={p[1]} r={21} fill="none" stroke="#1a1206" strokeWidth={1.5} />
+                    <g transform={`translate(${Math.min(Math.max(p[0], w / 2 + 4), map.w - w / 2 - 4)} ${p[1] < 60 ? p[1] + 44 : p[1] - 40})`}>
+                      <rect x={-w / 2} y={-13} width={w} height={26} rx={13} fill="#1a1206" stroke="#F2C94C" strokeWidth={2} />
+                      <text y={5} textAnchor="middle" fontSize={14} fontWeight={800} fill="#F2C94C" fontFamily="Inter,sans-serif">
+                        {c}
+                      </text>
+                    </g>
+                  </g>
+                );
               })}
             </g>
           </svg>
