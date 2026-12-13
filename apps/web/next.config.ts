@@ -18,6 +18,7 @@ const config: NextConfig = {
     '@arcade/rails',
     '@arcade/vinyl',
     '@arcade/chain',
+    '@arcade/troll',
     '@arcade/demimot',
     '@arcade/bluff',
     '@arcade/gobe',

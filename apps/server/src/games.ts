@@ -14,6 +14,7 @@ import { echo } from '@arcade/echo';
 import { traps } from '@arcade/traps';
 import { doodle } from '@arcade/doodle';
 import { chain } from '@arcade/chain';
+import { troll } from '@arcade/troll';
 import { demimot } from '@arcade/demimot';
 import { bluff } from '@arcade/bluff';
 import { gobe } from '@arcade/gobe';
@@ -35,6 +36,7 @@ const registry: Record<string, AnyGameModule> = {
   [chess3.meta.id]: chess3,
   [vinyl.meta.id]: vinyl,
   [chain.meta.id]: chain,
+  [troll.meta.id]: troll,
   [doodle.meta.id]: doodle,
   [traps.meta.id]: traps,
   [echo.meta.id]: echo,

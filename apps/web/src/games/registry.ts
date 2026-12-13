@@ -50,6 +50,9 @@ import DoodleClassic from '@arcade/doodle/classic';
 import { chain } from '@arcade/chain';
 import ChainBoard, { skin as chainSkin } from '@arcade/chain/client';
 import ChainClassic from '@arcade/chain/classic';
+import { troll } from '@arcade/troll';
+import TrollBoard, { skin as trollSkin } from '@arcade/troll/client';
+import TrollClassic from '@arcade/troll/classic';
 import { demimot } from '@arcade/demimot';
 import DemiMotBoard, { skin as demimotSkin } from '@arcade/demimot/client';
 import DemiMotClassic from '@arcade/demimot/classic';
@@ -110,6 +113,7 @@ const games: Record<string, ClientGame> = {
   traps: { module: traps, Board: TrapsBoard, Classic: TrapsClassic, immersive: trapsSkin, look: 'pirate' },
   doodle: { module: doodle, Board: DoodleBoard, Classic: DoodleClassic, immersive: doodleSkin, look: 'tavern' },
   chain: { module: chain, Board: ChainBoard, Classic: ChainClassic, immersive: chainSkin, look: 'council' },
+  troll: { module: troll, Board: TrollBoard, Classic: TrollClassic, immersive: trollSkin, look: 'masked' },
   demimot: { module: demimot, Board: DemiMotBoard, Classic: DemiMotClassic, immersive: demimotSkin, look: 'crew' },
   bluff: { module: bluff, Board: BluffBoard, Classic: BluffClassic, immersive: bluffSkin, look: 'masked' },
   gobe: { module: gobe, Board: GobeBoard, Classic: GobeClassic, immersive: gobeSkin, look: 'tavern' },
@@ -275,6 +279,14 @@ export const catalog: CatalogEntry[] = [
     players: '2–12',
     ready: true,
     accent: 'from-accent/25 via-muted/10',
+  },
+  {
+    id: 'troll',
+    name: 'Le Trolleur',
+    tagline: 'Piochez une carte : joueur normal ou trolleur. Lancez une vraie partie de jeu vidéo et démasquez qui la sabote.',
+    players: '3–12',
+    ready: true,
+    accent: 'from-red-500/25 via-sabo/10',
   },
   {
     id: 'demimot',

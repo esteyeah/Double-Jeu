@@ -27,6 +27,7 @@
     "@arcade/throne": "workspace:*",
     "@arcade/vinyl": "workspace:*",
     "@arcade/chain": "workspace:*",
+    "@arcade/troll": "workspace:*",
     "@arcade/demimot": "workspace:*",
     "@arcade/bluff": "workspace:*",
     "@arcade/gobe": "workspace:*",
