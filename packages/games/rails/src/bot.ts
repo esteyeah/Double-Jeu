@@ -1,6 +1,6 @@
 import type { PlayerId, Rng } from '@arcade/game-sdk';
 import { MAPS } from './maps';
-import { CARDS, COLORS, payOptions, type Card, type Hand, type MapData, type RailsMove, type RailsView, type RouteData } from './shared';
+import { CARDS, COLORS, STATIONS, payOptions, stationPay, type Card, type Hand, type MapData, type RailsMove, type RailsView, type RouteData } from './shared';
 
 function open(v: RailsView, r: RouteData, p: number): boolean {
   if (v.owner[r.id] !== null) return false;
@@ -12,7 +12,7 @@ function open(v: RailsView, r: RouteData, p: number): boolean {
 }
 
 /** Plus court chemin (en wagons) entre deux villes, en ne passant que par des voies libres ou à soi. */
-function path(v: RailsView, map: MapData, p: number, a: string, b: string): { cost: number; routes: RouteData[] } | null {
+function path(v: RailsView, map: MapData, p: number, a: string, b: string, others = false): { cost: number; routes: RouteData[] } | null {
   const dist = new Map<string, number>([[a, 0]]);
   const prev = new Map<string, RouteData>();
   const todo = new Set([a]);
@@ -29,8 +29,10 @@ function path(v: RailsView, map: MapData, p: number, a: string, b: string): { co
       const w = r.a === u ? r.b : r.a;
       if (done.has(w)) continue;
       const mine = v.owner[r.id] === p;
-      if (!mine && !open(v, r, p)) continue;
-      const d = best + (mine ? 0 : r.len + 0.5);
+      const viaStation = v.owner[r.id] !== null && !mine && (v.stations[r.a] === p || v.stations[r.b] === p);
+      const theirs = (others || viaStation) && v.owner[r.id] !== null && !mine;
+      if (!mine && !theirs && !open(v, r, p)) continue;
+      const d = best + (mine ? 0 : viaStation ? 1 : theirs ? 8 : r.len + 0.5);
       if (d < (dist.get(w) ?? Infinity)) (dist.set(w, d), prev.set(w, r), todo.add(w));
     }
   }
@@ -38,7 +40,8 @@ function path(v: RailsView, map: MapData, p: number, a: string, b: string): { co
   const routes: RouteData[] = [];
   for (let c = b; c !== a; ) {
     const r = prev.get(c)!;
-    if (v.owner[r.id] !== p) routes.push(r);
+    if (v.owner[r.id] === null) routes.push(r);
+    else if (v.owner[r.id] !== p && !(v.stations[r.a] === p || v.stations[r.b] === p)) routes.push(r);
     c = r.a === c ? r.b : r.a;
   }
   return { cost: dist.get(b)!, routes };
@@ -88,6 +91,25 @@ export function railsBot(v: RailsView, me: PlayerId, rng: Rng): RailsMove | null
     if (pp) for (const r of pp.routes) need.set(r.id, r);
   }
   const needed = [...need.values()].filter((r) => r.len <= wagons);
+
+  // Mission bloquée par un adversaire : une gare permet d'emprunter sa voie.
+  const left = v.players[p]!.stations;
+  if (v.drew === 0 && left > 0) {
+    const n = STATIONS - left + 1;
+    const pay = stationPay(n, hand)[0];
+    if (pay) {
+      for (const { m, done } of v.missions ?? []) {
+        if (done) continue;
+        const md = map.missions[m]!;
+        if (path(v, map, p, md.a, md.b)) continue;
+        const pp = path(v, map, p, md.a, md.b, true);
+        const theirs = pp?.routes.find((r) => v.owner[r.id] !== null);
+        if (!theirs) continue;
+        const city = [theirs.a, theirs.b].find((c) => v.stations[c] === undefined);
+        if (city) return { t: 'station', city, ...pay };
+      }
+    }
+  }
   const totalCards = CARDS.reduce((x, c) => x + hand[c], 0);
 
   if (v.drew === 0) {
@@ -134,6 +156,9 @@ export function railsBot(v: RailsView, me: PlayerId, rng: Rng): RailsMove | null
     if (v.missionDeck > 0) return { t: 'drawMissions' };
     const r = map.routes.find((r) => open(v, r, p) && r.len <= wagons && payment(r, hand));
     if (r) return { t: 'claim', route: r.id, ...payment(r, hand)! };
+    const pay = left > 0 ? stationPay(STATIONS - left + 1, hand)[0] : undefined;
+    const city = Object.keys(map.cities).find((c) => v.stations[c] === undefined);
+    if (pay && city) return { t: 'station', city, ...pay };
   }
   return { t: 'pass' };
 }

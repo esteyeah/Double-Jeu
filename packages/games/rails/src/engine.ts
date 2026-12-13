@@ -5,6 +5,9 @@ import {
   CARDS,
   CARD_NAME,
   COLORS,
+  STATIONS,
+  STATION_POINTS,
+  stationPay,
   LONGEST_BONUS,
   ROUTE_POINTS,
   configSchema,
@@ -36,6 +39,9 @@ export interface RailsState {
   offers: (number[] | null)[];
   minKeep: number[];
   owner: (number | null)[];
+  /** Gares posées : ville → joueur. */
+  stations: Record<string, number>;
+  stationsLeft: number[];
   wagons: number[];
   score: number[];
   turn: number;
@@ -71,11 +77,12 @@ export const railsMeta: GameMeta = {
   hotseatDefaults: { map: 'europe' },
   rules: [
     'Chacun reçoit des missions secrètes : relier deux villes (ou deux lieux) par ses propres voies. Une mission réussie rapporte ses points en fin de partie, une mission ratée les fait perdre.',
-    'À son tour, on fait UNE action : piocher 2 cartes wagon (dans les 5 visibles ou la pioche ; une locomotive visible compte pour les deux), poser une voie en payant autant de cartes de sa couleur que de wagons (voie grise : n’importe quelle couleur, mais toutes identiques), ou piocher 3 missions et en garder au moins une.',
+    'À son tour, on fait UNE action : piocher 2 cartes wagon (dans les 5 visibles ou la pioche ; une locomotive visible compte pour les deux), poser une voie en payant autant de cartes de sa couleur que de wagons (voie grise : n’importe quelle couleur, mais toutes identiques), piocher 3 missions et en garder au moins une, ou construire une gare.',
     'Les locomotives sont des jokers. Une voie rapporte 1, 2, 4, 7, 10, 15, 18 ou 21 points selon sa longueur (1 à 8 wagons).',
     'Tunnel : après avoir payé, on retourne 3 cartes de la pioche ; chaque carte de la couleur jouée (ou locomotive) coûte une carte de plus. Ferry : il faut autant de locomotives que d’icônes sur la voie. Coup de houle : ferry, puis 3 cartes retournées où chaque carte bleue ou locomotive coûte une carte de plus. Si on ne peut pas payer, on reprend ses cartes et le tour est perdu.',
+    'Gares : à son tour, on peut aussi construire une gare dans une ville libre (une seule gare par ville). Chacun en a 3 : la première coûte 1 carte, la deuxième 2 cartes d’une même couleur, la troisième 3. En fin de partie, chaque gare permet d’emprunter UNE voie d’un adversaire qui part de sa ville pour réussir ses missions (le meilleur choix est fait automatiquement). Chaque gare gardée rapporte 4 points.',
     'Lignes doubles : un même joueur ne peut pas prendre les deux voies ; à 2 ou 3 joueurs, une seule des deux voies est utilisable.',
-    'Quand un joueur n’a plus que 2 wagons ou moins, chacun (lui compris) joue un dernier tour. On ajoute alors les missions, et 10 points pour la plus longue ligne continue.',
+    'Quand un joueur n’a plus que 2 wagons ou moins, chacun (lui compris) joue un dernier tour. On ajoute alors les missions, 4 points par gare gardée et 10 points pour la plus longue ligne continue.',
   ],
 };
 
@@ -114,6 +121,8 @@ function clone(s: RailsState): RailsState {
     offers: s.offers.map((o) => (o ? o.slice() : null)),
     minKeep: s.minKeep.slice(),
     owner: s.owner.slice(),
+    stations: { ...s.stations },
+    stationsLeft: s.stationsLeft.slice(),
     wagons: s.wagons.slice(),
     score: s.score.slice(),
     log: s.log.slice(),
@@ -142,10 +151,10 @@ function canPay(hand: Hand, r: RouteData, color: Card, locos: number): boolean {
 }
 
 /** Les deux villes sont-elles reliées par les voies du joueur ? */
-export function connected(owner: (number | null)[], map: MapData, p: number, a: string, b: string): boolean {
+export function connected(owner: (number | null)[], map: MapData, p: number, a: string, b: string, extra: readonly number[] = []): boolean {
   const adj = new Map<string, string[]>();
   for (const r of map.routes)
-    if (owner[r.id] === p) {
+    if (owner[r.id] === p || extra.includes(r.id)) {
       adj.set(r.a, [...(adj.get(r.a) ?? []), r.b]);
       adj.set(r.b, [...(adj.get(r.b) ?? []), r.a]);
     }
@@ -183,6 +192,39 @@ export function longestPath(owner: (number | null)[], map: MapData, p: number): 
   return best;
 }
 
+/**
+ * Choix des voies empruntées grâce aux gares : chaque gare du joueur permet d'utiliser UNE voie
+ * d'un autre joueur qui part de sa ville. On prend le choix qui rapporte le plus de points de missions.
+ */
+export function bestBorrow(
+  s: Pick<RailsState, 'owner' | 'stations'>,
+  map: MapData,
+  p: number,
+  missions: readonly number[],
+): { borrowed: number[]; done: boolean[] } {
+  const options: number[][] = Object.entries(s.stations)
+    .filter(([, o]) => o === p)
+    .map(([city]) => [-1, ...map.routes.filter((r) => (r.a === city || r.b === city) && s.owner[r.id] !== null && s.owner[r.id] !== p).map((r) => r.id)]);
+  const evalSet = (extra: number[]) => {
+    const done = missions.map((m) => connected(s.owner, map, p, map.missions[m]!.a, map.missions[m]!.b, extra));
+    const pts = missions.reduce((x, m, i) => x + (done[i] ? 1 : -1) * map.missions[m]!.pts, 0);
+    return { done, pts };
+  };
+  let best = { borrowed: [] as number[], ...evalSet([]) };
+  const go = (i: number, pick: number[]) => {
+    if (i === options.length) {
+      const extra = pick.filter((x) => x >= 0);
+      if (!extra.length) return;
+      const r = evalSet(extra);
+      if (r.pts > best.pts) best = { borrowed: extra, ...r };
+      return;
+    }
+    for (const o of options[i]!) go(i + 1, [...pick, o]);
+  };
+  go(0, []);
+  return { borrowed: best.borrowed, done: best.done };
+}
+
 function finish(s: RailsState): RailsState {
   const map = mapOf(s);
   const longs = s.players.map((_, p) => longestPath(s.owner, map, p));
@@ -190,13 +232,13 @@ function finish(s: RailsState): RailsState {
   const final: FinalLine[] = s.players.map((_, p) => {
     const done: { m: number; pts: number }[] = [];
     const failed: { m: number; pts: number }[] = [];
-    for (const m of s.missions[p]!) {
-      const md = map.missions[m]!;
-      (connected(s.owner, map, p, md.a, md.b) ? done : failed).push({ m, pts: md.pts });
-    }
+    const ms = s.missions[p]!;
+    const b = bestBorrow(s, map, p, ms);
+    ms.forEach((m, i) => (b.done[i] ? done : failed).push({ m, pts: map.missions[m]!.pts }));
     const bonus = top > 0 && longs[p] === top ? LONGEST_BONUS : 0;
-    const total = s.score[p]! + done.reduce((x, y) => x + y.pts, 0) - failed.reduce((x, y) => x + y.pts, 0) + bonus;
-    return { routes: s.score[p]!, missionsDone: done, missionsFailed: failed, longest: longs[p]!, bonus, total };
+    const stations = s.stationsLeft[p]! * STATION_POINTS;
+    const total = s.score[p]! + done.reduce((x, y) => x + y.pts, 0) - failed.reduce((x, y) => x + y.pts, 0) + bonus + stations;
+    return { routes: s.score[p]!, missionsDone: done, missionsFailed: failed, longest: longs[p]!, bonus, stations, borrowed: b.borrowed, total };
   });
   return { ...s, phase: 'over', final, tunnel: null };
 }
@@ -232,6 +274,12 @@ function canDrawAny(s: RailsState) {
 export function canClaimAny(s: RailsState, p: number): boolean {
   const map = mapOf(s);
   return map.routes.some((r) => routeOpen(s, r, p) && s.wagons[p]! >= r.len && CARDS.some((c) => [...Array(r.len + 1).keys()].some((l) => canPay(s.hands[p]!, r, c, l))));
+}
+
+function canStationAny(s: RailsState, p: number): boolean {
+  const left = s.stationsLeft[p]!;
+  if (left <= 0 || stationPay(STATIONS - left + 1, s.hands[p]!).length === 0) return false;
+  return Object.keys(mapOf(s).cities).some((c) => s.stations[c] === undefined);
 }
 
 function validateInner(s: RailsState, p: number, mv: RailsMove): string | null {
@@ -278,9 +326,18 @@ function validateInner(s: RailsState, p: number, mv: RailsMove): string | null {
       if (s.wagons[p]! < r.len) return 'Il ne te reste pas assez de wagons.';
       return canPay(s.hands[p]!, r, mv.color, mv.locos) ? null : 'Tu n’as pas les cartes pour cette voie.';
     }
+    case 'station': {
+      if (s.drew > 0) return 'Tu as déjà commencé à piocher des cartes.';
+      if (!map.cities[mv.city]) return 'Ville inconnue.';
+      if (s.stations[mv.city] !== undefined) return 'Il y a déjà une gare ici.';
+      const left = s.stationsLeft[p]!;
+      if (left <= 0) return 'Tu as posé toutes tes gares.';
+      const n = STATIONS - left + 1;
+      return stationPay(n, s.hands[p]!).some((o) => o.color === mv.color && o.locos === mv.locos) ? null : `Il faut ${n} carte${n > 1 ? 's' : ''} d’une même couleur pour cette gare.`;
+    }
     case 'pass':
       if (s.drew > 0) return null;
-      if (canDrawAny(s) || s.missionDeck.length || canClaimAny(s, p)) return 'Tu peux encore jouer : passer n’est pas permis.';
+      if (canDrawAny(s) || s.missionDeck.length || canClaimAny(s, p) || canStationAny(s, p)) return 'Tu peux encore jouer : passer n’est pas permis.';
       return null;
   }
   return 'Coup inconnu.';
@@ -357,6 +414,16 @@ function applyInner(s0: RailsState, p: number, mv: RailsMove, rng: Rng): RailsSt
       place(s, p, r, color, mv.locos);
       return endTurn(s);
     }
+    case 'station': {
+      const n = STATIONS - s.stationsLeft[p]! + 1;
+      hand.L -= mv.locos;
+      if (mv.color !== 'L') hand[mv.color] -= n - mv.locos;
+      s.discard.push(...Array(mv.locos).fill('L'), ...(mv.color !== 'L' ? Array(n - mv.locos).fill(mv.color) : []));
+      s.stations[mv.city] = p;
+      s.stationsLeft[p] = s.stationsLeft[p]! - 1;
+      s.log.push({ p, t: `construit une gare à ${mv.city} (${n} carte${n > 1 ? 's' : ''})` });
+      return endTurn(s);
+    }
     case 'tunnel': {
       const t = s.tunnel!;
       const r = map.routes[t.route]!;
@@ -407,6 +474,8 @@ export const rails: GameModule<RailsState, RailsMove, RailsView, RailsConfig> = 
       offers: order.map(() => null),
       minKeep: order.map(() => 2),
       owner: map.routes.map(() => null),
+      stations: {},
+      stationsLeft: order.map(() => STATIONS),
       wagons: order.map(() => wagonsFor(total, n)),
       score: order.map(() => 0),
       turn: 0,
@@ -450,7 +519,10 @@ export const rails: GameModule<RailsState, RailsMove, RailsView, RailsConfig> = 
     const map = mapOf(s);
     const me = viewer ? seatOf(s, viewer) : -1;
     const mine = me >= 0 ? me : null;
-    const status = (p: number) => s.missions[p]!.map((m) => ({ m, done: connected(s.owner, map, p, map.missions[m]!.a, map.missions[m]!.b) }));
+    const status = (p: number) => {
+      const b = bestBorrow(s, map, p, s.missions[p]!);
+      return s.missions[p]!.map((m, i) => ({ m, done: b.done[i]! }));
+    };
     return {
       map: s.map,
       players: s.players.map((pl, i) => ({
@@ -460,7 +532,9 @@ export const rails: GameModule<RailsState, RailsMove, RailsView, RailsConfig> = 
         score: s.score[i]!,
         cards: CARDS.reduce((x, c) => x + s.hands[i]![c], 0),
         missions: s.missions[i]!.length,
+        stations: s.stationsLeft[i]!,
       })),
+      stations: s.stations,
       me: mine,
       hand: mine !== null ? { ...s.hands[mine]! } : null,
       missions: mine !== null ? status(mine) : null,

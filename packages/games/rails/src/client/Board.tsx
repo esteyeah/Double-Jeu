@@ -13,7 +13,10 @@ import {
   CARD_NAME,
   PLAYER_HEX,
   ROUTE_POINTS,
+  STATIONS,
+  STATION_POINTS,
   payOptions,
+  stationPay,
   type Card,
   type MapData,
   type MapId,
@@ -124,6 +127,7 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
   const free = myTurn && !v.tunnel && !v.offer;
   const hand = v.hand;
   const [claim, setClaim] = useState<RouteData | null>(null);
+  const [gare, setGare] = useState<string | null>(null);
   const [keep, setKeep] = useState<number[]>([]);
   const [hover, setHover] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -152,6 +156,10 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
 
   const canClaim = (r: RouteData) =>
     free && v.drew === 0 && me !== null && hand !== null && routeOpen(v, r, me) && v.players[me]!.wagons >= r.len && payOptions(r, hand).length > 0;
+
+  const stationsLeft = me !== null ? v.players[me]!.stations : 0;
+  const stationCost = STATIONS - stationsLeft + 1;
+  const canStation = free && v.drew === 0 && hand !== null && stationsLeft > 0 && stationPay(stationCost, hand).length > 0;
 
   const targets = new Set<string>();
   const missionList = v.missions ?? [];
@@ -191,7 +199,7 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
             <b>{p.name}</b>
             <span>{p.score} pts</span>
             <small>
-              🚃{p.wagons} · 🂠{p.cards} · 🎫{p.missions}
+              🚃{p.wagons} · 🂠{p.cards} · 🎫{p.missions} · 🏠{p.stations}
             </small>
           </span>
         ))}
@@ -220,6 +228,25 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
               ))}
             </g>
             <g style={{ pointerEvents: 'none' }} dangerouslySetInnerHTML={{ __html: art.ov }} />
+            <g>
+              {Object.entries(v.stations).map(([c, o]) => {
+                const pt = map.cities[c];
+                return pt ? (
+                  <g key={c} transform={`translate(${pt[0] + 11} ${pt[1] - 22})`} style={{ pointerEvents: 'none' }}>
+                    <path d="M-9 1 L0 -8 L9 1 L9 10 L-9 10 Z" fill={PLAYER_HEX[o]} stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
+                    <rect x="-2.5" y="3" width="5" height="7" fill="#fff" opacity=".85" />
+                  </g>
+                ) : null;
+              })}
+              {canStation &&
+                Object.entries(map.cities)
+                  .filter(([c]) => v.stations[c] === undefined)
+                  .map(([c, [x, y]]) => (
+                    <circle key={c} cx={x} cy={y} r={14} fill="transparent" style={{ cursor: 'pointer' }} onClick={() => (sfx.click(), setGare(c))}>
+                      <title>{`Construire une gare à ${c}`}</title>
+                    </circle>
+                  ))}
+            </g>
             <g style={{ pointerEvents: 'none' }}>
               {[...targets].map((c) => {
                 const p = map.cities[c];
@@ -279,7 +306,14 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
                 <span>{CARDS.reduce((x, c) => x + hand[c], 0)} cartes</span>
               </div>
               <div className="rl-cards">{CARDS.filter((c) => hand[c] > 0).map((c) => <CardView key={c} c={c} n={hand[c]} />)}</div>
-              {free && v.drew === 0 && <div className="rl-hint" style={{ marginTop: 6 }}>Touche une voie de la carte pour la poser.</div>}
+              {free && v.drew === 0 && (
+                <div className="rl-hint" style={{ marginTop: 6 }}>
+                  Touche une voie de la carte pour la poser
+                  {stationsLeft > 0
+                    ? `, ou une ville pour y construire une gare (${stationCost} carte${stationCost > 1 ? 's' : ''} d’une même couleur ; il t’en reste ${stationsLeft}).`
+                    : '.'}
+                </div>
+              )}
             </section>
           )}
 
@@ -403,6 +437,38 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
         </div>
       )}
 
+      {gare && hand && canStation && (
+        <div className="rl-modal" onClick={() => setGare(null)}>
+          <div className="rl-dlg" onClick={(e) => e.stopPropagation()}>
+            <h3>Gare à {gare}</h3>
+            <p>
+              Gare n°{STATIONS - stationsLeft + 1} : {stationCost} carte{stationCost > 1 ? 's' : ''} d’une même couleur. En fin de partie, elle te laisse emprunter une voie adverse qui part de {gare}{' '}
+              pour tes missions. Une gare gardée vaut {STATION_POINTS} points.
+            </p>
+            {stationPay(stationCost, hand).map((o, i) => (
+              <button
+                key={i}
+                type="button"
+                className="rl-pay"
+                onClick={() => {
+                  send({ t: 'station', city: gare, color: o.color, locos: o.locos });
+                  setGare(null);
+                }}
+              >
+                {o.color !== 'L' && Array.from({ length: stationCost - o.locos }, (_, k) => <Chip key={`c${k}`} c={o.color} />)}
+                {Array.from({ length: o.locos }, (_, k) => (
+                  <Chip key={`l${k}`} c="L" />
+                ))}
+                <span style={{ marginLeft: 'auto' }}>{o.color === 'L' ? 'locomotives' : `${stationCost - o.locos} ${CARD_NAME[o.color]}${o.locos ? ` + ${o.locos} loco` : ''}`}</span>
+              </button>
+            ))}
+            <button type="button" className="rl-btn ghost" onClick={() => setGare(null)}>
+              Annuler
+            </button>
+          </div>
+        </div>
+      )}
+
       {v.tunnel && myTurn && hand && <TunnelDialog v={v} map={map} send={send} />}
     </div>
   );
@@ -413,7 +479,9 @@ function PassButton({ v, me, map, send }: { v: RailsView; me: number; map: MapDa
   if (!hand) return null;
   const canDraw = v.deck + v.discard > 0 || v.market.some((c) => c && (c !== 'L' || v.drew === 0));
   const canClaim = v.drew === 0 && map.routes.some((r) => routeOpen(v, r, me) && v.players[me]!.wagons >= r.len && payOptions(r, hand).length > 0);
-  const stuck = v.drew > 0 ? !canDraw : !canDraw && !canClaim && v.missionDeck === 0;
+  const left = v.players[me]!.stations;
+  const canStation = v.drew === 0 && left > 0 && stationPay(STATIONS - left + 1, hand).length > 0 && Object.keys(map.cities).some((c) => v.stations[c] === undefined);
+  const stuck = v.drew > 0 ? !canDraw : !canDraw && !canClaim && !canStation && v.missionDeck === 0;
   if (!stuck) return null;
   return (
     <div className="rl-row" style={{ marginTop: 8 }}>
@@ -480,6 +548,7 @@ function FinalTable({ v, map }: { v: RailsView; map: MapData }) {
             <th>Voies</th>
             <th>Missions</th>
             <th>Ligne</th>
+            <th>Gares</th>
             <th>Total</th>
           </tr>
         </thead>
@@ -494,6 +563,10 @@ function FinalTable({ v, map }: { v: RailsView; map: MapData }) {
                 +{x.missionsDone.reduce((a, b) => a + b.pts, 0)} / −{x.missionsFailed.reduce((a, b) => a + b.pts, 0)}
               </td>
               <td>{x.bonus ? `+${x.bonus} (${x.longest})` : x.longest}</td>
+              <td title={x.borrowed.length ? `Voies empruntées : ${x.borrowed.map((r) => `${map.routes[r]!.a}–${map.routes[r]!.b}`).join(', ')}` : undefined}>
+                +{x.stations}
+                {x.borrowed.length ? ` · ${x.borrowed.length} empr.` : ''}
+              </td>
               <td>{x.total}</td>
             </tr>
           ))}

@@ -27,6 +27,9 @@ export const CARD_HEX: Record<Card | 'G', string> = {
 /** Points gagnés en posant une voie, selon sa longueur. */
 export const ROUTE_POINTS: Record<number, number> = { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15, 7: 18, 8: 21 };
 export const LONGEST_BONUS = 10;
+/** Gares : 3 par joueur, la n-ième coûte n cartes d'une même couleur ; chaque gare gardée vaut 4 points. */
+export const STATIONS = 3;
+export const STATION_POINTS = 4;
 
 export interface RouteData {
   id: number;
@@ -72,6 +75,7 @@ export const moveSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('drawMarket'), i: z.number().int().min(0).max(4) }),
   z.object({ t: z.literal('drawMissions') }),
   z.object({ t: z.literal('claim'), route: z.number().int().min(0).max(500), color: card, locos: z.number().int().min(0).max(8) }),
+  z.object({ t: z.literal('station'), city: z.string().max(80), color: card, locos: z.number().int().min(0).max(3) }),
   z.object({ t: z.literal('tunnel'), accept: z.boolean(), locos: z.number().int().min(0).max(3) }),
   z.object({ t: z.literal('pass') }),
 ]);
@@ -94,12 +98,18 @@ export interface FinalLine {
   missionsFailed: { m: number; pts: number }[];
   longest: number;
   bonus: number;
+  /** Points des gares non posées. */
+  stations: number;
+  /** Voies adverses empruntées grâce aux gares. */
+  borrowed: number[];
   total: number;
 }
 
 export interface RailsView {
   map: MapId;
-  players: { id: PlayerId; name: string; wagons: number; score: number; cards: number; missions: number }[];
+  players: { id: PlayerId; name: string; wagons: number; score: number; cards: number; missions: number; stations: number }[];
+  /** Gares posées : ville → joueur. */
+  stations: Record<string, number>;
   /** Mon siège (null = écran partagé / spectateur). */
   me: number | null;
   hand: Hand | null;
@@ -145,5 +155,13 @@ export function payOptions(r: RouteData, hand: Hand): { color: Card; locos: numb
   }
   if (hand.L >= r.len && r.len >= r.locos) out.push({ color: 'L', locos: r.len });
   // Dédoublonne et préfère dépenser le moins de locomotives.
+  return out.sort((x, y) => x.locos - y.locos);
+}
+
+/** Façons de payer une gare de `n` cartes : une couleur (complétée par des locomotives) ou que des locomotives. */
+export function stationPay(n: number, hand: Hand): { color: Card; locos: number }[] {
+  const out: { color: Card; locos: number }[] = [];
+  for (const c of COLORS) for (let l = 0; l < n; l++) if (hand.L >= l && hand[c] >= n - l) out.push({ color: c, locos: l });
+  if (hand.L >= n) out.push({ color: 'L', locos: n });
   return out.sort((x, y) => x.locos - y.locos);
 }
