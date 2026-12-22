@@ -1,6 +1,6 @@
 /** Décor de Grandes Lignes : une ambiance par carte (Europe marine, France des stades, Pays du Sud carte postale). */
 export const RAILS_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&family=Baloo+2:wght@600;800&family=Pacifico&family=Bungee&family=Permanent+Marker&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&family=Baloo+2:wght@600;800&family=Pacifico&family=Bungee&family=Bangers&family=Permanent+Marker&display=swap');
 .rl{position:relative;min-height:100dvh;display:flex;flex-direction:column;isolation:isolate;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.45;color:var(--ink);background:var(--bg);
   --bg:#0f1a33;--ink:#eef2fa;--muted:#a9b6cf;--panel:#16264a;--panel2:#1d3160;--line:rgba(201,209,224,.22);--accent:#E9A15B;--accent-ink:#1a1206;--map:#14213D;--title:'Space Grotesk',sans-serif;
   --color-fg:var(--ink);--color-muted:var(--muted);--color-accent:var(--accent);--color-bg:var(--bg);--color-surface:var(--panel);--color-surface-2:var(--panel2);--color-line:var(--line);color-scheme:dark}
@@ -12,6 +12,9 @@ export const RAILS_CSS = `
 .rl.sud .rl-brand{font-family:'Pacifico',cursive;font-weight:400}
 .rl.rap{--bg:#120c2c;--ink:#f4eeff;--muted:#a99bd6;--panel:#1a1240;--panel2:#241a55;--line:rgba(185,169,255,.25);--accent:#FF5FB8;--accent-ink:#1a0a24;--map:#1a1145;--title:'Bungee',sans-serif}
 .rl.rap .rl-brand{font-weight:400}
+.rl.pop{--bg:#fff8e7;--ink:#23324a;--muted:#7a6a4c;--panel:#ffefc7;--panel2:#ffe3a3;--line:rgba(35,50,74,.2);--accent:#E03131;--accent-ink:#fff8e7;--map:#6CC3EA;--title:'Bangers',sans-serif;color-scheme:light}
+.rl.pop .rl-brand{font-weight:400;letter-spacing:1px}
+.rl-mlabel{display:block;font-family:'Permanent Marker',cursive;font-size:11.5px;color:var(--accent);font-weight:400}
 .rl-p{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border-radius:999px;background:var(--panel2);border:2px solid transparent;font-size:12.5px;white-space:nowrap}
 .rl-p.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .rl-p .dot{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.85);flex:none}

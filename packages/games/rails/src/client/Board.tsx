@@ -8,6 +8,7 @@ import { BG as EU_BG, OVERLAY as EU_OV } from '../maps/europe';
 import { BG as FR_BG, OVERLAY as FR_OV } from '../maps/france';
 import { BG as SUD_BG, OVERLAY as SUD_OV } from '../maps/sud';
 import { BG as RAP_BG, OVERLAY as RAP_OV } from '../maps/rap';
+import { BG as POP_BG, OVERLAY as POP_OV } from '../maps/pop';
 import {
   CARDS,
   CARD_HEX,
@@ -36,6 +37,7 @@ const ART: Record<MapId, { bg: string; ov: string; rx: number; stroke: string }>
   france: { bg: FR_BG, ov: FR_OV, rx: 3, stroke: '#F4F1E6' },
   sud: { bg: SUD_BG, ov: SUD_OV, rx: 4, stroke: '#FFF8EA' },
   rap: { bg: RAP_BG, ov: RAP_OV, rx: 2, stroke: '#2A1B4A' },
+  pop: { bg: POP_BG, ov: POP_OV, rx: 2, stroke: '#23324A' },
 };
 
 const TrainGlyph = ({ size = 22, color = '#fff' }: { size?: number; color?: string }) => (
@@ -421,6 +423,7 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
                       <span>
                         {done ? '✅ ' : ''}
                         {md.a} → {md.b}
+                        {md.label ? <small className="rl-mlabel">{md.label}</small> : null}
                       </span>
                       <span className="rl-pts">{md.pts}</span>
                     </li>
@@ -481,6 +484,7 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
                     <span>
                       <b className="rl-num">{v.offer!.indexOf(m) + 1}</b> {on ? '☑' : '☐'} {md.a} → {md.b}
                       {md.long ? <small style={{ color: 'var(--muted)' }}> · grande ligne</small> : null}
+                      {md.label ? <small className="rl-mlabel">{md.label}</small> : null}
                     </span>
                     <span className="rl-pts">{md.pts}</span>
                   </li>

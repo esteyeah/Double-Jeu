@@ -50,6 +50,8 @@ export interface MissionData {
   b: string;
   pts: number;
   long: boolean;
+  /** Petit nom de la mission (clin d'œil), facultatif. */
+  label?: string;
 }
 export interface MapData {
   id: MapId;
@@ -62,7 +64,7 @@ export interface MapData {
   missions: MissionData[];
 }
 
-export const MAP_IDS = ['europe', 'france', 'sud', 'rap'] as const;
+export const MAP_IDS = ['europe', 'france', 'sud', 'rap', 'pop'] as const;
 export type MapId = (typeof MAP_IDS)[number];
 
 export const configSchema = z.object({ map: z.enum(MAP_IDS) });
