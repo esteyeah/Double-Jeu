@@ -26,6 +26,15 @@ export const RAILS_CSS = `
 .rl-p{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border-radius:999px;background:var(--panel2);border:2px solid transparent;font-size:12.5px;white-space:nowrap}
 .rl-p.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .rl-p .dot{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.85);flex:none}
+.rl-wag{display:inline-flex;flex-direction:column;gap:2px;min-width:88px;padding:1px 7px 3px;border-radius:8px;background:var(--panel);border:1px solid var(--line);line-height:1.25}
+.rl-wag .n b{font-size:15px;font-variant-numeric:tabular-nums}
+.rl-wag .bar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.rl-wag .bar i{display:block;height:100%;border-radius:3px;transition:width .5s}
+.rl-wag.mid{border-color:#E8890C}
+.rl-wag.low{border-color:#E02424;background:#E02424;color:#fff;animation:rl-low 1.2s ease-in-out infinite}
+.rl-wag.low .bar{background:rgba(255,255,255,.35)}.rl-wag.low .bar i{background:#fff!important}
+@keyframes rl-low{50%{box-shadow:0 0 0 4px rgba(224,36,36,.35)}}
+@media (prefers-reduced-motion:reduce){.rl-wag.low{animation:none}}
 .rl-p b{font-weight:700}.rl-p small{color:var(--muted)}
 .rl-main{flex:1;display:flex;min-height:0}
 .rl-mapwrap{flex:1;position:relative;overflow:auto;min-height:52vh;background:var(--map);touch-action:pan-x pan-y}

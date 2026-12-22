@@ -80,6 +80,21 @@ function routeOpen(v: RailsView, r: RouteData, p: number | null): boolean {
   return true;
 }
 
+/** Wagons restants d'un joueur : nombre et jauge, qui s'alarme quand la fin approche. */
+function WagonGauge({ left, start, color }: { left: number; start: number; color: string }) {
+  const label = `${left} wagon${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''} sur ${start}`;
+  return (
+    <span className={`rl-wag ${left <= 5 ? 'low' : left <= 12 ? 'mid' : ''}`} title={label} aria-label={label} role="img">
+      <span className="n">
+        🚃 <b>{left}</b> wagon{left > 1 ? 's' : ''}
+      </span>
+      <span className="bar">
+        <i style={{ width: `${start ? (left / start) * 100 : 0}%`, background: color }} />
+      </span>
+    </span>
+  );
+}
+
 function RouteShape({ r, v, map, me, can, onPick, fresh }: { r: RouteData; v: RailsView; map: MapData; me: number | null; can: boolean; onPick: () => void; fresh: boolean }) {
   const own = v.owner[r.id];
   const art = ART[v.map];
@@ -234,8 +249,9 @@ export default function RailsBoard({ view: v, actingAs, sendMove }: Props) {
             <span className="dot" style={{ background: PLAYER_HEX[i] }} />
             <b>{p.name}</b>
             <span>{p.score} pts</span>
+            <WagonGauge left={p.wagons} start={p.wagons + map.routes.reduce((x, r) => x + (v.owner[r.id] === i ? r.len : 0), 0)} color={PLAYER_HEX[i]!} />
             <small>
-              🚃{p.wagons} · 🂠{p.cards} · 🎫{p.missions} · 🏠{p.stations}
+              <span title="Cartes en main">🂠 {p.cards}</span> · <span title="Missions">🎫 {p.missions}</span> · <span title="Gares restantes">🏠 {p.stations}</span>
             </small>
           </span>
         ))}

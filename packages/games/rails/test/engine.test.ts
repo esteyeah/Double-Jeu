@@ -32,14 +32,23 @@ describe('parties entre bots', () => {
         const { state } = simulate<RailsState>(rails, seats(n), seededRng(i * 7 + map.length), { maxSteps: 4000, config: { map } });
         expect(state.phase).toBe('over');
         expect(state.final!.length).toBe(n);
-        // Les cartes sont conservées : 110 au total.
+        // Les cartes sont conservées : 110 au total, 138 à deux joueurs.
         const inHands = state.hands.reduce((x, h) => x + Object.values(h).reduce((a, b) => a + b, 0), 0);
-        expect(inHands + state.deck.length + state.discard.length + state.market.filter(Boolean).length).toBe(110);
+        expect(inHands + state.deck.length + state.discard.length + state.market.filter(Boolean).length).toBe(n === 2 ? 138 : 110);
       }
     }, 120_000);
 });
 
 describe('règles', () => {
+  it('à deux : plus de wagons et de cartes ; à trois : mise en place habituelle', () => {
+    const at = (n: number, map: 'europe' | 'jeux') => rails.setup(seats(n), { map }, seededRng(4));
+    const cards = (s: RailsState) => Object.values(s.hands[0]!).reduce((a, b) => a + b, 0);
+    expect(at(2, 'europe').wagons).toEqual([50, 50]);
+    expect(at(2, 'jeux').wagons).toEqual([65, 65]);
+    expect(cards(at(2, 'europe'))).toBe(6);
+    expect(at(3, 'jeux').wagons).toEqual([50, 50, 50]);
+    expect(cards(at(3, 'europe'))).toBe(4);
+  });
   it('refuse une locomotive visible en seconde carte et un coup hors tour', () => {
     const s0 = rails.setup(seats(2), { map: 'europe' }, seededRng(3));
     let s = s0;

@@ -13,6 +13,7 @@ import {
   configSchema,
   emptyHand,
   moveSchema,
+  setupFor,
   wagonsFor,
   type Card,
   type FinalLine,
@@ -85,6 +86,8 @@ export const railsMeta: GameMeta = {
     'Tunnel : après avoir payé, on retourne 3 cartes de la pioche ; chaque carte de la couleur jouée (ou locomotive) coûte une carte de plus. Ferry : il faut autant de locomotives que d’icônes sur la voie. Coup de houle : ferry, puis 3 cartes retournées où chaque carte bleue ou locomotive coûte une carte de plus. Si on ne peut pas payer, on reprend ses cartes et le tour est perdu.',
     'Gares : à son tour, on peut aussi construire une gare dans une ville libre (une seule gare par ville). Chacun en a 3 : la première coûte 1 carte, la deuxième 2 cartes d’une même couleur, la troisième 3. En fin de partie, chaque gare permet d’emprunter UNE voie d’un adversaire qui part de sa ville pour réussir ses missions (le meilleur choix est fait automatiquement). Chaque gare gardée rapporte 4 points.',
     'Lignes doubles : un même joueur ne peut pas prendre les deux voies ; à 2 ou 3 joueurs, une seule des deux voies est utilisable.',
+    'À 2 joueurs, la partie est plus longue : 50 wagons chacun (65 sur les grandes cartes), 6 cartes de départ au lieu de 4 et une pioche plus fournie.',
+    'Les wagons restants de chacun sont affichés en haut de l’écran.',
     'Quand un joueur n’a plus que 2 wagons ou moins, chacun (lui compris) joue un dernier tour. On ajoute alors les missions, 4 points par gare gardée et 10 points pour la plus longue ligne continue.',
   ],
 };
@@ -461,9 +464,10 @@ export const rails: GameModule<RailsState, RailsMove, RailsView, RailsConfig> = 
     const map = MAPS[config.map];
     const order = rng.shuffle(players).map((p) => ({ id: p.id, name: p.name }));
     const n = order.length;
+    const kit = setupFor(n);
     const cards: Card[] = [];
-    for (const c of COLORS) for (let i = 0; i < 12; i++) cards.push(c);
-    for (let i = 0; i < 14; i++) cards.push('L');
+    for (const c of COLORS) for (let i = 0; i < kit.perColor; i++) cards.push(c);
+    for (let i = 0; i < kit.locos; i++) cards.push('L');
     const total = map.routes.reduce((x, r) => x + (r.twin !== null && r.twin < r.id ? 0 : r.len), 0);
     const s: RailsState = {
       map: config.map,
@@ -490,7 +494,7 @@ export const rails: GameModule<RailsState, RailsMove, RailsView, RailsConfig> = 
       log: [],
       final: null,
     };
-    for (let i = 0; i < 4; i++) for (const h of s.hands) h[s.deck.pop()!] += 1;
+    for (let i = 0; i < kit.hand; i++) for (const h of s.hands) h[s.deck.pop()!] += 1;
     refill(s, rng);
     const longs = rng.shuffle(map.missions.map((m, i) => (m.long ? i : -1)).filter((i) => i >= 0));
     s.offers = order.map((_, p) => {

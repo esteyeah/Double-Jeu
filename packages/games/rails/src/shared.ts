@@ -143,8 +143,12 @@ export interface RailsView {
 export const PLAYER_HEX = ['#2563EB', '#DC2626', '#16A34A', '#EAB308', '#9333EA'];
 export const PLAYER_NAME = ['bleu', 'rouge', 'vert', 'jaune', 'violet'];
 
-/** Nombre de wagons par joueur selon la carte et la table. */
+/** Mise en place selon la table : à deux, plus de cartes dans la pioche et en main de départ. */
+export const setupFor = (players: number) => (players === 2 ? { perColor: 15, locos: 18, hand: 6 } : { perColor: 12, locos: 14, hand: 4 });
+
+/** Nombre de wagons par joueur selon la carte et la table (à deux : 50, ou 65 sur les grandes cartes). */
 export function wagonsFor(total: number, players: number): number {
+  if (players === 2) return total >= 400 ? 65 : 50;
   return Math.max(14, Math.min(total >= 400 ? 50 : 40, Math.round((total * 0.8) / players)));
 }
 
