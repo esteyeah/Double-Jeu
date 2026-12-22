@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Avatar, sfx, useSoundSetting } from '@arcade/tabletop';
+import { Avatar, sfx, useSalon, useSoundSetting } from '@arcade/tabletop';
 import type { ClockView } from '../clock';
 import type { PieceType } from '../shared';
 import {
@@ -60,10 +60,7 @@ export function Captured({ list }: { list: CapturedPiece[] }) {
   );
 }
 
-/**
- * Pendule d'un joueur. L'heure du serveur peut différer de celle de l'appareil : on compte le temps
- * écoulé depuis la réception de l'état, pas depuis l'heure annoncée.
- */
+/** Pendule d'un joueur, à l'heure du serveur (juste aussi après un rechargement de la page). */
 function ClockFace({
   clock,
   seat,
@@ -75,17 +72,15 @@ function ClockFace({
   running: boolean;
   mine: boolean;
 }) {
-  const [now, setNow] = useState(0);
-  const [since, setSince] = useState(0);
+  const { offset } = useSalon();
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = Date.now();
-    setSince(t);
-    setNow(t);
+    setNow(Date.now());
     if (!running) return;
     const id = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(id);
   }, [clock.turnStart, running]);
-  const left = Math.max(0, (clock.perMove ?? clock.left[seat] ?? 0) - (running ? now - since : 0));
+  const left = Math.max(0, (clock.perMove ?? clock.left[seat] ?? 0) - (running && clock.turnStart !== null ? Math.max(0, now + offset - clock.turnStart) : 0));
   const low = running && left < 10_000;
   // Dernières secondes : un tic par seconde, seulement pour le joueur concerné.
   const second = low && mine && left > 0 ? Math.ceil(left / 1000) : null;
@@ -144,6 +139,9 @@ export function PlayerBar({
   running: boolean;
 }) {
   const mine = players.some((p) => p.id === me);
+  const { reactions, wins } = useSalon();
+  const score = Math.max(0, ...players.map((p) => wins[p.id] ?? 0));
+  const scored = Object.values(wins).some((n) => n > 0);
   return (
     <div className={`ch-bar${active ? ' on' : ''}${out ? ' out' : ''}${winner ? ' won' : ''}`}>
       <span className="ch-faces">
@@ -160,6 +158,11 @@ export function PlayerBar({
               size={players.length > 2 ? 34 : 42}
               round
             />
+            {reactions[p.id] && (
+              <span key={reactions[p.id]!.key} className="ch-react" role="status">
+                {reactions[p.id]!.emoji}
+              </span>
+            )}
           </span>
         ))}
       </span>
@@ -176,6 +179,11 @@ export function PlayerBar({
             </span>
           ))}
           {mine && <em>toi</em>}
+          {scored && (
+            <span className="ch-score" title="Parties gagnées dans ce salon">
+              {score}
+            </span>
+          )}
           {winner && <span aria-label="Vainqueur">👑</span>}
           {check && <span className="ch-badge">Échec</span>}
           {out && <span className="ch-badge off">Éliminé</span>}

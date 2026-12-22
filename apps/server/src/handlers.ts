@@ -85,6 +85,7 @@ export function registerHandlers(socket: ArcadeSocket, rooms: RoomManager): void
   on('room:start', () => currentRoom()?.start(session.playerId) ?? noRoom);
   on('room:backToLobby', () => currentRoom()?.backToLobby(session.playerId) ?? noRoom);
   on('game:move', ({ move }) => currentRoom()?.move(session.playerId, move) ?? noRoom);
+  on('room:react', ({ emoji }) => currentRoom()?.react(session.playerId, emoji) ?? noRoom);
   on('chat:send', ({ text }) => currentRoom()?.say(session.playerId, text) ?? noRoom);
 
   socket.on('disconnect', () => {

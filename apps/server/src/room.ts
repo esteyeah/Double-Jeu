@@ -52,6 +52,10 @@ export class Room {
   private chat: ChatMessage[] = [];
   private chatSeq = 0;
   private botSeq = 0;
+  /** Score du salon, par jeu. */
+  private tallies = new Map<string, RoomState['tally']>();
+  private lastSeating: { gameId: string; seats: PlayerId[][] } | null = null;
+  private lastReaction = new Map<PlayerId, number>();
   /** Horodatage du moment où plus aucun humain n'est connecté (pour le nettoyage). */
   emptySince: number | null = Date.now();
 
@@ -296,6 +300,7 @@ export class Room {
     this.game?.dispose();
     this.autopilot.clear();
     this.status = 'playing';
+    const previousSeating = this.lastSeating?.gameId === this.gameId ? this.lastSeating.seats : undefined;
     this.game = new GameSession(
       mod,
       this.seats.map((s) => ({ id: s.id, name: s.name, isBot: s.isBot })),
@@ -305,8 +310,10 @@ export class Room {
         onChange: () => this.broadcastSnapshots(),
         onEnd: (result) => this.onGameEnd(result),
       },
-      this.platform.extrasFor(this.gameId),
+      { ...this.platform.extrasFor(this.gameId), previousSeating },
     );
+    const seats = this.game.seating();
+    this.lastSeating = seats ? { gameId: this.gameId, seats } : null;
     // Les absents du lobby repartent sur le délai de grâce « partie ».
     for (const s of this.seats) {
       if (!s.isBot && !this.isConnected(s.id)) this.onPlayerOffline(s.id);
@@ -366,6 +373,16 @@ export class Room {
     return ok;
   }
 
+  /** Réaction rapide : éphémère, jamais gardée, une par seconde et par joueur. */
+  react(playerId: PlayerId, emoji: string): Ack {
+    if (!this.presence.has(playerId)) return fail("Tu n'es pas dans ce salon.");
+    const now = Date.now();
+    if (now - (this.lastReaction.get(playerId) ?? 0) < 900) return ok;
+    this.lastReaction.set(playerId, now);
+    this.io.to(this.channel).emit('room:reaction', { playerId, emoji });
+    return ok;
+  }
+
   private system(text: string): void {
     this.pushChat({ playerId: null, name: '', text, system: true });
   }
@@ -382,6 +399,10 @@ export class Room {
   private onGameEnd(result: GameResult): void {
     this.status = 'ended';
     this.collectRecords();
+    const tally = this.tally();
+    tally.games++;
+    if (result.winners.length === 0) tally.draws++;
+    for (const id of result.winners) tally.wins[id] = (tally.wins[id] ?? 0) + 1;
     const winners = result.winners.map((id) => this.nameOf(id)).join(', ');
     this.system(`${result.title} — ${winners}`);
     this.broadcastState();
@@ -462,7 +483,14 @@ export class Room {
         skin: this.skins.get(s.id) ?? 0,
       })),
       spectators: [...this.spectators].map(([id, name]) => ({ id, name })),
+      tally: this.tally(),
     };
+  }
+
+  private tally(): RoomState['tally'] {
+    let t = this.tallies.get(this.gameId);
+    if (!t) this.tallies.set(this.gameId, (t = { games: 0, draws: 0, wins: {} }));
+    return t;
   }
 
   private nameOf(playerId: PlayerId): string {

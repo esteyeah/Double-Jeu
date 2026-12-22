@@ -25,7 +25,12 @@ interface OnlineState {
   chat: ChatMessage[];
   /** Renseigné quand le serveur nous retire du salon. */
   left: 'left' | 'kicked' | null;
+  /** Heure du serveur moins heure de l'appareil (ms). */
+  offset: number;
+  reactions: Record<PlayerId, { key: number; emoji: string }>;
 }
+
+let reactionSeq = 0;
 
 export const useOnline = create<OnlineState>(() => ({
   connection: 'idle',
@@ -34,6 +39,8 @@ export const useOnline = create<OnlineState>(() => ({
   snapshot: null,
   chat: [],
   left: null,
+  offset: 0,
+  reactions: {},
 }));
 
 /**
@@ -77,7 +84,24 @@ export function getSocket(): Client {
   s.on('room:left', ({ reason }) =>
     useOnline.setState({ room: null, snapshot: null, chat: [], left: reason }),
   );
-  s.on('game:snapshot', (snapshot) => useOnline.setState({ snapshot }));
+  // L'écart mesuré est toujours un peu trop petit (temps de trajet) : le plus grand est le plus juste.
+  let offset = -Infinity;
+  s.on('connect', () => (offset = -Infinity));
+  s.on('game:snapshot', (snapshot) => {
+    if (snapshot.at !== undefined) offset = Math.max(offset, snapshot.at - Date.now());
+    useOnline.setState({ snapshot, offset: Number.isFinite(offset) ? offset : 0 });
+  });
+  s.on('room:reaction', ({ playerId, emoji }) => {
+    const key = ++reactionSeq;
+    useOnline.setState((st) => ({ reactions: { ...st.reactions, [playerId]: { key, emoji } } }));
+    setTimeout(() => {
+      useOnline.setState((st) => {
+        if (st.reactions[playerId]?.key !== key) return st;
+        const { [playerId]: _gone, ...rest } = st.reactions;
+        return { reactions: rest };
+      });
+    }, 3500);
+  });
   s.on('game:cleared', () => useOnline.setState({ snapshot: null }));
   s.on('chat:history', (chat) => useOnline.setState({ chat }));
   s.on('chat:message', (message) =>

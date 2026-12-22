@@ -10,6 +10,7 @@ import { request } from '@/lib/online';
 import { Button, ErrorNote, Panel, Rules } from '../ui/kit';
 import { SettingsForm } from '../ui/Settings';
 import { InviteBox } from './Invite';
+import { Tally } from './Tally';
 
 export function Lobby({ room, me }: { room: RoomState; me: PlayerId | null }) {
   const look = getClientGame(room.gameId)?.look ?? 'explorer';
@@ -112,6 +113,8 @@ export function Lobby({ room, me }: { room: RoomState; me: PlayerId | null }) {
             </li>
           ))}
         </ul>
+
+        <Tally room={room} className="mt-3" />
 
         {room.spectators.length > 0 && (
           <p className="mt-3 text-xs text-muted">

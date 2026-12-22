@@ -134,6 +134,15 @@ export const CHESS_CSS = `
 .ch-faces>span{border-radius:50%;display:block;line-height:0}
 .ch-faces>span+span{margin-left:-10px}
 .ch-faces>.cur{outline:2px solid var(--ch-accent);z-index:1}
+.ch-faces>span{position:relative}
+.ch-react{position:absolute;left:62%;top:-10px;z-index:9;font-size:34px;line-height:1;animation:ch-react 3.4s ease-out both;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4))}
+@keyframes ch-react{0%{transform:scale(.2);opacity:0}9%{transform:scale(1.35);opacity:1}16%{transform:scale(1)}85%{opacity:1}100%{transform:translateY(-8px);opacity:0}}
+.ch-score{padding:0 7px;border-radius:7px;background:var(--ch-surface2);border:1px solid var(--ch-line);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.ch-cell.mine{touch-action:none;cursor:grab}
+.ch-board.dragging,.ch-board.dragging .ch-cell{cursor:grabbing}
+.ch-man.drag{transition:none;z-index:5}
+.ch-man.drag>*{transform:scale(1.14)!important;filter:drop-shadow(0 6px 7px rgba(0,0,0,.4))}
+.ch-cell.over{box-shadow:inset 0 0 0 .7cqi rgba(255,255,255,.85)}
 .ch-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .ch-names{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:15px;line-height:1.25;color:var(--ch-muted)}
 .ch-names>span{overflow-wrap:anywhere}

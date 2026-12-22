@@ -82,6 +82,8 @@ export interface ClientGame {
   table3d?: boolean;
   /** Style des personnages des joueurs (aperçu au salon et à la préparation). */
   look?: AvatarLook;
+  /** Le plateau affiche lui-même les réactions, à côté des joueurs. */
+  showsReactions?: boolean;
 }
 
 /** Jeux jouables. Ajouter un jeu = une entrée ici + une dans le registre du serveur. */
@@ -107,8 +109,8 @@ const games: Record<string, ClientGame> = {
   court: { module: court, Board: CourtBoard, Classic: CourtClassic, immersive: courtSkin, look: 'masked' },
   cauldron: { module: cauldron, Board: CauldronBoard, Classic: CauldronClassic, immersive: cauldronSkin, look: 'alchemist', table3d: true },
   cups: { module: cups, Board: CupsBoard, Classic: CupsClassic, immersive: cupsSkin, look: 'tavern', table3d: true },
-  chess3: { module: chess3, Board: Chess3Board, Classic: Chess3Classic, immersive: chess3Skin, look: 'council' },
-  chess: { module: chess, Board: ChessBoard, Classic: ChessClassic, immersive: chessSkin, look: 'council' },
+  chess3: { module: chess3, Board: Chess3Board, Classic: Chess3Classic, immersive: chess3Skin, look: 'council', showsReactions: true },
+  chess: { module: chess, Board: ChessBoard, Classic: ChessClassic, immersive: chessSkin, look: 'council', showsReactions: true },
   echo: { module: echo, Board: EchoBoard, Classic: EchoClassic, immersive: echoSkin, look: 'explorer' },
   traps: { module: traps, Board: TrapsBoard, Classic: TrapsClassic, immersive: trapsSkin, look: 'pirate' },
   doodle: { module: doodle, Board: DoodleBoard, Classic: DoodleClassic, immersive: doodleSkin, look: 'tavern' },

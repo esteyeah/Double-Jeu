@@ -8,6 +8,8 @@ export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const ROOM_CODE_LENGTH = 5;
 export const NAME_MAX = 20;
 export const CHAT_MAX = 300;
+/** Réactions rapides pendant une partie. */
+export const REACTIONS = ['👏', '😂', '😱', '🤔', '😭', '🔥', '😈', '🫡'] as const;
 
 // ───────── Schémas des messages client → serveur (tout est revalidé côté serveur) ─────────
 
@@ -41,6 +43,7 @@ export const schemas = {
   'room:backToLobby': z.object({}),
   'game:move': z.object({ move: z.unknown() }),
   'chat:send': z.object({ text: z.string().trim().min(1).max(CHAT_MAX) }),
+  'room:react': z.object({ emoji: z.enum(REACTIONS) }),
 } as const;
 
 export type ClientEvent = keyof typeof schemas;
@@ -61,6 +64,7 @@ export interface AckData {
   'room:backToLobby': object;
   'game:move': object;
   'chat:send': object;
+  'room:react': object;
 }
 
 // ───────── État public d'un salon ─────────
@@ -87,6 +91,8 @@ export interface RoomState {
   status: RoomStatus;
   seats: Seat[];
   spectators: { id: PlayerId; name: string }[];
+  /** Score du salon pour ce jeu, depuis son ouverture. */
+  tally: { games: number; draws: number; wins: Record<PlayerId, number> };
 }
 
 export interface ChatMessage {
@@ -115,6 +121,7 @@ export interface ServerToClientEvents {
   'game:cleared': () => void;
   'chat:history': (messages: ChatMessage[]) => void;
   'chat:message': (message: ChatMessage) => void;
+  'room:reaction': (data: { playerId: PlayerId; emoji: string }) => void;
 }
 
 // ───────── Comptes et API HTTP (/api) ─────────

@@ -6,7 +6,9 @@ import type { RoomState } from '@arcade/protocol';
 import { getClientGame, withAmbiance, type ClientGame } from '@/games/registry';
 import { useAmbiance } from '@/lib/ambiance';
 import { request, useOnline } from '@/lib/online';
-import { AvatarProvider } from '@arcade/tabletop';
+import { REACTIONS } from '@arcade/protocol';
+import { AvatarProvider, SalonProvider, sfx } from '@arcade/tabletop';
+import { Tally } from './Tally';
 import { Drawer, FullscreenButton, HudButton, HudIcon, ResultOverlay, SoundButton, Stage, StageButton, Table3DSetting, AmbianceSetting, Toast } from '../immersive/Stage';
 import { Button, ErrorNote, ResultBanner, Rules } from '../ui/kit';
 import { Chat } from './Chat';
@@ -160,6 +162,8 @@ function ImmersiveOnline({
   onLeave?: () => void;
 }) {
   const chat = useOnline((s) => s.chat);
+  const reactions = useOnline((s) => s.reactions);
+  const offset = useOnline((s) => s.offset);
   const [panel, setPanel] = useState<'chat' | 'menu' | null>(null);
   const [seen, setSeen] = useState(chat.length);
   const [spectatorNote, setSpectatorNote] = useState(!seated);
@@ -186,6 +190,7 @@ function ImmersiveOnline({
           <HudButton label="Discussion" onClick={() => setPanel('chat')} badge={unread}>
             <HudIcon name="chat" />
           </HudButton>
+          <ReactButton />
           <HudButton label="Menu" onClick={() => setPanel('menu')} badge={absent.length}>
             <HudIcon name="menu" />
           </HudButton>
@@ -195,19 +200,31 @@ function ImmersiveOnline({
       }
     >
       <AvatarProvider skins={Object.fromEntries(room.seats.map((s) => [s.id, s.skin]))}>
-        <Board view={snapshot.view} viewer={seated ? me : null} actingAs={seated ? me : null} mode="online" sendMove={sendMove} />
+        <SalonProvider value={{ offset, reactions, wins: room.tally.wins }}>
+          <Board view={snapshot.view} viewer={seated ? me : null} actingAs={seated ? me : null} mode="online" sendMove={sendMove} />
+        </SalonProvider>
       </AvatarProvider>
+      {!game.showsReactions && Object.keys(reactions).length > 0 && (
+        <div className="pointer-events-none fixed bottom-4 left-4 z-50 flex flex-col gap-2" aria-live="polite">
+          {Object.entries(reactions).map(([id, r]) => (
+            <span key={r.key} className={`animate-pop ${game.immersive?.cls.pill ?? 'rounded-full bg-black/70 px-3 py-1.5 text-white'}`}>
+              <span className="text-xl">{r.emoji}</span> {nameOf(id)}
+            </span>
+          ))}
+        </div>
+      )}
 
       {result && (
         <ResultOverlay
           title={result.title}
           detail={result.detail}
           winners={result.winners.map(nameOf)}
-          outcome={seated && me ? (result.winners.includes(me) ? 'win' : 'lose') : null}
+          outcome={seated && me && result.winners.length > 0 ? (result.winners.includes(me) ? 'win' : 'lose') : null}
+          extra={<Tally room={room} />}
           actions={
             isHost ? (
               <>
-                <StageButton onClick={() => request('room:start', {})}>Rejouer</StageButton>
+                <StageButton onClick={() => request('room:start', {})}>{game.module.seating ? 'Revanche' : 'Rejouer'}</StageButton>
                 <StageButton tone="secondary" onClick={() => request('room:backToLobby', {})}>
                   Retour au salon (Échap)
                 </StageButton>
@@ -252,6 +269,7 @@ function ImmersiveOnline({
               ))}
             </ul>
           </section>
+          <Tally room={room} />
           <AmbianceSetting />
           {game.table3d && <Table3DSetting />}
           <Rules rules={game.module.meta.rules} />
@@ -271,5 +289,39 @@ function ImmersiveOnline({
         </div>
       </Drawer>
     </Stage>
+  );
+}
+
+/** Réactions rapides : un geste, et tout le salon la voit quelques secondes. */
+function ReactButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative">
+      <HudButton label="Réagir" onClick={() => setOpen((o) => !o)}>
+        <HudIcon name="smile" />
+      </HudButton>
+      {open && (
+        <>
+          <button type="button" aria-label="Fermer" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <span className="absolute right-0 top-12 z-50 grid w-max grid-cols-4 gap-1 rounded-2xl border border-white/15 bg-[#14181f] p-2 shadow-2xl">
+            {REACTIONS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                aria-label={`Envoyer ${emoji}`}
+                className="grid h-11 w-11 place-items-center rounded-xl text-2xl hover:bg-white/10"
+                onClick={() => {
+                  setOpen(false);
+                  sfx.click();
+                  void request('room:react', { emoji });
+                }}
+              >
+                {emoji}
+              </button>
+            ))}
+          </span>
+        </>
+      )}
+    </span>
   );
 }

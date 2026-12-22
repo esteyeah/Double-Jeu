@@ -45,13 +45,18 @@ export class GameSession {
     return this.mod.result(this.state);
   }
 
+  /** Places occupées, pour les échanger à la revanche. */
+  seating(): PlayerId[][] | undefined {
+    return this.mod.seating?.(this.state);
+  }
+
   /** Performances de fin de partie (tableau des records). */
   recordValues(): RecordValue[] {
     return this.mod.recordValues?.(this.state) ?? [];
   }
 
   snapshot(viewer: PlayerId | null): GameSnapshot {
-    return snapshotFor(this.mod, this.state, viewer, this.seq);
+    return { ...snapshotFor(this.mod, this.state, viewer, this.seq), at: Date.now() };
   }
 
   /** Renvoie `null` si le coup est accepté, sinon le motif du refus. */

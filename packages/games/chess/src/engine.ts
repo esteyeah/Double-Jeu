@@ -199,15 +199,26 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
   defaultConfig: { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced', time: 'none' },
   moveSchema,
 
-  setup(players: PlayerInfo[], config, rng) {
+  setup(players: PlayerInfo[], config, rng, extras) {
     const order = rng.shuffle(players).map((p) => ({ id: p.id, name: p.name }));
     // Équipes équilibrées (2 contre 2, 3 contre 2…) ou un seul joueur contre tous les autres.
     const cut = config.teams === 'solo' ? 1 : Math.ceil(order.length / 2);
     const [first, second] = rng.pick([true, false]) ? [order.slice(0, cut), order.slice(cut)] : [order.slice(cut), order.slice(0, cut)];
+    // Revanche avec les mêmes camps : on échange simplement les couleurs.
+    const prev = extras?.previousSeating;
+    const seatOf = (id: PlayerId) => order.find((p) => p.id === id);
+    const swapped = prev?.length === 2 ? ([prev[1]!.map(seatOf), prev[0]!.map(seatOf)] as const) : null;
+    const [white, black] =
+      swapped &&
+      swapped[0].length + swapped[1].length === order.length &&
+      Math.min(swapped[0].length, swapped[1].length) === Math.min(cut, order.length - cut) &&
+      swapped.every((team) => team.every((p) => p !== undefined))
+        ? (swapped as unknown as [typeof first, typeof second])
+        : [first, second];
     const core = newCore(config, rng);
     if (has(config, 'missions')) dealSecrets(core, rng);
     return {
-      players: { w: first, b: second },
+      players: { w: white, b: black },
       core,
       phase: has(config, 'imposter') ? 'pick' : 'play',
       picked: { w: false, b: false },
@@ -331,6 +342,8 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
       detail: o.reason,
     };
   },
+
+  seating: (s) => [s.players.w.map((p) => p.id), s.players.b.map((p) => p.id)],
 
   bot: chessBot,
 

@@ -95,6 +95,7 @@ export function HudButton({
 const HUD_PATHS = {
   chat: 'M4 5h16v10H9l-5 4z',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  smile: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5v.5M15 9.5v.5',
   soundOn: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
   soundOff: 'M4 9h4l5-4v14l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5',
   full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
@@ -226,6 +227,7 @@ export function ResultOverlay({
   detail,
   winners,
   outcome = null,
+  extra,
   actions,
 }: {
   title: string;
@@ -233,6 +235,8 @@ export function ResultOverlay({
   winners: string[];
   /** Le joueur de cet écran a-t-il gagné ? (`null` : spectateur, ou plusieurs joueurs sur le téléphone) */
   outcome?: 'win' | 'lose' | null;
+  /** Complément sous le résultat (score du salon). */
+  extra?: ReactNode;
   actions: ReactNode;
 }) {
   const skin = useContext(SkinContext);
@@ -261,6 +265,7 @@ export function ResultOverlay({
         <h2 className={`mt-1 ${cls.title}`}>{title}</h2>
         {detail && <p className={`mt-3 text-[0.95rem] ${cls.text}`}>{detail}</p>}
         {winners.length > 0 && <p className={`mt-2 text-sm opacity-80 ${cls.text}`}>Gagnants : {winners.join(', ')}</p>}
+        {extra && <div className={`mt-4 ${cls.text}`}>{extra}</div>}
         <div className="mt-6 flex flex-col gap-2.5">{actions}</div>
         <button type="button" onClick={() => setHidden(true)} className={`mt-4 text-sm underline-offset-4 opacity-75 hover:underline hover:opacity-100 ${cls.text}`}>
           Revoir le plateau

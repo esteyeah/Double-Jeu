@@ -256,8 +256,12 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
   defaultConfig: { time: 'none' },
   moveSchema,
 
-  setup(players: PlayerInfo[], config, rng) {
-    const order = rng.shuffle(players).map((p) => ({ id: p.id, name: p.name }));
+  setup(players: PlayerInfo[], config, rng, extras) {
+    const drawn = rng.shuffle(players).map((p) => ({ id: p.id, name: p.name }));
+    // Revanche à trois : chacun prend la couleur suivante, pour que tout le monde ait les Blancs à son tour.
+    const prev = extras?.previousSeating?.flat() ?? [];
+    const turned = [prev[2], prev[0], prev[1]].map((id) => drawn.find((p) => p.id === id));
+    const order = turned.every((p) => p !== undefined) ? turned.map((p) => p!) : drawn;
     const board: (Piece | null)[] = Array(GEO.cells.length).fill(null);
     let id = 0;
     const back: PieceType[] = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
@@ -333,6 +337,8 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
       detail: s.over.reason,
     };
   },
+
+  seating: (s) => s.players.map((p) => [p.id]),
 
   bot: chess3Bot,
 };

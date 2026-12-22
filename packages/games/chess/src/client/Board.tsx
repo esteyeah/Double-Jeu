@@ -128,10 +128,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
     if (!premove || !legal) return;
     const m = legal.moves.find((x) => x.fr === premove.fr && x.fc === premove.fc && x.tr === premove.tr && x.tc === premove.tc);
     setPremove(null);
-    if (m) {
-      const t = setTimeout(() => sendMove({ t: 'move', fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc, ...(m.needPromo ? { promo: 'q' as const } : {}) }), 120);
-      return () => clearTimeout(t);
-    }
+    if (m) sendMove({ t: 'move', fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc, ...(m.needPromo ? { promo: 'q' as const } : {}) });
   }, [legal, premove, sendMove]);
 
   const playMove = (m: LegalMove) => {
@@ -139,7 +136,8 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
     sendMove({ t: 'move', fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc });
   };
 
-  function click(r: number, c: number) {
+  /** Case touchée, ou pièce lâchée dessus (`sel` = case de départ). */
+  function act(sel: Sq | null, r: number, c: number) {
     const p = view.board[r]?.[c] ?? null;
     if (view.phase === 'pick') {
       if (!view.me || view.picked[view.me] || !actingAs) return;
@@ -196,7 +194,57 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
       vr = Math.floor(y * 8);
     return flipped ? [7 - vr, 7 - vc] : [vr, vc];
   };
+
+  // ───── Glisser-déposer ─────
+  /** Pièce que l'on peut prendre en main : la sienne, à son tour ou pour un prémove. */
+  const canGrab = (r: number, c: number) => {
+    const p = view.board[r]?.[c];
+    if (!p || blind || view.phase !== 'play') return false;
+    return premoveOn ? p.color === view.me : !!legal && p.color === actColor;
+  };
+  const [drag, setDrag] = useState<{ from: Sq; x: number; y: number; over: Sq | null } | null>(null);
+  const grab = useRef<{ from: Sq; x: number; y: number; moved: boolean } | null>(null);
+  /** Le navigateur envoie un clic après le relâchement : on l'ignore. */
+  const swallowClick = useRef(false);
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      const g = grab.current;
+      const b = boardRef.current?.getBoundingClientRect();
+      if (!g || !b) return;
+      if (!g.moved) {
+        if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return;
+        g.moved = true;
+        setSel(g.from);
+        setMsg('');
+      }
+      // Position du centre de la pièce, en cases.
+      setDrag({ from: g.from, x: ((e.clientX - b.left) / b.width) * 8 - 0.5, y: ((e.clientY - b.top) / b.height) * 8 - 0.5, over: sqAt(e) });
+    };
+    const end = (e: PointerEvent) => {
+      const g = grab.current;
+      grab.current = null;
+      setDrag(null);
+      if (!g?.moved || e.type === 'pointercancel') return;
+      swallowClick.current = true;
+      setTimeout(() => (swallowClick.current = false), 0);
+      const to = sqAt(e);
+      if (to && !same(to, g.from)) act(g.from, to[0], to[1]);
+      else setSel(null);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+  });
   const onDown = (e: RPointerEvent) => {
+    if (e.button === 0) {
+      const at = sqAt(e);
+      grab.current = at && canGrab(at[0], at[1]) ? { from: at, x: e.clientX, y: e.clientY, moved: false } : null;
+    }
     if (e.button === 2) {
       rightStart.current = sqAt(e);
       if (premove || (premoveOn && sel)) {
@@ -281,6 +329,8 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
       const visits = shown.visits[r]?.[c] ?? 0;
       const cl = ['ch-cell', (r + c) % 2 ? 'dk' : 'lt'];
       if (hole) cl.push('hole');
+      if (canGrab(r, c)) cl.push('mine');
+      if (drag?.over && same(drag.over, [r, c])) cl.push('over');
       const lm = shown.lastMove;
       if (lm && ((lm.from && same(lm.from, [r, c])) || (lm.to && same(lm.to, [r, c])))) cl.push('last');
       if (sel && same(sel, [r, c])) cl.push('sel');
@@ -292,12 +342,13 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
       if (p && moles.has(p.id)) cl.push('mole');
       const showPiece = p && !hole && !blind;
       if (showPiece) {
+        const held = drag && same(drag.from, [r, c]) ? drag : null;
         const beaten = view.over?.winner && replay === null && p.type === 'k' && p.color !== view.over.winner;
         men.push(
           <span
             key={p.id}
-            className={`ch-man${sel && same(sel, [r, c]) ? ' sel' : ''}${beaten ? ' beaten' : ''}`}
-            style={{ transform: `translate(${vc * 100}%, ${vr * 100}%)` }}
+            className={`ch-man${sel && same(sel, [r, c]) ? ' sel' : ''}${beaten ? ' beaten' : ''}${held ? ' drag' : ''}`}
+            style={{ transform: held ? `translate(${held.x * 100}%, ${held.y * 100}%)` : `translate(${vc * 100}%, ${vr * 100}%)` }}
           >
             <PieceGlyph t={p.type} c={p.color} style={pieceStyle} />
           </span>,
@@ -308,7 +359,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
           key={`${r}-${c}`}
           type="button"
           className={cl.join(' ')}
-          onClick={() => click(r, c)}
+          onClick={() => !swallowClick.current && act(sel, r, c)}
           aria-label={`${sq(r, c)}${hole ? ', effondrée' : showPiece ? `, ${PNAME[p.type]} ${p.color === 'w' ? 'blanc' : 'noir'}` : ''}`}
           tabIndex={hole ? -1 : 0}
         >
@@ -357,7 +408,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
         <div className="ch-main">
         {bar(flipped ? 'w' : 'b')}
         <div className="ch-boardwrap" onContextMenu={(e) => e.preventDefault()} onPointerDown={onDown}>
-          <div className="ch-board" ref={boardRef} role="grid" aria-label="Échiquier">
+          <div className={`ch-board${drag ? ' dragging' : ''}`} ref={boardRef} role="grid" aria-label="Échiquier">
             {cells}
             {/* Calque des pièces : l'ordre ne change jamais (tri par identifiant), donc elles glissent d'une case à l'autre. */}
             <div className="ch-men" key={flipped ? 'b' : 'w'} aria-hidden="true">

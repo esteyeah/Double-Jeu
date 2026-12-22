@@ -114,6 +114,17 @@ describe('missions', () => {
   });
 });
 
+describe('revanche', () => {
+  it('échange les couleurs quand les camps sont les mêmes', () => {
+    for (let i = 0; i < 20; i++) {
+      const s = chess.setup(players, base, seededRng(i));
+      const again = chess.setup(players, base, seededRng(i + 100), { previousSeating: chess.seating!(s) });
+      expect(again.players.w[0]!.id).toBe(s.players.b[0]!.id);
+      expect(again.players.b[0]!.id).toBe(s.players.w[0]!.id);
+    }
+  });
+});
+
 describe('freestyle', () => {
   it('tire une position de Chess960 valide et permet de roquer', () => {
     const cfg: ChessConfig = { ...base, modes: ['freestyle'] };

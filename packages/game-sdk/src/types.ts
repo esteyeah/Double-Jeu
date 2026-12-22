@@ -98,6 +98,8 @@ export interface GameModule<State, Move, View, Config> {
   /** Projection de l'état pour un joueur (`null` = spectateur / écran partagé). */
   view(state: State, viewer: PlayerId | null): View;
   result(state: State): GameResult | null;
+  /** Places occupées (camps, couleurs…), pour les échanger à la revanche. */
+  seating?(state: State): PlayerId[][];
 
   /**
    * Échéance (horodatage en ms) à laquelle le runtime doit appeler `onDeadline`,
@@ -146,6 +148,8 @@ export interface RecordValue {
 export interface SetupExtras {
   /** Mots ajoutés par l'administrateur du site. */
   words?: readonly string[];
+  /** Revanche : places de la partie précédente (voir `seating`), si les joueurs sont les mêmes. */
+  previousSeating?: readonly (readonly PlayerId[])[];
 }
 
 export type AnyGameModule = GameModule<any, any, any, any>;
@@ -157,6 +161,8 @@ export interface GameSnapshot<View = unknown> {
   view: View;
   expectedActors: PlayerId[];
   result: GameResult | null;
+  /** Heure du serveur à l'envoi (en ligne), pour afficher des chronos justes. */
+  at?: number;
 }
 
 /** Props communes aux plateaux React de tous les jeux. */
