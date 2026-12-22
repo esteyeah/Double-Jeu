@@ -6,7 +6,7 @@ const PANEL = 'rounded-2xl border border-[#2c3543] bg-[#181f28] text-[#e6eaf0] s
 
 /** Habillage des écrans communs des Échecs Sournois : ardoise sombre et laiton. */
 export const skin: StageSkin = {
-  css: { href: 'arcade-chess-v1', text: CHESS_CSS },
+  css: { href: 'arcade-chess-v2', text: CHESS_CSS },
   backdrop: '#10141a',
   scenery: <div className="ch dark" style={{ position: 'fixed', inset: 0, minHeight: 0 }} aria-hidden="true" />,
   vars: {

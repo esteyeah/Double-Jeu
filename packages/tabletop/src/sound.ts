@@ -240,6 +240,31 @@ export const sfx = {
     lp.frequency.value = 1400;
     noise(ac, at, 0.06, lp, env(ac, at, volume * 0.5, 0.001, 0.05));
   },
+  /** Pièce de bois feutrée posée sur un échiquier. */
+  pieceMove(delay = 0, volume = 0.4) {
+    const ac = ready();
+    if (!ac) return;
+    const at = ac.currentTime + delay;
+    tone(ac, at, 310, 'sine', env(ac, at, volume, 0.002, 0.07), 0.09, 170);
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1900;
+    bp.Q.value = 1.2;
+    noise(ac, at, 0.05, bp, env(ac, at, volume * 0.9, 0.001, 0.04));
+  },
+  /** Prise : la pièce en heurte une autre avant de se poser. */
+  pieceCapture(delay = 0) {
+    const ac = ready();
+    if (!ac) return;
+    const at = ac.currentTime + delay;
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2900;
+    bp.Q.value = 1.6;
+    noise(ac, at, 0.05, bp, env(ac, at, 0.7, 0.001, 0.045));
+    tone(ac, at, 520, 'triangle', env(ac, at, 0.22, 0.001, 0.05), 0.07, 300);
+    this.pieceMove(delay + 0.065, 0.55);
+  },
   /** Sceau de cire qu'on appose : bruit sourd et froissement de papier. */
   seal(delay = 0) {
     const ac = ready();

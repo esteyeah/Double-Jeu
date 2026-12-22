@@ -101,6 +101,7 @@ export interface Frame {
   holes: boolean[][];
   visits: number[][];
   lastMove: { from?: Sq; to?: Sq } | null;
+  taken: ChessView['taken'];
 }
 
 export interface ChessView {

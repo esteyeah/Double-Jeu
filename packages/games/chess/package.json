@@ -9,7 +9,8 @@
     "./classic": "./src/client/Classic.tsx",
     "./theme": "./src/client/theme.ts",
     "./skin": "./src/client/skin.tsx",
-    "./pieces": "./src/client/pieces.tsx"
+    "./pieces": "./src/client/pieces.tsx",
+    "./bars": "./src/client/bars.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

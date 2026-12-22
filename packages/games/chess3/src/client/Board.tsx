@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardProps } from '@arcade/game-sdk';
 import { CHESS_CSS } from '@arcade/chess/theme';
-import { BoardSelect, Clocks, FILLED, HOLLOW, LETTER, PieceSelect, pieceUrl, useBoardTheme, usePieceStyle, type BoardTheme, type PieceStyle } from '@arcade/chess/pieces';
+import { FILLED, HOLLOW, LETTER, pieceUrl, useBoardTheme, usePieceStyle, type BoardTheme, type PieceStyle } from '@arcade/chess/pieces';
+import { Appearance, PlayerBar, material, useChessSounds } from '@arcade/chess/bars';
+import { sfx } from '@arcade/tabletop';
 import { GEO, SEATS, type P } from '../geometry';
 import { GLYPH, PNAME, SIDE_NAME, cellName, type PieceType, type Y3Legal, type Y3Move, type Y3View } from '../shared';
 
@@ -22,13 +24,15 @@ const ARMY: [string, string][] = [
 
 /** CSS propre au plateau hexagonal (le reste vient des Échecs Sournois). */
 const Y_CSS = `
-.y3-board{width:100%;aspect-ratio:1/1;display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.ch-play.y3{--ch-size:min(calc((100dvh - 9.4rem)*1.14),960px)}
+.y3-top{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:560px){.y3-top .ch-bar{flex-wrap:wrap;gap:4px 8px;padding:5px}.y3-top .ch-who{flex-basis:calc(100% - 56px)}}
+.y3-man{pointer-events:none;transition:transform .22s cubic-bezier(.3,.7,.3,1)}
+.y3-board{width:100%;aspect-ratio:20.3/17.7;display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .y3-cell{cursor:pointer;stroke:rgba(0,0,0,.25);stroke-width:.02}
 .y3-cell.lt{fill:var(--sq-l)}.y3-cell.dk{fill:var(--sq-d)}
 .y3-hl{pointer-events:none}
 .y3-pc{pointer-events:none;font-family:'Noto Sans Symbols 2','Segoe UI Symbol','DejaVu Sans',serif;paint-order:stroke fill}
-.y3-seat{display:flex;align-items:center;gap:8px;font-size:14px}
-.y3-dot{width:14px;height:14px;border-radius:50%;flex:none;border:1.5px solid var(--ch-muted)}
 `;
 
 export default function Chess3Board(props: Props) {
@@ -48,10 +52,10 @@ export default function Chess3Board(props: Props) {
     });
   return (
     <div className={dark ? 'ch dark' : 'ch'} data-board={boardTheme}>
-      <style href="arcade-chess-v1" precedence="default">
+      <style href="arcade-chess-v2" precedence="default">
         {CHESS_CSS}
       </style>
-      <style href="arcade-chess3-v1" precedence="default">
+      <style href="arcade-chess3-v2" precedence="default">
         {Y_CSS}
       </style>
       <Game {...props} dark={dark} toggleTheme={toggle} boardTheme={boardTheme} setBoardTheme={setBoardTheme} />
@@ -59,7 +63,7 @@ export default function Chess3Board(props: Props) {
   );
 }
 
-function Game({ view, actingAs, sendMove, dark, toggleTheme, boardTheme, setBoardTheme }: Props & { dark: boolean; toggleTheme: () => void; boardTheme: BoardTheme; setBoardTheme: (b: BoardTheme) => void }) {
+function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, setBoardTheme }: Props & { dark: boolean; toggleTheme: () => void; boardTheme: BoardTheme; setBoardTheme: (b: BoardTheme) => void }) {
   const [pieceStyle, setPieceStyle] = usePieceStyle();
   const actor = view.players.findIndex((p) => p.id === actingAs);
   const myTurn = actor >= 0 && actor === view.turn && !view.over;
@@ -71,6 +75,12 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme, boardTheme, setBoar
   // Le plateau tourne pour mettre mon camp en bas (sur l'écran partagé : le joueur au trait).
   const seat: P = (view.me ?? (actor >= 0 ? actor : 0)) as P;
   const plies = view.history.length;
+  useChessSounds({
+    plies,
+    last: view.history[plies - 1],
+    over: !!view.over,
+    outcome: view.me !== null && view.over && view.over.winner !== null ? (view.over.winner === view.me ? 'win' : 'lose') : null,
+  });
   useEffect(() => {
     setSel(null);
     setPromo(null);
@@ -96,6 +106,7 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme, boardTheme, setBoar
     }
     if (p && p.owner === view.turn && sel !== id) {
       setSel(id);
+      sfx.click(0, 0.1);
       setMsg(legal.some((m) => m.from === id) ? '' : 'Cette pièce n’a aucun coup possible.');
     } else setSel(null);
   }
@@ -103,27 +114,38 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme, boardTheme, setBoar
   const targets = sel !== null ? legal.filter((m) => m.from === sel) : [];
   const checkKings = SEATS.filter((x) => view.check[x]).map((x) => view.board.findIndex((p) => p && p.owner === x && p.type === 'k'));
   const lm = view.lastMove;
+  // Avance matérielle sur le meilleur des autres camps encore en jeu.
+  const worth = SEATS.map((p) => (view.alive[p] ? material(view.board.filter((x) => x !== null && x.owner === p).map((x) => x!)) : 0));
+  const bar = (p: P) => (
+    <PlayerBar
+      players={[view.players[p]!]}
+      side={SIDE_NAME[p]}
+      color={ARMY[p]![0]}
+      active={!view.over && view.turn === p}
+      me={view.me !== null && mode === 'online' ? actingAs : null}
+      check={view.check[p]! && !view.over}
+      winner={view.over?.winner === p}
+      out={!view.alive[p]}
+      captured={view.taken[p]!.map((x) => ({ t: x.t, c: x.owner === 2 ? 'b' : 'w', red: x.owner === 1 }))}
+      lead={worth[p]! - Math.max(...SEATS.filter((x) => x !== p).map((x) => worth[x]!))}
+      clock={view.clock}
+      seat={p}
+      running={!!view.clock && view.clock.turnStart !== null && !view.over && view.turn === p}
+    />
+  );
 
   return (
     <div className="ch-wrap">
-      <div className="ch-head">
-        <div className="ch-title">
-          Échecs <b>en Y</b>
+      <div className="ch-play y3">
+        <div className="ch-main">
+        <div className="y3-top">
+          {bar(((seat + 1) % 3) as P)}
+          {bar(((seat + 2) % 3) as P)}
         </div>
-        <div className="ch-chips" style={{ alignItems: 'center' }}>
-          <span className="ch-chip">3 joueurs</span>
-          <BoardSelect value={boardTheme} onChange={setBoardTheme} />
-          <PieceSelect value={pieceStyle} onChange={setPieceStyle} />
-          <button className="ch-btn" style={{ padding: '6px 12px' }} onClick={toggleTheme} aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}>
-            {dark ? '☀ Clair' : '☾ Sombre'}
-          </button>
-        </div>
-      </div>
-      <div className="ch-play">
         <div className="ch-boardwrap">
-          <svg className="y3-board" viewBox="-10.6 -10.6 21.2 21.2" role="grid" aria-label="Plateau hexagonal">
+          <svg className="y3-board" viewBox="-10.15 -8.85 20.3 17.7" role="grid" aria-label="Plateau hexagonal">
             <defs>
-              <filter id="y3-red">
+              <filter id="y3-red" colorInterpolationFilters="sRGB">
                 <feColorMatrix type="matrix" values="0.92 0 0 0 0.04  0 0.2 0 0 0  0 0 0.17 0 0  0 0 0 1 0" />
               </filter>
               <filter id="y3-glow" x="-50%" y="-50%" width="200%" height="200%">
@@ -162,15 +184,32 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme, boardTheme, setBoar
                 <circle key={`t${m.to}`} className="y3-hl" cx={x} cy={y} r={0.2} fill="var(--dot)" />
               );
             })}
-            {GEO.cells.map((c) => {
-              const p = view.board[c.id];
-              if (!p) return null;
-              const [x, y] = rot(c.center);
-              return <SvgPiece key={`p${c.id}`} x={x} y={y} t={p.type} owner={p.owner} style={pieceStyle} />;
-            })}
+            {/* Triées par identifiant : l'ordre ne change jamais, donc les pièces glissent d'une case à l'autre. */}
+            <g key={seat}>
+              {GEO.cells
+                .flatMap((c) => (view.board[c.id] ? [{ p: view.board[c.id]!, at: rot(c.center) }] : []))
+                .sort((a, b) => a.p.id - b.p.id)
+                .map(({ p, at: [x, y] }) => (
+                  <g key={p.id} className="y3-man" style={{ transform: `translate(${x}px, ${y}px)` }}>
+                    <SvgPiece x={0} y={0} t={p.type} owner={p.owner} style={pieceStyle} />
+                  </g>
+                ))}
+            </g>
           </svg>
         </div>
+        {bar(seat)}
+        </div>
         <aside className="ch-side">
+          <div className="ch-head">
+            <div className="ch-title">
+              Échecs <b>en Y</b>
+            </div>
+            <Appearance board={boardTheme} setBoard={setBoardTheme} pieces={pieceStyle} setPieces={setPieceStyle} dark={dark} toggleTheme={toggleTheme} />
+            <div className="ch-chips">
+              <span className="ch-chip">3 joueurs</span>
+              {view.clock && <span className="ch-chip">{view.clock.label}</span>}
+            </div>
+          </div>
           <div className="ch-panel">
             <div className="ch-turn">
               {view.over ? (
@@ -183,48 +222,9 @@ function Game({ view, actingAs, sendMove, dark, toggleTheme, boardTheme, setBoar
                 </>
               )}
             </div>
-            {view.clock && (
-              <Clocks
-                clock={view.clock}
-                running={view.clock.turnStart !== null && !view.over ? view.turn : null}
-                labels={view.players.map((_, i) => ({ name: SIDE_NAME[i]!, color: ARMY[i]![0] }))}
-              />
-            )}
             {view.over && <p className="ch-note warn">{view.over.reason}</p>}
             {view.me !== null && !view.over && <p className="ch-sub">Tu as les {SIDE_NAME[view.me]}.</p>}
             {msg && <p className="ch-note">{msg}</p>}
-            <div className="ch-list" style={{ marginTop: 12 }}>
-              {view.players.map((pl, i) => (
-                <div key={pl.id} className="y3-seat" style={{ opacity: view.alive[i] ? 1 : 0.45 }}>
-                  <span className="y3-dot" style={{ background: ARMY[i]![0] }} />
-                  <span style={{ fontWeight: i === view.turn && !view.over ? 700 : 400 }}>
-                    {SIDE_NAME[i]} : {pl.name}
-                    {!view.alive[i] ? ' (éliminé)' : view.check[i] ? ' (échec)' : ''}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="ch-panel">
-            <h3>Prises</h3>
-            <div className="ch-caps">
-              {SEATS.map((p) => (
-                <div key={p}>
-                  <span className="ch-lbl">{SIDE_NAME[p]}</span>
-                  <span className="ch-g">
-                    {view.taken[p]!.length ? (
-                      view.taken[p]!.map((x, i) => (
-                        <span key={i} style={{ color: ARMY[x.owner]![0], WebkitTextStroke: `.6px ${ARMY[x.owner]![1]}`, paintOrder: 'stroke fill' }}>
-                          {glyph(x.t)}
-                        </span>
-                      ))
-                    ) : (
-                      <span style={{ fontSize: 14, color: 'var(--ch-muted)' }}>—</span>
-                    )}
-                  </span>
-                </div>
-              ))}
-            </div>
           </div>
           <div className="ch-panel">
             <h3>Coups</h3>
@@ -316,7 +316,7 @@ function History({ view }: { view: Y3View }) {
         <span key={`n${i}`} className="n" style={{ color: ARMY[h.p]![0] === '#161a23' ? 'var(--ch-muted)' : ARMY[h.p]![0] }}>
           {SIDE_NAME[h.p]}
         </span>,
-        <span key={`e${i}`} className="e">{h.t}</span>,
+        <span key={`e${i}`} className={`e${i === view.history.length - 1 ? ' now' : ''}`}>{h.t}</span>,
       ])}
     </div>
   );

@@ -312,7 +312,7 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
       undoRequest: s.undoRequest,
       clock: clockView(s.clock),
       canUndo: { w: s.phase === 'play' && s.stack.length >= undoDepth(s, 'w'), b: s.phase === 'play' && s.stack.length >= undoDepth(s, 'b') },
-      frames: s.phase === 'over' ? [...s.stack, core].map((k) => ({ board: k.board, holes: k.holes, visits: k.visits, lastMove: k.lastMove })) : null,
+      frames: s.phase === 'over' ? [...s.stack, core].map((k) => ({ board: k.board, holes: k.holes, visits: k.visits, lastMove: k.lastMove, taken: k.taken })) : null,
       picked: s.picked,
       over: core.over,
       mine: me && secretsOn(core.cfg) ? secretView(core, me) : null,

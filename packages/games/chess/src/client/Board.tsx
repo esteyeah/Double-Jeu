@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent, type ReactElement } from 'react';
 import type { BoardProps } from '@arcade/game-sdk';
+import { sfx } from '@arcade/tabletop';
 import { premoveTargets } from '../core';
 import {
   FILES,
-  GLYPH,
   NAMES,
   PNAME,
   SWAPS,
@@ -22,12 +22,12 @@ import {
   type Sq,
 } from '../shared';
 import { CHESS_CSS } from './theme';
-import { BoardSelect, Clocks, PieceGlyph, PieceSelect, useBoardTheme, usePieceStyle, type BoardTheme } from './pieces';
+import { PieceGlyph, useBoardTheme, usePieceStyle, type BoardTheme } from './pieces';
+import { Appearance, Captured, PlayerBar, material, playMoveSound, useChessSounds } from './bars';
 
 export { skin } from './skin';
 
 type Props = BoardProps<ChessView, ChessMove>;
-const glyph = (t: PieceType) => GLYPH[t] + '︎';
 const same = (a: Sq, b: Sq) => a[0] === b[0] && a[1] === b[1];
 
 const THEME_KEY = 'arcade-chess-theme';
@@ -50,7 +50,7 @@ export default function ChessBoard(props: Props) {
     });
   return (
     <div className={dark ? 'ch dark' : 'ch'} data-board={boardTheme}>
-      <style href="arcade-chess-v1" precedence="default">
+      <style href="arcade-chess-v2" precedence="default">
         {CHESS_CSS}
       </style>
       <Game {...props} dark={dark} toggleTheme={toggle} boardTheme={boardTheme} setBoardTheme={setBoardTheme} />
@@ -90,17 +90,31 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
   useEffect(() => {
     if (!frames) return;
     const key = (e: KeyboardEvent) => {
-      const last = frames.length - 1;
-      if (e.key === 'ArrowLeft') setReplay((i) => Math.max(0, (i ?? last) - 1));
-      if (e.key === 'ArrowRight') setReplay((i) => Math.min(last, (i ?? last) + 1));
+      const at = replay ?? frames.length - 1;
+      if (e.key === 'ArrowLeft' && at > 0) goTo(at - 1);
+      if (e.key === 'ArrowRight' && at < frames.length - 1) goTo(at + 1);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [frames]);
+  });
   const shown = frames && replay !== null ? frames[replay]! : view;
 
   // À chaque nouveau coup : on remet l'interface à zéro et on joue le prémove s'il est toujours légal.
   const plies = view.history.length;
+  useChessSounds({
+    plies,
+    last: view.history[plies - 1],
+    over: view.phase === 'over',
+    outcome: view.me && view.over?.winner ? (view.over.winner === view.me ? 'win' : 'lose') : null,
+  });
+  /** Revue de la partie : va à une position et rejoue le bruit de son coup. */
+  const goTo = (i: number) => {
+    if (!frames) return;
+    const n = Math.max(0, Math.min(frames.length - 1, i));
+    setReplay(n);
+    const h = view.history[n - 1];
+    if (h) playMoveSound(h.t, h.cls);
+  };
   useEffect(() => {
     setSel(null);
     setSwapMode(false);
@@ -166,6 +180,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
     }
     if (p && p.color === actColor && !(sel && same(sel, [r, c]))) {
       setSel([r, c]);
+      sfx.click(0, 0.1);
       setMsg(blind || legal.moves.some((m) => m.fr === r && m.fc === c) ? '' : 'Cette pièce n’a aucun coup autorisé.');
     } else setSel(null);
   }
@@ -256,6 +271,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
   else if (reveal && view.mine) view.mine.traitors.filter((t) => !t.used).forEach((t) => moles.add(t.id));
 
   const cells = [];
+  const men: ReactElement[] = [];
   for (let vr = 0; vr < 8; vr++)
     for (let vc = 0; vc < 8; vc++) {
       const r = flipped ? 7 - vr : vr,
@@ -275,6 +291,18 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
       if (kingChk && same(kingChk, [r, c])) cl.push('check');
       if (p && moles.has(p.id)) cl.push('mole');
       const showPiece = p && !hole && !blind;
+      if (showPiece) {
+        const beaten = view.over?.winner && replay === null && p.type === 'k' && p.color !== view.over.winner;
+        men.push(
+          <span
+            key={p.id}
+            className={`ch-man${sel && same(sel, [r, c]) ? ' sel' : ''}${beaten ? ' beaten' : ''}`}
+            style={{ transform: `translate(${vc * 100}%, ${vr * 100}%)` }}
+          >
+            <PieceGlyph t={p.type} c={p.color} style={pieceStyle} />
+          </span>,
+        );
+      }
       cells.push(
         <button
           key={`${r}-${c}`}
@@ -285,7 +313,6 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
           tabIndex={hole ? -1 : 0}
         >
           {has(cfg, 'vanish') && !hole && visits > 0 && <span className={`ch-crack c${Math.min(visits, VANISH_AT - 1)} v${(r * 5 + c * 3) % 4}`} />}
-          {showPiece && <PieceGlyph t={p.type} c={p.color} style={pieceStyle} />}
           {vr === 7 && <span className="ch-coord f">{FILES[c]}</span>}
           {vc === 0 && <span className="ch-coord r">{8 - r}</span>}
         </button>,
@@ -302,38 +329,58 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
   ].filter(Boolean);
 
   const viewerColor = actColor ?? view.me;
+
+  // Avance matérielle, calculée sur la position affichée (elle suit la revue de la partie).
+  const men8 = shown.board.flat().filter((p) => p !== null);
+  const edge = material(men8.filter((p) => p.color === 'w')) - material(men8.filter((p) => p.color === 'b'));
+  const clockOn = !!view.clock && view.clock.turnStart !== null && (view.phase === 'play' || view.phase === 'place');
+  const bar = (c: Color) => (
+    <PlayerBar
+      players={view.players[c]}
+      current={view.current[c]}
+      side={NAMES[c]}
+      color={c === 'w' ? 'var(--pw)' : 'var(--pb)'}
+      active={view.phase !== 'over' && view.phase !== 'pick' && view.turn === c}
+      me={view.me ? (mode === 'online' ? actingAs : null) : null}
+      check={view.check && view.turn === c && view.phase !== 'over'}
+      winner={view.over?.winner === c}
+      captured={shown.taken[c]}
+      lead={c === 'w' ? edge : -edge}
+      clock={view.clock}
+      seat={c === 'w' ? 0 : 1}
+      running={clockOn && view.turn === c}
+    />
+  );
   return (
     <div className="ch-wrap">
-      <div className="ch-head">
-        <div className="ch-title">
-          Échecs <b>Sournois</b>
-        </div>
-        <div className="ch-chips" style={{ alignItems: 'center' }}>
-          {chips.length ? chips : <span className="ch-chip">Classique</span>}
-          <BoardSelect value={boardTheme} onChange={setBoardTheme} />
-          <PieceSelect value={pieceStyle} onChange={setPieceStyle} />
-          <button className="ch-btn" style={{ padding: '6px 12px' }} onClick={toggleTheme} aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}>
-            {dark ? '☀ Clair' : '☾ Sombre'}
-          </button>
-        </div>
-      </div>
       <div className="ch-play">
+        <div className="ch-main">
+        {bar(flipped ? 'w' : 'b')}
         <div className="ch-boardwrap" onContextMenu={(e) => e.preventDefault()} onPointerDown={onDown}>
           <div className="ch-board" ref={boardRef} role="grid" aria-label="Échiquier">
             {cells}
+            {/* Calque des pièces : l'ordre ne change jamais (tri par identifiant), donc elles glissent d'une case à l'autre. */}
+            <div className="ch-men" key={flipped ? 'b' : 'w'} aria-hidden="true">
+              {men.sort((a, b) => Number(a.key) - Number(b.key))}
+            </div>
           </div>
           <Arrows arrows={arrows} circles={circles} flipped={flipped} />
         </div>
+        {bar(flipped ? 'b' : 'w')}
+        </div>
         <aside className="ch-side">
+          <div className="ch-head">
+            <div className="ch-title">
+              Échecs <b>Sournois</b>
+            </div>
+            <Appearance board={boardTheme} setBoard={setBoardTheme} pieces={pieceStyle} setPieces={setPieceStyle} dark={dark} toggleTheme={toggleTheme} />
+            <div className="ch-chips">
+              {chips.length ? chips : <span className="ch-chip">Classique</span>}
+              {view.clock && <span className="ch-chip">{view.clock.label}</span>}
+            </div>
+          </div>
           <div className="ch-panel">
             <TurnLine view={view} actColor={actColor} mode={mode} myTurn={myTurn} />
-            {view.clock && (
-              <Clocks
-                clock={view.clock}
-                running={view.clock.turnStart !== null && (view.phase === 'play' || view.phase === 'place') ? (view.turn === 'w' ? 0 : 1) : null}
-                labels={(['w', 'b'] as const).map((c) => ({ name: NAMES[c], color: c === 'w' ? 'var(--pw)' : 'var(--pb)' }))}
-              />
-            )}
             {view.phase === 'pick' && view.me && actingAs && !view.picked[view.me] && (
               <>
                 <p className="ch-sub">Touche un pion et une pièce des {NAMES[other(view.me)]} (pas le roi). Ce seront tes traîtres secrets.</p>
@@ -380,9 +427,9 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
             <div className="ch-panel">
               <h3>Revoir la partie</h3>
               <div className="ch-row" style={{ alignItems: 'center' }}>
-                <button className="ch-btn" aria-label="Début" onClick={() => setReplay(0)}>⏮</button>
-                <button className="ch-btn" aria-label="Coup précédent" onClick={() => setReplay((i) => Math.max(0, (i ?? frames.length - 1) - 1))}>◀</button>
-                <button className="ch-btn" aria-label="Coup suivant" onClick={() => setReplay((i) => Math.min(frames.length - 1, (i ?? frames.length - 1) + 1))}>▶</button>
+                <button className="ch-btn" aria-label="Début" onClick={() => goTo(0)}>⏮</button>
+                <button className="ch-btn" aria-label="Coup précédent" onClick={() => goTo((replay ?? frames.length - 1) - 1)}>◀</button>
+                <button className="ch-btn" aria-label="Coup suivant" onClick={() => goTo((replay ?? frames.length - 1) + 1)}>▶</button>
                 <button className="ch-btn" aria-label="Fin" onClick={() => setReplay(null)}>⏭</button>
                 <span className="ch-prog">
                   {(replay ?? frames.length - 1) === 0 ? 'Position de départ' : `Coup ${replay ?? frames.length - 1} / ${frames.length - 1}`}
@@ -511,20 +558,17 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
                 Chaque arrivée d’une pièce fissure la case. Au {VANISH_AT}e passage, elle s’effondre avec la pièce qui s’y pose.
                 {cfg.walled ? ' Roi enfermé = défaite : un roi entouré de trous, ou sans aucun coup, perd.' : ''}
               </p>
+              {shown.taken.void.length > 0 && (
+                <div className="ch-void">
+                  Dans le vide <Captured list={shown.taken.void} />
+                </div>
+              )}
             </div>
           )}
 
           <div className="ch-panel">
-            <h3>Prises</h3>
-            <div className="ch-caps">
-              <Taken label="Blancs" list={view.taken.w} />
-              <Taken label="Noirs" list={view.taken.b} />
-              {has(cfg, 'vanish') && <Taken label="Le vide" list={view.taken.void} gone />}
-            </div>
-          </div>
-          <div className="ch-panel">
             <h3>{blind ? 'Dernier coup' : 'Coups'}</h3>
-            {blind ? <LastMove view={view} /> : <History view={view} />}
+            {blind ? <LastMove view={view} /> : <History view={view} at={replay ?? view.history.length} goTo={frames ? goTo : null} />}
           </div>
 
           <div className="ch-row">
@@ -601,7 +645,6 @@ function TurnLine({ view, actColor, mode, myTurn }: { view: ChessView; actColor:
   if (view.phase === 'over') return <div className="ch-turn">{view.over?.winner ? <><span className={`ch-sw ${view.over.winner}`} />Victoire des {NAMES[view.over.winner]}</> : 'Partie nulle'}</div>;
   if (view.phase === 'pick') return <div className="ch-turn">Choix des traîtres</div>;
   const name = view.players[view.turn].find((p) => p.id === view.current[view.turn])?.name ?? '?';
-  const teams = view.players.w.length > 1 || view.players.b.length > 1;
   return (
     <>
       <div className="ch-turn">
@@ -610,21 +653,6 @@ function TurnLine({ view, actColor, mode, myTurn }: { view: ChessView; actColor:
         {view.check && <span className="ch-badge">Échec</span>}
       </div>
       {view.me && <p className="ch-sub">Tu as les {NAMES[view.me]}.</p>}
-      {teams && (
-        <p className="ch-sub">
-          {(['w', 'b'] as const).map((c) => (
-            <span key={c} style={{ display: 'block' }}>
-              <b style={{ fontWeight: 600 }}>{NAMES[c]} :</b>{' '}
-              {view.players[c].map((p, i) => (
-                <span key={p.id} style={p.id === view.current[c] ? { color: 'var(--ch-accent)', fontWeight: 600 } : undefined}>
-                  {i ? ', ' : ''}
-                  {p.name}
-                </span>
-              ))}
-            </span>
-          ))}
-        </p>
-      )}
       {!view.me && actColor && <p className="ch-sub">Touche une pièce pour voir ses coups.</p>}
     </>
   );
@@ -653,17 +681,6 @@ function Secrets({ s, cfgMissions, cfgImposter }: { s: SecretView; cfgMissions: 
   );
 }
 
-function Taken({ label, list, gone }: { label: string; list: { t: PieceType; c: Color }[]; gone?: boolean }) {
-  return (
-    <div>
-      <span className="ch-lbl">{label}</span>
-      <span className="ch-g">
-        {list.length ? list.map((x, i) => <span key={i} className={`${x.c}${gone ? ' gone' : ''}`}>{glyph(x.t)}</span>) : <span style={{ fontSize: 14, color: 'var(--ch-muted)' }}>—</span>}
-      </span>
-    </div>
-  );
-}
-
 /** À l'aveugle : seul le dernier coup reste affiché, le reste se joue de mémoire. */
 function LastMove({ view }: { view: ChessView }) {
   const last = view.history[view.history.length - 1];
@@ -676,22 +693,36 @@ function LastMove({ view }: { view: ChessView }) {
   );
 }
 
-function History({ view }: { view: ChessView }) {
+/** Liste des coups. Le coup affiché est surligné ; en fin de partie, on touche un coup pour y aller. */
+function History({ view, at, goTo }: { view: ChessView; at: number; goTo: ((i: number) => void) | null }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
-  }, [view.history.length]);
+    // On fait défiler la liste elle-même, sans bouger la page.
+    const box = ref.current;
+    const cur = box?.querySelector<HTMLElement>('.now');
+    if (box && cur) box.scrollTop = cur.offsetTop - box.clientHeight / 2;
+  }, [at]);
   if (!view.history.length) return <p className="ch-sub" style={{ margin: 0 }}>Aucun coup joué.</p>;
-  const rows = [];
   const H = view.history;
-  for (let i = 0, n = 1; i < H.length; n++) {
-    const w = H[i]?.c === 'w' ? H[i++] : null;
-    const b = H[i]?.c === 'b' ? H[i++] : null;
-    rows.push(
-      <span key={`n${n}`} className="n">{n}.</span>,
-      <span key={`w${n}`} className={`e ${w?.cls ?? ''}`}>{w ? w.t : '…'}</span>,
-      <span key={`b${n}`} className={`e ${b?.cls ?? ''}`}>{b ? b.t : ''}</span>,
+  const cell = (i: number | null, key: string) => {
+    const h = i === null ? null : H[i];
+    if (!h || i === null) return <span key={key} />;
+    const cls = `e ${h.cls}${i + 1 === at ? ' now' : ''}`;
+    return goTo ? (
+      <button key={key} type="button" className={cls} onClick={() => goTo(i + 1)}>
+        {h.t}
+      </button>
+    ) : (
+      <span key={key} className={cls}>
+        {h.t}
+      </span>
     );
+  };
+  const rows = [];
+  for (let i = 0, n = 1; i < H.length; n++) {
+    const w = H[i]?.c === 'w' ? i++ : null;
+    const b = H[i]?.c === 'b' ? i++ : null;
+    rows.push(<span key={`n${n}`} className="n">{n}.</span>, cell(w, `w${n}`), cell(b, `b${n}`));
   }
   return <div className="ch-hist" ref={ref}>{rows}</div>;
 }

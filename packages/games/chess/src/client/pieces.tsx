@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import type { PieceType } from '../shared';
-import type { ClockView } from '../clock';
 
 /** Styles de pièces au choix (retenu sur l'appareil, commun aux deux jeux d'échecs). */
 export type PieceStyle = 'standard' | 'classic' | 'diagram' | 'tokens' | 'neon';
@@ -30,21 +29,6 @@ export function usePieceStyle(): [PieceStyle, (s: PieceStyle) => void] {
     } catch {}
   };
   return [style, set];
-}
-
-export function PieceSelect({ value, onChange }: { value: PieceStyle; onChange: (s: PieceStyle) => void }) {
-  return (
-    <label className="ch-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-      Pièces
-      <select className="ch-select" value={value} onChange={(e) => onChange(e.target.value as PieceStyle)} aria-label="Style des pièces">
-        {PIECE_STYLES.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
 }
 
 export const FILLED: Record<PieceType, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
@@ -86,58 +70,10 @@ export function useBoardTheme(): [BoardTheme, (b: BoardTheme) => void] {
   };
   return [theme, set];
 }
-export function BoardSelect({ value, onChange }: { value: BoardTheme; onChange: (b: BoardTheme) => void }) {
-  return (
-    <label className="ch-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-      Échiquier
-      <select className="ch-select" value={value} onChange={(e) => onChange(e.target.value as BoardTheme)} aria-label="Couleurs de l’échiquier">
-        {BOARD_THEMES.map((b) => (
-          <option key={b.id} value={b.id}>
-            {b.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
 /** Temps affiché d'une pendule : mm:ss, ou s,d sous les 10 secondes. */
 export function fmtClock(ms: number) {
   const v = Math.max(0, ms);
   if (v < 10_000) return `${(v / 1000).toFixed(1).replace('.', ',')} s`;
   const s = Math.ceil(v / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
-/**
- * Pendules. `running` = index du joueur dont le temps s'écoule. L'heure du serveur peut différer de
- * celle de l'appareil : on compte donc le temps écoulé depuis la réception de l'état.
- */
-export function Clocks({ clock, running, labels }: { clock: ClockView; running: number | null; labels: { name: string; color: string }[] }) {
-  const [, force] = useState(0);
-  const [since, setSince] = useState(() => Date.now());
-  useEffect(() => setSince(Date.now()), [clock.turnStart, running]);
-  useEffect(() => {
-    if (running === null || clock.turnStart === null) return;
-    const id = setInterval(() => force((x) => x + 1), 200);
-    return () => clearInterval(id);
-  }, [running, clock.turnStart]);
-  const elapsed = running !== null && clock.turnStart !== null ? Date.now() - since : 0;
-  return (
-    <div className="ch-clocks">
-      {labels.map((l, i) => {
-        const left = clock.perMove ? (i === running ? clock.perMove - elapsed : clock.perMove) : clock.left[i]! - (i === running ? elapsed : 0);
-        return (
-          <div key={i} className={`ch-clock${i === running ? ' on' : ''}${i === running && left < 10_000 ? ' low' : ''}`}>
-            <span className="ch-clock-name">
-              <i style={{ background: l.color }} />
-              {l.name}
-            </span>
-            <b>{fmtClock(left)}</b>
-          </div>
-        );
-      })}
-      <span className="ch-clock-tc">{clock.label}</span>
-    </div>
-  );
 }
