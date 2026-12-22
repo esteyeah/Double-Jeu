@@ -1,6 +1,6 @@
 /** Décor de Grandes Lignes : une ambiance par carte (Europe marine, France des stades, Pays du Sud carte postale). */
 export const RAILS_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&family=Baloo+2:wght@600;800&family=Pacifico&family=Bungee&family=Bangers&family=Press+Start+2P&family=Permanent+Marker&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&family=Baloo+2:wght@600;800&family=Pacifico&family=Bungee&family=Bangers&family=Press+Start+2P&family=Cinzel:wght@700;800;900&family=Permanent+Marker&display=swap');
 .rl{position:relative;min-height:100dvh;display:flex;flex-direction:column;isolation:isolate;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.45;color:var(--ink);background:var(--bg);
   --bg:#0f1a33;--ink:#eef2fa;--muted:#a9b6cf;--panel:#16264a;--panel2:#1d3160;--line:rgba(201,209,224,.22);--accent:#E9A15B;--accent-ink:#1a1206;--map:#14213D;--title:'Space Grotesk',sans-serif;
   --color-fg:var(--ink);--color-muted:var(--muted);--color-accent:var(--accent);--color-bg:var(--bg);--color-surface:var(--panel);--color-surface-2:var(--panel2);--color-line:var(--line);color-scheme:dark}
@@ -22,6 +22,7 @@ export const RAILS_CSS = `
 .rl.jeux .rl-dlg h3{font-size:14px;line-height:1.5}
 .rl.jeux .rl-last{font-size:11px}
 .rl.jeux .rl-offer h3{font-size:13px;line-height:1.5}
+.rl.legendes{--bg:#1e150d;--ink:#f3e6c6;--muted:#c2ad80;--panel:#2b1f13;--panel2:#3a2a1a;--line:rgba(240,217,160,.25);--accent:#F0BE3C;--accent-ink:#2b1e12;--map:#1f6f86;--title:'Cinzel',serif}
 .rl-mlabel{display:block;font-family:'Permanent Marker',cursive;font-size:11.5px;color:var(--accent);font-weight:400}
 .rl-p{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border-radius:999px;background:var(--panel2);border:2px solid transparent;font-size:12.5px;white-space:nowrap}
 .rl-p.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
@@ -41,6 +42,7 @@ export const RAILS_CSS = `
 .rl-map{display:block;margin:auto}
 .rl-zoom{position:sticky;left:8px;top:8px;z-index:2;display:inline-flex;gap:4px;margin:8px}
 .rl-zoom button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:17px;cursor:pointer}
+.rl.legendes .rl-zoom{display:flex;width:max-content;left:auto;right:8px;margin-left:auto}
 .rl-side{width:340px;flex:none;display:flex;flex-direction:column;gap:10px;padding:10px;background:var(--panel);border-left:1px solid var(--line);overflow:auto;max-height:calc(100dvh - 52px)}
 @media (max-width:900px){.rl-main{flex-direction:column}.rl-side{width:auto;border-left:0;border-top:1px solid var(--line);max-height:none}.rl-mapwrap{min-height:56vh;max-height:66vh}}
 .rl-h{font-family:var(--title);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:2px 0 6px;display:flex;justify-content:space-between;align-items:baseline}

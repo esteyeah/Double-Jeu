@@ -10,6 +10,7 @@ import { BG as SUD_BG, OVERLAY as SUD_OV } from '../maps/sud';
 import { BG as RAP_BG, OVERLAY as RAP_OV } from '../maps/rap';
 import { BG as POP_BG, OVERLAY as POP_OV } from '../maps/pop';
 import { BG as JEUX_BG, OVERLAY as JEUX_OV } from '../maps/jeux';
+import { BG as LEG_BG, OVERLAY as LEG_OV } from '../maps/legendes';
 import {
   CARDS,
   CARD_HEX,
@@ -40,6 +41,7 @@ const ART: Record<MapId, { bg: string; ov: string; rx: number; stroke: string }>
   rap: { bg: RAP_BG, ov: RAP_OV, rx: 2, stroke: '#2A1B4A' },
   pop: { bg: POP_BG, ov: POP_OV, rx: 2, stroke: '#23324A' },
   jeux: { bg: JEUX_BG, ov: JEUX_OV, rx: 2, stroke: '#1F2340' },
+  legendes: { bg: LEG_BG, ov: LEG_OV, rx: 2.5, stroke: '#2B1E12' },
 };
 
 const TrainGlyph = ({ size = 22, color = '#fff' }: { size?: number; color?: string }) => (

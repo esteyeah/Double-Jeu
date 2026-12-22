@@ -13,7 +13,7 @@ describe('cartes', () => {
         expect(m.cities[r.b], `${id} ${r.b}`).toBeTruthy();
         expect(r.slots.length).toBe(r.len);
         if (r.twin !== null) expect(m.routes[r.twin]!.twin).toBe(r.id);
-        if (r.color === 'B' && id !== 'europe' && id !== 'rap' && id !== 'pop' && id !== 'jeux') expect(['f', 'h']).toContain(r.kind);
+        if (r.color === 'B' && id !== 'europe' && id !== 'rap' && id !== 'pop' && id !== 'jeux' && id !== 'legendes') expect(['f', 'h']).toContain(r.kind);
       }
       for (const ms of m.missions) {
         expect(m.cities[ms.a]).toBeTruthy();
