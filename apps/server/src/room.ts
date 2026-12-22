@@ -1,5 +1,6 @@
 import { formatRecordValue, type GameResult, type PlayerId, type SetupExtras } from '@arcade/game-sdk';
 import type { RecordCandidate } from './records';
+import type { StatEntry } from './stats';
 import type { Ack, ChatMessage, RoomState, RoomStatus } from '@arcade/protocol';
 import { GameSession } from './gameSession';
 import { getGame } from './games';
@@ -18,6 +19,7 @@ interface SeatEntry {
   isBot: boolean;
   /** Pseudo du compte connecté, s'il y en a un (pour le tableau des records). */
   account?: string;
+  accountId?: string;
 }
 
 /** Ce que la plateforme fournit aux salons. */
@@ -25,6 +27,8 @@ export interface RoomPlatform {
   /** Contenu injecté au lancement (mots ajoutés depuis le site…). */
   extrasFor(gameId: string): SetupExtras | undefined;
   /** Performances de fin de partie ; renvoie la place obtenue par chacune (null = hors tableau). */
+  /** Résultat d'une partie pour les comptes connectés (statistiques et classement). */
+  recordStats?(gameId: string, entries: StatEntry[]): void;
   submitRecords(gameId: string, candidates: RecordCandidate[]): Promise<(number | null)[]>;
 }
 
@@ -94,13 +98,15 @@ export class Room {
   join(socket: ArcadeSocket, playerId: PlayerId, name: string): Ack {
     const seat = this.seats.find((s) => s.id === playerId);
     const account = socket.data.account?.name;
+    const accountId = socket.data.account?.id;
     if (seat) {
       seat.name = name;
       seat.account = account;
+      seat.accountId = accountId;
     } else if (this.spectators.has(playerId)) {
       this.spectators.set(playerId, name);
     } else if (this.status === 'lobby' && this.seats.length < this.maxSeats) {
-      this.seats.push({ id: playerId, name, isBot: false, account });
+      this.seats.push({ id: playerId, name, isBot: false, account, accountId });
       this.system(`${name} a rejoint le salon.`);
     } else {
       this.spectators.set(playerId, name);
@@ -399,6 +405,7 @@ export class Room {
   private onGameEnd(result: GameResult): void {
     this.status = 'ended';
     this.collectRecords();
+    this.collectStats(result);
     const tally = this.tally();
     tally.games++;
     if (result.winners.length === 0) tally.draws++;
@@ -443,6 +450,29 @@ export class Room {
         }),
       )
       .catch(() => {});
+  }
+
+  /** Statistiques : parties entre humains seulement, pour qu'on ne grimpe pas au classement contre des bots. */
+  private collectStats(result: GameResult): void {
+    const players = this.game?.players ?? [];
+    if (players.length < 2 || players.some((p) => p.isBot)) return;
+    const feats = this.game?.feats() ?? [];
+    const seen = new Set<string>();
+    const entries: StatEntry[] = [];
+    for (const p of players) {
+      const seat = this.seats.find((s) => s.id === p.id);
+      if (!seat?.accountId || seen.has(seat.accountId)) continue;
+      seen.add(seat.accountId);
+      // Un joueur parti en cours de route ne gagne pas, même si le bot qui le remplace l'emporte.
+      const won = result.winners.includes(p.id) && !this.autopilot.has(p.id);
+      entries.push({
+        userId: seat.accountId,
+        name: seat.account ?? seat.name,
+        outcome: won ? 'win' : result.winners.length === 0 ? 'draw' : 'loss',
+        feats: this.autopilot.has(p.id) ? [] : feats.filter((f) => f.player === p.id).map((f) => f.label),
+      });
+    }
+    if (entries.length) this.platform.recordStats?.(this.gameId, entries);
   }
 
   /** Seuls les humains assis voient leur information privée ; les autres ont la vue publique. */

@@ -1,3 +1,4 @@
+import type { PlayerStats } from './stats';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { addWordsSchema } from '@arcade/protocol';
 import type { Accounts } from './accounts';
@@ -73,6 +74,7 @@ export interface ApiDeps {
   /** Faux si la base est injoignable (les mots ajoutés seront perdus au redémarrage). */
   persistent?: boolean;
   records?: RecordBook;
+  stats?: PlayerStats;
 }
 
 /**
@@ -81,7 +83,7 @@ export interface ApiDeps {
  *   GET /api/words/:jeu (public) · POST /api/words/:jeu (admin) · DELETE /api/words/:jeu/:id (admin)
  * Renvoie false si l'URL ne commence pas par /api/.
  */
-export function createApi({ accounts, words, corsOrigin, persistent = true, records }: ApiDeps) {
+export function createApi({ accounts, words, corsOrigin, persistent = true, records, stats }: ApiDeps) {
   const authLimit = ipLimiter(10, 10);
   const clipLimit = ipLimiter(60, 60);
 
@@ -142,11 +144,12 @@ export function createApi({ accounts, words, corsOrigin, persistent = true, reco
 
     if (path === '/api/records' && method === 'GET') {
       const games = listGames()
-        .filter((g) => g.meta.records?.length)
+        .filter((g) => g.meta.records?.length || stats?.top(g.meta.id).length)
         .map((g) => ({
           id: g.meta.id,
           name: g.meta.name,
-          records: g.meta.records!.map((r) => ({
+          ranking: (stats?.top(g.meta.id) ?? []).map(({ name, games, wins, draws, best }) => ({ name, games, wins, draws, best })),
+          records: (g.meta.records ?? []).map((r) => ({
             ...r,
             entries: (records?.top(g.meta.id, r.key) ?? []).map((e) => ({
               names: e.names,
@@ -157,6 +160,26 @@ export function createApi({ accounts, words, corsOrigin, persistent = true, reco
             })),
           })),
         }));
+      return send(res, 200, { ok: true, games });
+    }
+
+    if (path === '/api/stats/me' && method === 'GET') {
+      const user = await accounts.userForToken(bearer(req));
+      if (!user) throw new HttpError(401, 'Non connecté.');
+      const names = new Map(listGames().map((g) => [g.meta.id, g.meta.name]));
+      const games = (stats?.of(user.id) ?? []).map((r) => {
+        const feat = Object.entries(r.feats).sort((a, b) => b[1] - a[1])[0];
+        return {
+          id: r.game,
+          name: names.get(r.game) ?? r.game,
+          games: r.games,
+          wins: r.wins,
+          draws: r.draws,
+          streak: r.streak,
+          best: r.best,
+          feat: feat ? { label: feat[0], count: feat[1] } : null,
+        };
+      });
       return send(res, 200, { ok: true, games });
     }
 

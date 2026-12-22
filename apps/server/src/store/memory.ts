@@ -1,15 +1,16 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { RecordRow, Store, UserRecord, WordRecord } from './types';
+import type { RecordRow, StatRow, Store, UserRecord, WordRecord } from './types';
 
 interface Data {
   users: UserRecord[];
   tokens: { hash: string; userId: string; expiresAt: number }[];
   words: WordRecord[];
   records: RecordRow[];
+  stats: StatRow[];
 }
 
-const empty = (): Data => ({ users: [], tokens: [], words: [], records: [] });
+const empty = (): Data => ({ users: [], tokens: [], words: [], records: [], stats: [] });
 
 /** Stockage en mémoire (tests), et base de la version fichier. */
 export class MemoryStore implements Store {
@@ -82,6 +83,16 @@ export class MemoryStore implements Store {
   async deleteRecords(ids: string[]): Promise<void> {
     if (!ids.length) return;
     this.data.records = this.data.records.filter((r) => !ids.includes(r.id));
+    await this.persist();
+  }
+
+  async listStats(): Promise<StatRow[]> {
+    return structuredClone(this.data.stats);
+  }
+
+  async saveStat(row: StatRow): Promise<void> {
+    this.data.stats = this.data.stats.filter((s) => !(s.userId === row.userId && s.game === row.game));
+    this.data.stats.push(structuredClone(row));
     await this.persist();
   }
 

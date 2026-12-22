@@ -118,9 +118,28 @@ export interface ApiRecordEntry {
 export interface ApiGameRecords {
   id: string;
   name: string;
+  /** Classement des comptes : victoires en ligne entre humains. */
+  ranking: { name: string; games: number; wins: number; draws: number; best: number }[];
   records: { key: string; label: string; unit: string; team?: boolean; entries: ApiRecordEntry[] }[];
 }
 
 export async function fetchRecords() {
   return api<{ games: ApiGameRecords[] }>('GET', '/api/records');
+}
+
+// ───────── Statistiques du compte ─────────
+
+export interface ApiMyStats {
+  id: string;
+  name: string;
+  games: number;
+  wins: number;
+  draws: number;
+  streak: number;
+  best: number;
+  feat: { label: string; count: number } | null;
+}
+
+export async function fetchMyStats() {
+  return api<{ games: ApiMyStats[] }>('GET', '/api/stats/me');
 }

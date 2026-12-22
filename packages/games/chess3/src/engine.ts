@@ -2,12 +2,15 @@ import type { GameMeta, GameModule, PlayerId, PlayerInfo } from '@arcade/game-sd
 import { clockDeadline, clockView, newClock, passTurn, timeSetting, timeoutReason, type Clock } from '@arcade/chess';
 import { GEO, SEATS, type P } from './geometry';
 import { chess3Bot } from './bot';
+import { attacksOf } from './attacks';
+import { dealMissions, missionDone, missionProgress, newStats, noteMove, type Mission, type Y3Stats } from './missions';
 import {
   FR,
   SIDE_NAME,
   cellName,
   configSchema,
   moveSchema,
+  type Ask,
   type Piece,
   type PieceType,
   type Y3Config,
@@ -28,7 +31,22 @@ export interface Y3State {
   /** Demi-coups sans prise ni coup de pion (règle des 75 coups, comptée par tour de table). */
   quiet: number;
   clock: Clock;
+  config: Y3Config;
+  ask: Ask | null;
+  missions: Mission[] | null;
+  stats: Y3Stats;
+  /** États avant chaque ligne de l'historique : retour en arrière et revue de la partie. */
+  stack: Snap[];
+  /** On ne revient pas avant ce rang (abandon ou temps écoulé). */
+  floor: number;
 }
+type Snap = Pick<Y3State, 'board' | 'turn' | 'alive' | 'lastMove' | 'history' | 'taken' | 'quiet' | 'stats'>;
+const snap = ({ board, turn, alive, lastMove, history, taken, quiet, stats }: Y3State): Snap => ({ board, turn, alive, lastMove, history, taken, quiet, stats });
+/** Position à laquelle revenir : avant le dernier coup de ce joueur (-1 si c'est impossible). */
+const undoTo = (s: Y3State, p: P) => {
+  const i = s.stack.map((k) => k.turn).lastIndexOf(p);
+  return i >= s.floor ? i : -1;
+};
 
 interface Full extends Y3Legal {
   castleRook?: number;
@@ -45,13 +63,34 @@ export const chess3Meta: GameMeta = {
   durationMinutes: [15, 45],
   supportsHotseat: true,
   supportsBots: true,
-  settings: [timeSetting],
-  hotseatDefaults: { time: 'none' },
+  settings: [
+    timeSetting,
+    {
+      key: 'missions',
+      label: 'Missions secrètes',
+      choices: [
+        { value: false, label: 'Sans' },
+        { value: true, label: 'Une mission par joueur', hint: 'Réussir la sienne fait gagner la partie.' },
+      ],
+    },
+    {
+      key: 'bot',
+      label: 'Niveau des bots',
+      choices: [
+        { value: 'easy', label: 'Facile', hint: 'Joue presque au hasard.' },
+        { value: 'normal', label: 'Moyen', hint: 'Protège ses pièces et punit les erreurs.' },
+        { value: 'hard', label: 'Difficile', hint: 'Regarde aussi ce que les deux autres peuvent répondre.' },
+      ],
+    },
+  ],
+  hotseatDefaults: { time: 'none', missions: false, bot: 'normal' },
   rules: [
     'Trois joueurs, trois armées, un plateau hexagonal de 96 cases. On joue à tour de rôle : Blancs, Rouges, puis Noirs.',
     'Les pièces se déplacent comme aux échecs. Une ligne droite continue tout droit d’une case à l’autre ; une diagonale passe par les coins. Au centre, six cases se touchent par un coin : une diagonale qui le traverse peut repartir dans plusieurs directions.',
     'Les pions avancent sur leur colonne vers le camp d’en face et sont promus en arrivant sur une rangée arrière adverse. Le roque se joue comme aux échecs classiques (pas de prise en passant).',
     'Un joueur ne peut pas laisser son roi attaqué. S’il n’a plus aucun coup à son tour, ou si son roi est pris, il est éliminé et ses pièces quittent le plateau.',
+    'Missions secrètes (option) : chacun reçoit une mission, la réussir gagne la partie. Si un adversaire visé est éliminé, la mission s’adapte.',
+    'Une partie nulle ou un retour au coup précédent demande l’accord de tous les joueurs encore en jeu.',
     'Le dernier joueur en jeu gagne. Après 75 tours de table sans prise ni coup de pion, la partie est nulle.',
   ],
 };
@@ -64,48 +103,6 @@ const nextAlive = (s: { alive: boolean[] }, p: P): P => {
   }
   return p;
 };
-
-/** Cases attaquées par une pièce (pour les pions : leurs diagonales avant). */
-function attacksOf(board: (Piece | null)[], from: number): number[] {
-  const p = board[from]!;
-  const out: number[] = [];
-  const ray = (step: (a: number, b: number) => number[], starts: number[]) => {
-    const go = (a: number, b: number) => {
-      out.push(b);
-      if (board[b]) return;
-      for (const c of step(a, b)) go(b, c);
-    };
-    for (const b of starts) go(from, b);
-  };
-  const line = (a: number, b: number) => {
-    const c = GEO.straight(a, b);
-    return c < 0 ? [] : [c];
-  };
-  switch (p.type) {
-    case 'p': {
-      const f = GEO.forward[p.owner]!.get(from);
-      if (f !== undefined) for (const d of GEO.diag[from]!) if (GEO.ortho[f]!.includes(d)) out.push(d);
-      break;
-    }
-    case 'n':
-      out.push(...GEO.knight[from]!);
-      break;
-    case 'k':
-      out.push(...GEO.ortho[from]!, ...GEO.diag[from]!);
-      break;
-    case 'r':
-      ray(line, GEO.ortho[from]!);
-      break;
-    case 'b':
-      ray(GEO.diagNext, GEO.diag[from]!);
-      break;
-    case 'q':
-      ray(line, GEO.ortho[from]!);
-      ray(GEO.diagNext, GEO.diag[from]!);
-      break;
-  }
-  return out;
-}
 
 function attackedBy(board: (Piece | null)[], cell: number, by: P[]): boolean {
   for (let i = 0; i < board.length; i++) {
@@ -214,9 +211,24 @@ function advance(s: Y3State, from: P, notes: string[]): Y3State {
 function applyInner(s: Y3State, by: PlayerId, mv: Y3Move): Y3State {
   const p = s.players.findIndex((x) => x.id === by) as P;
   const notes: string[] = [];
+  if (mv.t === 'ask') return { ...s, ask: { kind: mv.kind, by: p, yes: [] } };
+  if (mv.t === 'answer') {
+    const ask = s.ask!;
+    if (!mv.ok) return { ...s, ask: null };
+    const yes = [...ask.yes, p];
+    if (others(s, ask.by).some((x) => !yes.includes(x))) return { ...s, ask: { ...ask, yes } };
+    if (ask.kind === 'draw') return { ...s, ask: null, over: { winner: null, reason: 'Nulle d’un commun accord' } };
+    const i = undoTo(s, ask.by);
+    return { ...s, ...s.stack[i]!, stack: s.stack.slice(0, i), ask: null };
+  }
   if (mv.t === 'resign') {
-    let n = eliminate({ ...s, history: [...s.history, { p, t: 'abandonne' }] }, p);
-    if (s.turn === p) return advance(n, p, notes);
+    const stack = [...s.stack, snap(s)];
+    let n = eliminate({ ...s, ask: null, stack, floor: stack.length, history: [...s.history, { p, t: 'abandonne' }] }, p);
+    if (s.turn === p) {
+      n = advance(n, p, notes);
+      if (notes.length) n = { ...n, history: [...s.history, { p, t: `abandonne (${notes.join(', ')})` }] };
+      return n;
+    }
     const left = SEATS.filter((x) => n.alive[x]);
     if (left.length === 1) n = { ...n, over: { winner: left[0]!, reason: `${SIDE_NAME[left[0]!]} sont les derniers en jeu` } };
     return n;
@@ -237,7 +249,13 @@ function applyInner(s: Y3State, by: PlayerId, mv: Y3Move): Y3State {
   if (SEATS.some((x) => x !== p && n.alive[x] && inCheck(n, x))) text += '+';
   n = advance(n, p, notes);
   if (notes.length) text += ` (${notes.join(', ')})`;
-  return { ...n, history: [...s.history, { p, t: text }] };
+  n = { ...n, ask: null, stack: [...s.stack, snap(s)], history: [...s.history, { p, t: text }] };
+  const checked = SEATS.filter((x) => x !== p && n.alive[x] && inCheck(n, x));
+  n = { ...n, stats: noteMove(n, s.stats, s.missions, p, { captured: out.captured, promo: !!m.needPromo, checked }) };
+  const mission = s.missions?.[p];
+  if (mission && !n.over && n.alive[p] && missionDone(n, n.stats, mission, p))
+    n = { ...n, over: { winner: p, reason: `Mission secrète des ${SIDE_NAME[p]} accomplie : « ${mission.text} »` } };
+  return n;
 }
 
 /** Pendule : le joueur qui vient de jouer est débité, celle du suivant démarre (le 1er coup n'est pas compté). */
@@ -245,6 +263,7 @@ function tick(prev: Y3State, next: Y3State, now: number, timedOut = false): Y3St
   if (next.clock.tc === 'none') return next;
   if (next.over) return { ...next, clock: passTurn(next.clock, prev.turn, now, false) };
   if (timedOut) return { ...next, clock: { ...next.clock, turnStart: now } };
+  if (next.clock.turnStart === null && next.history.length === 0) return next;
   if (next.clock.turnStart === null) return { ...next, clock: { ...next.clock, turnStart: now } };
   if (next.turn !== prev.turn) return { ...next, clock: passTurn(next.clock, prev.turn, now) };
   return next;
@@ -253,7 +272,7 @@ function tick(prev: Y3State, next: Y3State, now: number, timedOut = false): Y3St
 export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
   meta: chess3Meta,
   configSchema,
-  defaultConfig: { time: 'none' },
+  defaultConfig: { time: 'none', missions: false, bot: 'normal' },
   moveSchema,
 
   setup(players: PlayerInfo[], config, rng, extras) {
@@ -270,11 +289,13 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
         board[cell] = { id: ++id, type: back[f]!, owner: p, moved: false };
         board[GEO.forward[p]!.get(cell)!] = { id: ++id, type: 'p', owner: p, moved: false };
       });
-    return { players: order, board, turn: 0, alive: [true, true, true], lastMove: null, history: [], taken: [[], [], []], over: null, quiet: 0, clock: newClock(config.time, 3) };
+    return { players: order, board, turn: 0, alive: [true, true, true], lastMove: null, history: [], taken: [[], [], []], over: null, quiet: 0, clock: newClock(config.time, 3), config, ask: null, missions: config.missions ? dealMissions(rng) : null, stats: newStats(), stack: [], floor: 0 };
   },
 
   expectedActors(s) {
-    return s.over ? [] : [s.players[s.turn]!.id];
+    if (s.over) return [];
+    if (s.ask) return others(s, s.ask.by).filter((x) => !s.ask!.yes.includes(x)).map((x) => s.players[x]!.id);
+    return [s.players[s.turn]!.id];
   },
 
   validate(s, by, mv) {
@@ -283,6 +304,9 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
     if (s.over) return 'La partie est terminée.';
     if (!s.alive[p]) return 'Tu as été éliminé.';
     if (mv.t === 'resign') return null;
+    if (mv.t === 'answer') return s.ask && s.ask.by !== p && !s.ask.yes.includes(p as P) ? null : 'Aucune demande en attente.';
+    if (s.ask) return 'Une demande attend la réponse des autres joueurs.';
+    if (mv.t === 'ask') return mv.kind === 'draw' || undoTo(s, p as P) >= 0 ? null : 'Aucun de tes coups à annuler.';
     if (s.turn !== p) return 'Ce n’est pas ton tour.';
     return legalMoves(s, p).some((m) => m.from === mv.from && m.to === mv.to) ? null : 'Coup impossible.';
   },
@@ -299,7 +323,8 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
     // Temps écoulé : le joueur au trait est éliminé, la partie continue entre les autres.
     const p = s.turn;
     const notes: string[] = [];
-    let n = eliminate({ ...s, clock: passTurn(s.clock, p, now) }, p);
+    const stack = [...s.stack, snap(s)];
+    let n = eliminate({ ...s, ask: null, stack, floor: stack.length, clock: passTurn(s.clock, p, now) }, p);
     n = advance(n, p, notes);
     const text = [timeoutReason(s.clock, SIDE_NAME[p]) + ' : éliminés', ...notes].join(', ');
     return tick(s, { ...n, history: [...s.history, { p, t: text }] }, now, true);
@@ -309,7 +334,7 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
     const me = viewer ? (s.players.findIndex((x) => x.id === viewer) as P | -1) : -1;
     const legalFor = me >= 0 ? (me as P) : s.turn;
     const legal =
-      !s.over && s.turn === legalFor
+      !s.over && s.turn === legalFor && (me >= 0 || !s.missions)
         ? legalMoves(s, legalFor).map(({ from, to, capture, needPromo, castle }) => ({ from, to, capture, needPromo, castle }))
         : null;
     return {
@@ -325,6 +350,12 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
       over: s.over,
       legal,
       clock: clockView(s.clock),
+      config: s.config,
+      ask: s.ask,
+      canUndo: SEATS.map((x) => !s.over && s.alive[x]! && undoTo(s, x) >= 0),
+      frames: s.over ? [...s.stack, s].map(({ board, alive, lastMove, taken }) => ({ board, alive, lastMove, taken })) : null,
+      mine: me >= 0 && s.missions ? { text: s.missions[me]!.text, progress: missionProgress(s, s.stats, s.missions[me]!, me as P) } : null,
+      reveal: s.over && s.missions ? s.missions.map((m) => m.text) : null,
     };
   },
 
@@ -340,5 +371,12 @@ export const chess3: GameModule<Y3State, Y3Move, Y3View, Y3Config> = {
 
   seating: (s) => s.players.map((p) => [p.id]),
 
+  feats: (s) => {
+    const w = s.over?.winner;
+    return w !== null && w !== undefined && s.missions && missionDone(s, s.stats, s.missions[w]!, w) ? [{ player: s.players[w]!.id, label: s.missions[w]!.text }] : [];
+  },
+
   bot: chess3Bot,
+
+  hotseat: { needsPrivacy: (s) => !!s.missions },
 };

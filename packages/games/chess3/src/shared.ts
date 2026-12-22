@@ -11,12 +11,20 @@ export interface Piece {
   moved: boolean;
 }
 
-export const configSchema = z.object({ time: timeSchema });
+export const configSchema = z.object({
+  time: timeSchema,
+  /** Une mission secrète par joueur ; la réussir gagne la partie. */
+  missions: z.boolean(),
+  bot: z.enum(['easy', 'normal', 'hard']),
+});
 export type Y3Config = z.infer<typeof configSchema>;
 
 export const moveSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('move'), from: z.number().int().min(0).max(95), to: z.number().int().min(0).max(95), promo: z.enum(['q', 'r', 'b', 'n']).optional() }),
   z.object({ t: z.literal('resign') }),
+  /** Demande aux autres joueurs : partie nulle, ou retour au coup précédent. */
+  z.object({ t: z.literal('ask'), kind: z.enum(['draw', 'undo']) }),
+  z.object({ t: z.literal('answer'), ok: z.boolean() }),
 ]);
 export type Y3Move = z.infer<typeof moveSchema>;
 
@@ -28,7 +36,30 @@ export interface Y3Legal {
   castle?: boolean;
 }
 
+export type Taken = { t: PieceType; owner: P }[][];
+/** Une position de la partie, pour la revoir à la fin. */
+export interface Y3Frame {
+  board: (Piece | null)[];
+  alive: boolean[];
+  lastMove: { from: number; to: number } | null;
+  taken: Taken;
+}
+/** Demande en attente : tous les autres joueurs encore en jeu doivent accepter. */
+export interface Ask {
+  kind: 'draw' | 'undo';
+  by: P;
+  yes: P[];
+}
+
 export interface Y3View {
+  config: Y3Config;
+  ask: Ask | null;
+  canUndo: boolean[];
+  frames: Y3Frame[] | null;
+  /** Ma mission secrète et mon avancement. */
+  mine: { text: string; progress: string } | null;
+  /** Fin de partie : les trois missions. */
+  reveal: string[] | null;
   players: { id: PlayerId; name: string }[];
   me: P | null;
   board: (Piece | null)[];
@@ -37,7 +68,7 @@ export interface Y3View {
   check: boolean[];
   lastMove: { from: number; to: number } | null;
   history: { p: P; t: string }[];
-  taken: { t: PieceType; owner: P }[][];
+  taken: Taken;
   over: { winner: P | null; reason: string } | null;
   /** Pendule (null = sans pendule), un temps par joueur. */
   clock: ClockView | null;

@@ -6,6 +6,7 @@ import type { GameSnapshot } from '@arcade/game-sdk';
 import { Accounts } from '../src/accounts';
 import { createArcadeServer, createServices, type ArcadeServer } from '../src/app';
 import { RECORD_TOP, RecordBook } from '../src/records';
+import { PlayerStats } from '../src/stats';
 import { MemoryStore } from '../src/store';
 
 describe('Tableau des records', () => {
@@ -99,4 +100,68 @@ describe('Records des parties en ligne', () => {
     // Les jeux sans record n'apparaissent pas ; Butin, Gobelets et Boussole oui.
     expect(data.games.map((g) => g.id).sort()).toEqual(['compass', 'court', 'cups', 'plunder']);
   }, 30_000);
+});
+
+describe('Statistiques et classement', () => {
+  it('compte victoires, séries et exploits, et survit à un redémarrage', async () => {
+    const store = new MemoryStore();
+    const stats = await PlayerStats.load(store);
+    const play = (a: 'win' | 'draw' | 'loss', b: 'win' | 'draw' | 'loss', feats: string[] = []) =>
+      stats.record('chess', [
+        { userId: 'u1', name: 'Camille', outcome: a, feats },
+        { userId: 'u2', name: 'Zoé', outcome: b, feats: [] },
+      ]);
+    await play('win', 'loss', ['Mission A']);
+    await play('win', 'loss', ['Mission A']);
+    await play('draw', 'draw');
+    await play('loss', 'win');
+    const again = await PlayerStats.load(store);
+    expect(again.top('chess').map((r) => [r.name, r.wins, r.games, r.best])).toEqual([
+      ['Camille', 2, 4, 2],
+      ['Zoé', 1, 4, 1],
+    ]);
+    expect(again.of('u1')[0]).toMatchObject({ streak: 0, draws: 1, feats: { 'Mission A': 2 } });
+    expect(again.top('cups')).toEqual([]);
+  });
+});
+
+describe('Salon : score, réactions, revanche et classement', () => {
+  it('une partie d’échecs entre deux comptes compte partout ; la revanche inverse les couleurs', async () => {
+    const services = await createServices(new MemoryStore());
+    const server = await createArcadeServer({ corsOrigin: true, services });
+    await new Promise<void>((resolve) => server.http.listen(0, resolve));
+    const url = `http://localhost:${(server.http.address() as AddressInfo).port}`;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const call = (socket: Socket, event: string, payload: unknown = {}): Promise<any> => (socket.timeout(3000) as any).emitWithAck(event, payload);
+    const connect = async (name: string) => {
+      const reg = await services.accounts.register({ name, password: 'motdepasse1' });
+      const s = connectClient(url, { transports: ['websocket'], forceNew: true, auth: reg.ok ? { account: reg.token } : {} });
+      const session = await new Promise<{ playerId: string }>((resolve) => s.once('session', resolve));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const p = { s, id: session.playerId, view: null as any, tally: null as any, reactions: [] as string[] };
+      s.on('game:snapshot', (x: GameSnapshot) => (p.view = x.view));
+      s.on('room:state', (x: { tally: unknown }) => (p.tally = x.tally));
+      s.on('room:reaction', (x: { emoji: string }) => p.reactions.push(x.emoji));
+      return p;
+    };
+    const a = await connect('Camille');
+    const b = await connect('Zoé');
+    const { code } = await call(a.s, 'room:create', { name: 'Cam', gameId: 'chess' });
+    await call(b.s, 'room:join', { name: 'Zo', code });
+    await call(a.s, 'room:start');
+    const first = a.view.me as 'w' | 'b';
+    expect((await call(b.s, 'room:react', { emoji: '🔥' })).ok).toBe(true);
+    expect((await call(b.s, 'room:react', { emoji: 'texte libre' })).ok).toBe(false);
+    await call(b.s, 'game:move', { move: { t: 'resign' } });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(a.reactions).toEqual(['🔥']);
+    expect(a.tally).toEqual({ games: 1, draws: 0, wins: { [a.id]: 1 } });
+    await call(a.s, 'room:start');
+    expect(a.view.me).toBe(first === 'w' ? 'b' : 'w');
+    const res = (await (await fetch(`${url}/api/records`)).json()) as { games: { id: string; ranking: { name: string; wins: number }[] }[] };
+    expect(res.games.find((g) => g.id === 'chess')!.ranking).toMatchObject([{ name: 'Camille', wins: 1 }]);
+    a.s.disconnect();
+    b.s.disconnect();
+    await server.close();
+  });
 });

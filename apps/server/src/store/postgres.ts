@@ -1,5 +1,5 @@
 import pg from 'pg';
-import type { RecordRow, Store, UserRecord, WordRecord } from './types';
+import type { RecordRow, StatRow, Store, UserRecord, WordRecord } from './types';
 
 /** Stockage PostgreSQL (production) : `DATABASE_URL` fournie par l'hébergeur. */
 export class PostgresStore implements Store {
@@ -50,6 +50,18 @@ export class PostgresStore implements Store {
         names TEXT NOT NULL,
         verified BOOLEAN NOT NULL,
         created_at BIGINT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS player_stats (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        game TEXT NOT NULL,
+        name TEXT NOT NULL,
+        games INTEGER NOT NULL,
+        wins INTEGER NOT NULL,
+        draws INTEGER NOT NULL,
+        streak INTEGER NOT NULL,
+        best INTEGER NOT NULL,
+        feats TEXT NOT NULL,
+        PRIMARY KEY (user_id, game)
       );
     `);
   }
@@ -136,6 +148,32 @@ export class PostgresStore implements Store {
 
   async deleteRecords(ids: string[]): Promise<void> {
     if (ids.length) await this.pool.query('DELETE FROM records WHERE id = ANY($1)', [ids]);
+  }
+
+  async listStats(): Promise<StatRow[]> {
+    const res = await this.pool.query('SELECT * FROM player_stats');
+    return res.rows.map((r) => ({
+      userId: r.user_id,
+      name: r.name,
+      game: r.game,
+      games: Number(r.games),
+      wins: Number(r.wins),
+      draws: Number(r.draws),
+      streak: Number(r.streak),
+      best: Number(r.best),
+      feats: JSON.parse(r.feats) as Record<string, number>,
+    }));
+  }
+
+  async saveStat(s: StatRow): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO player_stats (user_id, game, name, games, wins, draws, streak, best, feats)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (user_id, game) DO UPDATE SET
+         name = EXCLUDED.name, games = EXCLUDED.games, wins = EXCLUDED.wins, draws = EXCLUDED.draws,
+         streak = EXCLUDED.streak, best = EXCLUDED.best, feats = EXCLUDED.feats`,
+      [s.userId, s.game, s.name, s.games, s.wins, s.draws, s.streak, s.best, JSON.stringify(s.feats)],
+    );
   }
 
   async deleteWord(game: string, id: string): Promise<boolean> {

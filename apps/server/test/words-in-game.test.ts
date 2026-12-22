@@ -7,6 +7,7 @@ import { Accounts } from '../src/accounts';
 import { createArcadeServer, type ArcadeServer } from '../src/app';
 import { wordBankGames } from '../src/games';
 import { MemoryStore } from '../src/store';
+import { PlayerStats } from '../src/stats';
 import { RecordBook } from '../src/records';
 import { WordBank } from '../src/words';
 
@@ -29,7 +30,7 @@ it('les mots ajoutés par l’administrateur sortent dans les parties en ligne',
   const { added } = await words.add('compass', custom, 'admin');
   expect(added).toHaveLength(1500);
 
-  server = await createArcadeServer({ corsOrigin: true, services: { store, accounts: new Accounts(store), words, records: await RecordBook.load(store), persistent: true } });
+  server = await createArcadeServer({ corsOrigin: true, services: { store, accounts: new Accounts(store), words, records: await RecordBook.load(store), stats: await PlayerStats.load(store), persistent: true } });
   await new Promise<void>((resolve) => server!.http.listen(0, resolve));
   const url = `http://localhost:${(server.http.address() as AddressInfo).port}`;
 

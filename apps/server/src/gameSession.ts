@@ -50,6 +50,10 @@ export class GameSession {
     return this.mod.seating?.(this.state);
   }
 
+  feats(): { player: PlayerId; label: string }[] {
+    return this.mod.feats?.(this.state) ?? [];
+  }
+
   /** Performances de fin de partie (tableau des records). */
   recordValues(): RecordValue[] {
     return this.mod.recordValues?.(this.state) ?? [];

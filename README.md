@@ -14,8 +14,8 @@ Jeux disponibles :
 - **Gobelets** (2 à 8 joueurs) : dés cachés sous les gobelets et enchères sur l'ensemble de la table (« 4 × Cinq »), As jokers, « Menteur ! » pour soulever les gobelets. Variantes : « Pile ! » (enchère exacte : on gagne un dé, même au-delà du nombre de départ), manche sèche au dernier dé, 3 à 5 dés par joueur. Bots possibles ; en mode un seul téléphone, on se passe le téléphone à chaque enchère.
 - **Boussole** (2 à 6 joueurs) : jeu coopératif d'association de mots. Chacun écrit en secret quatre indices pour relier les mots de ses cartes (Nord, Est, Sud, Ouest), puis l'équipe reconstitue chaque boussole (cartes à replacer et à tourner, avec un ou deux leurres) pendant que son auteur reste muet. 522 mots de base, plus ceux que l'administrateur ajoute depuis le site. Sans bots.
 - **Platine** (1 à 10 joueurs) : jeu musical de frise chronologique. Un extrait de 30 secondes est joué (aperçu public trouvé par le serveur sur iTunes, ou Deezer en secours) et le joueur le glisse à la bonne année sur sa frise. Les autres peuvent contester avec un jeton et rafler la carte s'ils ont raison ; annoncer l'année exacte rapporte un jeton. Thèmes combinables : chanson française, tubes internationaux, rap & hip-hop, musiques de films, disco/dance/électro, rock (environ 300 titres). Mode « titre affiché » sans le son. Bots possibles.
-- **Échecs Sournois** (2 à 8 joueurs, en équipes au-delà de 2 : équilibrées ou un contre tous) : les échecs complets, avec des modes combinables choisis par l'hôte : Freestyle / Chess960 (rangée arrière tirée au hasard), missions secrètes (contraintes cachées et mission, nombre de contraintes et récompense réglables), cases effondrées (une case se fissure à chaque passage et s'effondre au 3e ; option « roi enfermé = défaite »), imposteur (un pion et une pièce adverses qui changent de camp), échange (3 fois par partie, deux pièces du même type échangent leur place) et à l'aveugle. En ligne : prémoves et flèches au clic droit. Bot simple possible.
-- **Échecs en Y** (3 joueurs) : les échecs à trois sur un plateau hexagonal de 96 cases (Blancs, Rouges, Noirs). Lignes droites et diagonales suivent la géométrie du plateau ; au centre, une diagonale peut repartir dans plusieurs directions. Un joueur maté, bloqué ou dont le roi est pris est éliminé ; le dernier en jeu gagne. Bots possibles.
+- **Échecs Sournois** (2 à 8 joueurs, en équipes au-delà de 2 : équilibrées ou un contre tous) : les échecs complets, avec des modes combinables choisis par l'hôte : Freestyle / Chess960 (rangée arrière tirée au hasard), missions secrètes (contraintes cachées et mission, nombre de contraintes et récompense réglables), cases effondrées (une case se fissure à chaque passage et s'effondre au 3e ; option « roi enfermé = défaite »), imposteur (un pion et une pièce adverses qui changent de camp), échange (3 fois par partie, deux pièces du même type échangent leur place) et à l'aveugle. En ligne : prémoves et flèches au clic droit. Trois cartes pouvoir, brouillard, mission à choisir parmi trois et à deviner chez l'adversaire. Pièces à glisser-déposer, pendules, bots à trois niveaux.
+- **Échecs en Y** (3 joueurs) : les échecs à trois sur un plateau hexagonal de 96 cases (Blancs, Rouges, Noirs). Lignes droites et diagonales suivent la géométrie du plateau ; au centre, une diagonale peut repartir dans plusieurs directions. Un joueur maté, bloqué ou dont le roi est pris est éliminé ; le dernier en jeu gagne. Mission secrète par joueur en option ; nulle et retour en arrière avec l'accord de tous. Bots à trois niveaux.
 - **Écho** (3 à 8 joueurs) : coopératif. Chacun écrit en secret un indice d'un mot pour faire deviner un mot mystère ; les indices identiques ou trop proches s'annulent. Sans bots.
 - **Coffres Piégés** (3 à 6 joueurs) : bluff. On pose des coffres d'or ou piégés face cachée, on enchérit sur le nombre de coffres qu'on ouvrira sans piège. Bots possibles.
 - **Dessine-moi l'Absurde** (3 à 10 joueurs) : un joueur dessine un sujet absurde (en direct en ligne), les autres inventent de fausses réponses, puis chacun vote pour la vraie.
@@ -96,6 +96,8 @@ La page « 🏆 Records » (`/records`) garde les 10 meilleures performances de 
 
 Seules les parties **en ligne** comptent (le serveur arbitre tout ; une partie sur un seul téléphone tourne dans le navigateur et pourrait être truquée), et jamais les bots ni un joueur remplacé par un bot. Le nom affiché est celui du compte si le joueur est connecté (avec un ✓), sinon son pseudo de salon. Quand une performance entre au tableau, le salon l'annonce dans la discussion.
 
+La même page affiche un **classement** par jeu : victoires en ligne des joueurs connectés à leur compte, dans des parties sans bot. Chacun retrouve son bilan (victoires, séries, mission la plus réussie) dans « Mon compte ». Un jeu peut y ajouter ses exploits avec `feats(state)`.
+
 Pour ajouter un record à un jeu : décrire le record dans `meta.records` (`key`, `label`, `unit`, `team`) et renvoyer les performances de fin de partie avec `recordValues(state)`.
 
 ## Comptes
@@ -111,7 +113,8 @@ API (`/api`, même adresse que le jeu) :
 | --- | --- |
 | `POST /api/auth/register`, `POST /api/auth/login` | `{ name, password }` → `{ token, user }` |
 | `GET /api/auth/me`, `POST /api/auth/logout` | avec `Authorization: Bearer <token>` |
-| `GET /api/records` | tableau des records (public) |
+| `GET /api/records` | tableau des records et classement (public) |
+| `GET /api/stats/me` | bilan du compte connecté |
 | `GET /api/words/compass` | mots ajoutés (public) |
 | `POST /api/words/compass`, `DELETE /api/words/compass/:id` | réservé aux administrateurs |
 
@@ -199,6 +202,8 @@ packages/
 3. L'ajouter à `transpilePackages` dans `apps/web/next.config.ts`, et en dépendance de `apps/web` et `apps/server`.
 
 Pour un jeu de mots, déclarer `wordBank: { base: LISTE }` : l'administrateur peut alors ajouter des mots depuis le site, et `setup(players, config, rng, extras)` les reçoit dans `extras.words` (en ligne comme en local).
+
+Pour une revanche équitable, déclarer `seating(state)` (camps ou couleurs) : `setup` reçoit les places précédentes dans `extras.previousSeating`. Dans un plateau, `useSalon()` (kit) donne l'heure du serveur, les réactions rapides et le score du salon.
 
 Pour un chrono imposé, implémenter `deadline(state)` et `onDeadline(state, rng, now)` : le serveur (ou le navigateur, en mode local) applique l'échéance même si personne ne joue. Garde à vue s'en sert pour la fin de l'interrogatoire et le délai d'accusation.
 

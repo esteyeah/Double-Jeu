@@ -33,6 +33,21 @@ export interface RecordRow {
   createdAt: number;
 }
 
+/** Statistiques d'un compte sur un jeu (parties en ligne, entre humains). */
+export interface StatRow {
+  userId: string;
+  name: string;
+  game: string;
+  games: number;
+  wins: number;
+  draws: number;
+  /** Victoires d'affilée en cours, et meilleure série. */
+  streak: number;
+  best: number;
+  /** Exploits comptés (ex. missions réussies) : libellé → nombre. */
+  feats: Record<string, number>;
+}
+
 export interface Store {
   /** Prépare le stockage (tables, fichier…). */
   init(): Promise<void>;
@@ -57,4 +72,8 @@ export interface Store {
   listRecords(): Promise<RecordRow[]>;
   addRecord(record: RecordRow): Promise<void>;
   deleteRecords(ids: string[]): Promise<void>;
+
+  listStats(): Promise<StatRow[]>;
+  /** Crée ou remplace la ligne d'un compte pour un jeu. */
+  saveStat(row: StatRow): Promise<void>;
 }

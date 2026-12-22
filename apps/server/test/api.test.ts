@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Accounts, hashPassword, verifyPassword } from '../src/accounts';
 import { createArcadeServer, type ArcadeServer } from '../src/app';
 import { JsonFileStore, MemoryStore, PostgresStore, type Store } from '../src/store';
+import { PlayerStats } from '../src/stats';
 import { RecordBook } from '../src/records';
 import { WordBank } from '../src/words';
 
@@ -21,7 +22,7 @@ beforeAll(async () => {
       store,
       accounts: new Accounts(store, ['Maître Mots']),
       words: await WordBank.load(store, { compass: ['plage', 'lune', 'château'] }),
-      records: await RecordBook.load(store),
+      records: await RecordBook.load(store), stats: await PlayerStats.load(store),
       persistent: true,
     },
   });
@@ -146,12 +147,21 @@ async function exercise(make: () => Store): Promise<void> {
   expect(await store.addWords([w, { ...w, id: 'w2' }])).toHaveLength(1);
   await store.close();
 
+  // Statistiques : une ligne par compte et par jeu, remplacée à chaque partie.
+  const stat = { userId: 'u1', name: 'Léa', game: 'chess', games: 1, wins: 1, draws: 0, streak: 1, best: 1, feats: { 'Fais promouvoir un pion': 1 } };
+  const s0 = make();
+  await s0.init();
+  await s0.saveStat(stat);
+  await s0.saveStat({ ...stat, games: 2, streak: 0 });
+  await s0.close();
+
   // Rechargement : tout est encore là.
   const again = make();
   await again.init();
   expect((await again.findUserByKey('lea'))?.id).toBe('u1');
   expect(await again.findToken('h1', Date.now())).toBe('u1');
   expect((await again.listWords()).map((x) => x.word)).toEqual(['fusée']);
+  expect(await again.listStats()).toEqual([{ ...stat, games: 2, streak: 0 }]);
   expect(await again.deleteWord('compass', 'w1')).toBe(true);
   await again.deleteToken('h1');
   expect(await again.findToken('h1', Date.now())).toBeNull();

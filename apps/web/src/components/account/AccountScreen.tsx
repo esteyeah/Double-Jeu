@@ -1,5 +1,6 @@
 'use client';
 
+import { MyStats } from './MyStats';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ACCOUNT_NAME_MIN, NAME_MAX, PASSWORD_MIN } from '@arcade/protocol';
@@ -47,6 +48,8 @@ export function AccountScreen() {
           <Button onClick={() => void signOut()}>Se déconnecter</Button>
         </Panel>
       )}
+
+      {status === 'signedIn' && <MyStats />}
 
       {status === 'signedIn' && server?.storage === 'memory' && (
         <p role="alert" className="rounded-xl border border-sabo/50 bg-sabo/10 px-4 py-3 text-sm text-sabo">

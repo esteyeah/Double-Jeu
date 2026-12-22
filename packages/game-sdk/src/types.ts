@@ -114,6 +114,9 @@ export interface GameModule<State, Move, View, Config> {
   /** Bot : ne reçoit que la vue filtrée, comme un humain. `null` = rien à faire. */
   bot?(view: View, me: PlayerId, rng: Rng): Move | null;
 
+  /** Exploits à compter dans les statistiques des joueurs (ex. mission réussie). */
+  feats?(state: State): { player: PlayerId; label: string }[];
+
   /** Performances de fin de partie pour le tableau des records (voir `meta.records`). */
   recordValues?(state: State): RecordValue[];
   /** Le jeu accepte des mots ajoutés depuis le site (en plus de sa liste de base). */

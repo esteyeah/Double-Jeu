@@ -481,6 +481,13 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
 
   seating: (s) => [s.players.w.map((p) => p.id), s.players.b.map((p) => p.id)],
 
+  feats: (s) =>
+    (['w', 'b'] as const).flatMap((c) => {
+      const sec = s.core.secrets[c];
+      const label = MISSION_LIST.find((m) => m.key === sec.mission?.key)?.text;
+      return sec.done && label ? s.players[c].map((p) => ({ player: p.id, label })) : [];
+    }),
+
   bot: chessBot,
 
   hotseat: {

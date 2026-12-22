@@ -30,7 +30,7 @@ export function RecordsScreen() {
         <Link href="/" className="text-sm text-muted hover:text-fg">
           ←
         </Link>
-        <h1 className="text-xl font-bold">🏆 Records</h1>
+        <h1 className="text-xl font-bold">🏆 Records et classement</h1>
       </header>
       <p className="text-sm text-muted">
         Les meilleures performances, partie après partie. Seules les parties <strong>en ligne</strong> comptent (le serveur
@@ -56,6 +56,32 @@ export function RecordsScreen() {
             </button>
           ))}
         </div>
+      )}
+
+      {game && game.ranking.length > 0 && (
+        <Panel>
+          <h2 className="font-semibold">Classement</h2>
+          <p className="mt-1 text-xs text-muted">Victoires en ligne entre humains. Il faut être connecté à son compte pour y figurer.</p>
+          <ol className="mt-3 flex flex-col gap-1.5">
+            {game.ranking.map((r, i) => (
+              <li
+                key={r.name}
+                className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${i === 0 ? 'border-key/60 bg-key/5' : 'border-line'}`}
+              >
+                <span className="w-7 shrink-0 text-center tabular-nums text-muted">{MEDAL[i] ?? `${i + 1}.`}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{r.name}</span>
+                  <span className="block text-xs text-muted">
+                    {Math.round((100 * r.wins) / r.games)} % de victoires sur {r.games} partie{r.games > 1 ? 's' : ''} · meilleure série : {r.best}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right font-bold tabular-nums">
+                  {r.wins} victoire{r.wins > 1 ? 's' : ''}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Panel>
       )}
 
       {game?.records.map((r) => (

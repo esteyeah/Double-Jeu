@@ -7,6 +7,7 @@ import { registerHandlers } from './handlers';
 import { RoomManager } from './rooms';
 import { SessionStore } from './sessions';
 import { RecordBook } from './records';
+import { PlayerStats } from './stats';
 import { MemoryStore, type Store } from './store';
 import type { IO } from './types';
 import { WordBank } from './words';
@@ -23,6 +24,7 @@ export interface ArcadeServices {
   accounts: Accounts;
   words: WordBank;
   records: RecordBook;
+  stats: PlayerStats;
   /** Faux si la base est injoignable : comptes et mots ajoutés ne vivent alors qu'en mémoire. */
   persistent: boolean;
 }
@@ -35,6 +37,7 @@ export async function createServices(store: Store, admins: string[] = [], persis
     accounts: new Accounts(store, admins),
     words: await WordBank.load(store, wordBankGames()),
     records: await RecordBook.load(store),
+    stats: await PlayerStats.load(store),
     persistent,
   };
 }
@@ -81,6 +84,7 @@ export async function createArcadeServer(options: ArcadeServerOptions): Promise<
     corsOrigin: options.corsOrigin,
     persistent: services.persistent,
     records: services.records,
+    stats: services.stats,
   });
 
   const http = createServer((req, res) => {
@@ -108,6 +112,8 @@ export async function createArcadeServer(options: ArcadeServerOptions): Promise<
   });
   const rooms = new RoomManager(io, {
     extrasFor: (gameId) => (services.words.supports(gameId) ? { words: services.words.words(gameId) } : undefined),
+    recordStats: (gameId, entries) =>
+      void services.stats.record(gameId, entries).catch((err: unknown) => console.error(`[stats] ${gameId} :`, (err as Error).message)),
     submitRecords: async (gameId, candidates) => {
       // Une base en panne ne doit jamais gêner la partie : on journalise et on continue.
       const places: (number | null)[] = [];

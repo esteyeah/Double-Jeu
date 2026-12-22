@@ -105,18 +105,28 @@ function build(): Geometry {
   }
   cells.forEach((c, i) => (c.dark = !!color[i]));
 
-  const straight = (a: number, b: number) => {
+  // Les suites de lignes servent des milliers de fois par coup : on les calcule une seule fois.
+  const memo = <T,>(fn: (a: number, b: number) => T) => {
+    const known = new Map<number, T>();
+    return (a: number, b: number): T => {
+      const k = a * 96 + b;
+      let v = known.get(k);
+      if (v === undefined) known.set(k, (v = fn(a, b)));
+      return v;
+    };
+  };
+  const straight = memo((a, b) => {
     const e = shared(a, b);
     const opp = corners[b]!.filter((x) => !e.includes(x));
     for (const c of ortho[b]!) if (c !== a && opp.every((x) => corners[c]!.includes(x))) return c;
     return -1;
-  };
-  const diagNext = (a: number, b: number) => {
+  });
+  const diagNext = memo((a, b) => {
     const v = shared(a, b)[0]!;
     const idx = corners[b]!.indexOf(v);
     const w = corners[b]![(idx + 2) % 4]!;
     return diag[b]!.filter((c) => c !== a && corners[c]!.includes(w) && !ortho[b]!.includes(c));
-  };
+  });
   const knight = cells.map((_, a) => {
     const near = new Set([a, ...ortho[a]!, ...diag[a]!]);
     const out = new Set<number>();
