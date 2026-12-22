@@ -7,6 +7,8 @@
  */
 import type { Rng } from '@arcade/game-sdk';
 import {
+  CARDS,
+  CARD_KINDS,
   FR,
   NAMES,
   PNAME,
@@ -15,6 +17,7 @@ import {
   has,
   other,
   sq,
+  type CardKind,
   type ChessConfig,
   type Color,
   type FlipAction,
@@ -39,11 +42,20 @@ export interface Constraint {
   n?: number;
   d?: boolean;
 }
+export interface Mission {
+  key: string;
+  text: string;
+  sq?: Sq;
+}
 export interface Secrets {
   constraints: Constraint[];
   /** Mission secrète ; `sq` = case tirée au hasard pour les missions qui en ont une. */
-  mission: { key: string; text: string; sq?: Sq } | null;
+  mission: Mission | null;
+  /** Missions proposées au choix, avant la partie. */
+  options: Mission[] | null;
   done: boolean;
+  /** Devinée par l'adversaire. */
+  cancelled: boolean;
   traitors: number[];
   used: number[];
 }
@@ -91,6 +103,17 @@ export interface Core {
   quiet: number;
   /** Équipes : nombre de coups déjà joués par chaque camp (qui joue ensuite dans l'équipe). */
   rot: Record<Color, number>;
+  /** Cartes pouvoir en main. */
+  cards: Record<Color, CardKind[]>;
+  cardPlayed: boolean;
+  /** « Double coup » : le prochain coup est suivi d'un second. */
+  double: boolean;
+  /** Pièce protégée de chaque camp (identifiant), pendant le tour adverse. */
+  shield: Record<Color, number | null>;
+  /** Pièce de ce camp qui ne peut pas bouger à son prochain tour. */
+  frozen: Record<Color, number | null>;
+  /** Cartes jouées ce tour, à écrire devant le coup. */
+  note: string;
 }
 export interface MoveFull extends LegalMove {
   pid: number;
@@ -388,6 +411,7 @@ export const MDEF: Record<string, MDef> = {
 export function missionDone(s: Core, c: Color): boolean {
   const m = s.secrets[c].mission;
   if (!m) return false;
+  if (s.secrets[c].cancelled) return false;
   const d = MDEF[m.key]!;
   return d.hold ? s.hold[c] >= d.hold : d.done!(s, c, m.sq);
 }
@@ -396,39 +420,68 @@ export function missionProgress(s: Core, c: Color): string {
   if (!m) return '';
   const d = MDEF[m.key]!;
   if (s.secrets[c].done) return 'réussie';
+  if (s.secrets[c].cancelled) return 'devinée, annulée';
   if (d.hold) return `${s.hold[c]}/${d.hold} tours`;
   return d.progress ? d.progress(s, c) : '';
 }
 export function dealSecrets(s: Core, rng: Rng): void {
   const n = s.cfg.constraints;
   const tier = rng.pick([1, 2, 2, 3] as const);
+  const keysOf = { w: [] as string[], b: [] as string[] };
   for (const c of ['w', 'b'] as const) {
-    const keys: string[] = [];
     const groups: string[] = [];
     for (const k of rng.shuffle(Object.keys(CDEF))) {
-      if (keys.length >= n) break;
+      if (keysOf[c].length >= n) break;
       const g = CDEF[k]!.group;
       if (g && groups.includes(g)) continue;
-      keys.push(k);
+      keysOf[c].push(k);
       if (g) groups.push(g);
     }
-    s.secrets[c].constraints = keys.map((k) => ({ key: k, ...CDEF[k]!.gen(rng) }));
-    // Les deux camps ont toujours des missions différentes.
-    const otherKey = s.secrets[c === 'w' ? 'b' : 'w'].mission?.key;
-    const fits = (m: string) => m !== otherKey && !(MDEF[m]!.conflicts ?? []).some((k) => keys.includes(k));
-    // Même niveau de difficulté pour les deux camps (repli sur un niveau voisin si rien ne convient).
-    const tiers = [tier, tier === 2 ? 1 : 2, 3, 1];
-    const pool = tiers.map((t) => Object.keys(MDEF).filter((m) => (MDEF[m]!.tier ?? 2) === t && fits(m))).find((p) => p.length)!;
-    const mk = rng.pick(pool);
-    const d = MDEF[mk]!;
+    s.secrets[c].constraints = keysOf[c].map((k) => ({ key: k, ...CDEF[k]!.gen(rng) }));
+  }
+  // Missions : toujours différentes d'un camp à l'autre, de même difficulté et en même nombre.
+  const count = s.cfg.missionPick === 'choose' ? 3 : 1;
+  const draw = (t: number) => {
+    const used = new Set<string>();
+    const got = { w: [] as string[], b: [] as string[] };
+    for (let i = 0; i < count; i++)
+      for (const c of ['w', 'b'] as const) {
+        const pool = Object.keys(MDEF).filter(
+          (m) => (MDEF[m]!.tier ?? 2) === t && !used.has(m) && !(MDEF[m]!.conflicts ?? []).some((k) => keysOf[c].includes(k)),
+        );
+        if (!pool.length) continue;
+        const m = rng.pick(pool);
+        used.add(m);
+        got[c].push(m);
+      }
+    const size = Math.min(got.w.length, got.b.length);
+    return { w: got.w.slice(0, size), b: got.b.slice(0, size) };
+  };
+  // Si le niveau tiré n'offre pas assez de choix, on prend un niveau voisin.
+  const draws = [tier, tier === 2 ? 1 : 2, 3, 1].map(draw);
+  const got = draws.find((d) => d.w.length >= Math.min(count, 2)) ?? draws.find((d) => d.w.length > 0)!;
+  const make = (key: string): Mission => {
+    const d = MDEF[key]!;
     const msq = d.pickSq?.(rng);
-    s.secrets[c].mission = { key: mk, text: msq ? d.text.replace('{sq}', sq(msq[0], msq[1])) : d.text, ...(msq ? { sq: msq } : {}) };
+    return { key, text: msq ? d.text.replace('{sq}', sq(msq[0], msq[1])) : d.text, ...(msq ? { sq: msq } : {}) };
+  };
+  for (const c of ['w', 'b'] as const) {
+    const options = got[c].map(make);
+    if (options.length > 1) s.secrets[c].options = options;
+    else s.secrets[c].mission = options[0]!;
   }
 }
+/** Toutes les missions du jeu, pour deviner celle de l'adversaire. */
+export const MISSION_LIST = Object.entries(MDEF).map(([key, d]) => ({
+  key,
+  tier: d.tier ?? 2,
+  text: d.text.replace('la case {sq}', 'une case précise'),
+}));
+
 function updateHolds(s: Core, me: Color): void {
   for (const c of ['w', 'b'] as const) {
     const m = s.secrets[c].mission;
-    if (!m || s.secrets[c].done) continue;
+    if (!m || s.secrets[c].done || s.secrets[c].cancelled) continue;
     const d = MDEF[m.key]!;
     if (!d.hold) continue;
     const ok = d.cond!(s, c, m.sq);
@@ -471,7 +524,7 @@ export function newCore(cfg: ChessConfig, rng?: Rng): Core {
   }
   const grid = <T,>(v: T) => Array.from({ length: 8 }, () => Array<T>(8).fill(v));
   const st = (): Stats => ({ cap: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 }, checks: 0, promos: 0, kingCaps: 0, ep: 0, promoN: 0, knightChecks: 0, capPairs: [], maxPawnStreak: 0, capSquares: [] });
-  const sec = (): Secrets => ({ constraints: [], mission: null, done: false, traitors: [], used: [] });
+  const sec = (): Secrets => ({ constraints: [], mission: null, options: null, done: false, cancelled: false, traitors: [], used: [] });
   const two = <T,>(v: T): Record<Color, T> => ({ w: v, b: v });
   return {
     board,
@@ -497,6 +550,12 @@ export function newCore(cfg: ChessConfig, rng?: Rng): Core {
     nextId: 100,
     quiet: 0,
     rot: two(0),
+    cards: { w: [], b: [] },
+    cardPlayed: false,
+    double: false,
+    shield: two<number | null>(null),
+    frozen: two<number | null>(null),
+    note: '',
   };
 }
 
@@ -721,7 +780,17 @@ function simSwap(s: Core, a: SwapAction) {
   return n;
 }
 export function legalMoves(s: Core, color: Color) {
-  return genMoves(s, color).filter((m) => !inCheck(simMove(s, m), color));
+  const all = genMoves(s, color).filter((m) => !inCheck(simMove(s, m), color));
+  const shield = s.shield[other(color)],
+    ice = s.frozen[color];
+  if (shield === null && ice === null) return all;
+  const ok = all.filter((m) => {
+    if (m.pid === ice) return false;
+    const victim = m.castle ? null : m.ep ? s.board[m.fr][m.tc] : s.board[m.tr][m.tc];
+    return !victim || victim.id !== shield;
+  });
+  // Une carte ne peut pas mater ni bloquer à elle seule : sans autre coup, son effet est levé.
+  return ok.length ? ok : all;
 }
 function flipActions(s: Core, color: Color): FlipAction[] {
   if (!has(s.cfg, 'imposter')) return [];
@@ -762,6 +831,10 @@ export function allActions(s: Core, color: Color) {
     if (ok.length || !legal.length) moves = ok;
     else lifted = true;
   }
+  if (s.double) {
+    // Premier coup d'un « Double coup » : un déplacement qui ne donne pas échec.
+    return { moves: moves.filter((m) => !inCheck(simMove(s, m), other(color))), lifted, flips: [], swaps: [] };
+  }
   return { moves, lifted, flips: flipActions(s, color), swaps: swapActions(s, color) };
 }
 /** Cases où poser la dame de renfort : vides, intactes, sans donner échec. */
@@ -784,12 +857,117 @@ function walled(s: Core, color: Color) {
 }
 const onlyKings = (s: Core) => s.board.every((row: any[]) => row.every((p) => !p || p.type === 'k'));
 
+// ───────── Cartes pouvoir ─────────
+
+/** Distribue les mêmes trois cartes aux deux camps. */
+export function dealCards(s: Core, rng: Rng): void {
+  const three = rng.shuffle(CARD_KINDS).slice(0, 3);
+  s.cards = { w: [...three], b: [...three] };
+}
+/** Meilleure pièce perdue que la Résurrection peut ramener (index dans les prises adverses, ou -1). */
+function lostPiece(s: Core, me: Color): number {
+  for (const t of ['r', 'b', 'n'] as const) {
+    const i = s.taken[other(me)].findIndex((x) => x.t === t && x.c === me);
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+export interface CardMove {
+  k: CardKind;
+  fr?: number;
+  fc?: number;
+  tr?: number;
+  tc?: number;
+}
+/** `null` si la carte peut être jouée ainsi, sinon le motif du refus. */
+export function checkCard(s: Core, me: Color, m: CardMove): string | null {
+  if (!s.cards[me].includes(m.k)) return 'Tu n’as pas cette carte.';
+  if (s.cardPlayed) return 'Une seule carte par tour.';
+  if (s.double) return 'Joue d’abord ton coup.';
+  const op = other(me);
+  const from = m.fr !== undefined && m.fc !== undefined ? s.board[m.fr][m.fc] : null;
+  if (m.k === 'double') {
+    return allActions({ ...s, double: true }, me).moves.length ? null : 'Aucun premier coup possible sans donner échec.';
+  }
+  if (m.k === 'shield') return from && from.color === me && from.type !== 'k' ? null : 'Protège une de tes pièces (pas le roi).';
+  if (m.k === 'freeze') return from && from.color === op && from.type !== 'k' ? null : 'Gèle une pièce adverse (pas le roi).';
+  if (m.tr === undefined || m.tc === undefined || s.board[m.tr][m.tc] || s.holes[m.tr][m.tc]) return 'Choisis une case vide.';
+  let piece;
+  if (m.k === 'teleport') {
+    if (!from || from.color !== me || from.type === 'k' || from.type === 'p') return 'Téléporte un cavalier, un fou, une tour ou ta dame.';
+    piece = from;
+  } else {
+    const i = lostPiece(s, me);
+    if (i < 0) return 'Aucune tour, aucun fou ni cavalier à ramener.';
+    if (rel(me, m.tr) > 1) return 'Pose-la sur tes deux premières rangées.';
+    piece = { id: -1, type: s.taken[op][i]!.t, color: me, moved: true };
+  }
+  const n = cloneLite(s);
+  if (m.k === 'teleport') n.board[m.fr!][m.fc!] = null;
+  n.board[m.tr][m.tc] = piece;
+  if (inCheck(n, me)) return 'Ton roi serait en échec.';
+  if (inCheck(n, op)) return 'La pièce ne peut pas donner échec en arrivant.';
+  return null;
+}
+/** Cartes gratuites (on joue ensuite son coup) : bouclier, gel, double coup. */
+export function playFreeCard(s0: Core, me: Color, m: CardMove): Core {
+  const s: Core = structuredClone(s0);
+  s.cards[me] = s.cards[me].filter((k) => k !== m.k);
+  s.cardPlayed = true;
+  if (m.k === 'double') {
+    s.double = true;
+    s.note += '⏩';
+  } else {
+    const p = s.board[m.fr!][m.fc!];
+    if (m.k === 'shield') s.shield[me] = p.id;
+    else s.frozen[other(me)] = p.id;
+    s.note += `${CARDS[m.k].icon}${sq(m.fr!, m.fc!)} `;
+  }
+  return s;
+}
+
+// ───────── Brouillard ─────────
+
+/** Cases visibles d'un camp : celles de ses pièces, et toutes celles qu'elles atteignent. */
+export function vision(s: Core, c: Color): boolean[][] {
+  const seen: boolean[][] = Array.from({ length: 8 }, () => Array<boolean>(8).fill(false));
+  const see = (r: number, f: number) => {
+    if (inB(r, f)) seen[r]![f] = true;
+  };
+  for (const [r, f, p] of pieces(s, c)) {
+    see(r, f);
+    if (p.type === 'p') {
+      const d = c === 'w' ? -1 : 1;
+      see(r + d, f - 1);
+      see(r + d, f + 1);
+      see(r + d, f);
+      if (r === (c === 'w' ? 6 : 1) && open(s, r + d, f) && !s.board[r + d][f]) see(r + 2 * d, f);
+    } else if (p.type === 'n') KN.forEach(([a, b]) => see(r + a, f + b));
+    else if (p.type === 'k') KG.forEach(([a, b]) => see(r + a, f + b));
+    else
+      for (const [dr, df] of p.type === 'r' ? ORTH : p.type === 'b' ? DIAG : [...ORTH, ...DIAG])
+        for (let i = 1; open(s, r + dr * i, f + df * i); i++) {
+          see(r + dr * i, f + df * i);
+          if (s.board[r + dr * i][f + df * i]) break;
+        }
+  }
+  return seen;
+}
+/** Coup adverse tel qu'on l'entend dans le brouillard : seules les prises situent quelque chose. */
+export function foggyText(h: HistoryEntry): HistoryEntry {
+  if (h.cls === 'flip' || h.cls === 'swap') return h;
+  const cap = h.t.match(/×([a-h][1-8])/);
+  return { ...h, t: `${cap ? `?×${cap[1]}` : '?'}${h.cls === 'queen' ? ' · mission !' : ''}${/[+#]$/.exec(h.t)?.[0] ?? ''}` };
+}
+
 // ───────── Actions complètes ─────────
 
 export type Action =
   | { t: 'move'; m: MoveFull }
   | { t: 'flip'; a: FlipAction }
-  | { t: 'swap'; a: SwapAction };
+  | { t: 'swap'; a: SwapAction }
+  | { t: 'teleport'; fr: number; fc: number; tr: number; tc: number }
+  | { t: 'revive'; tr: number; tc: number };
 
 /**
  * Joue une action du joueur au trait. Renvoie le nouvel état et, si une mission vient
@@ -819,6 +997,30 @@ export function play(s0: Core, act: Action): { s: Core; pending: { text: string;
     text = `${FR[a.type] || 'pion '}${sq(a.fr, a.fc)}⇄${sq(a.tr, a.tc)}`;
     cls = 'swap';
     s.lastMove = { from: [a.fr, a.fc], to: [a.tr, a.tc] };
+  } else if (act.t === 'teleport' || act.t === 'revive') {
+    cls = 'card';
+    s.cards[me] = s.cards[me].filter((k) => k !== act.t);
+    if (act.t === 'teleport') {
+      const p = s.board[act.fr][act.fc];
+      s.board[act.fr][act.fc] = null;
+      s.board[act.tr][act.tc] = p;
+      p.moved = true;
+      text = `🌀${FR[p.type as PieceType]}${sq(act.fr, act.fc)}→${sq(act.tr, act.tc)}`;
+      s.lastMove = { from: [act.fr, act.fc], to: [act.tr, act.tc] };
+    } else {
+      const i = lostPiece(s, me);
+      const type = s.taken[op][i]!.t;
+      s.taken[op].splice(i, 1);
+      s.board[act.tr][act.tc] = { id: ++s.nextId, type, color: me, moved: true };
+      text = `✨${FR[type]}@${sq(act.tr, act.tc)}`;
+      s.lastMove = { to: [act.tr, act.tc] };
+    }
+    s.ep = null;
+    for (const v of vanishAt(s, [[act.tr, act.tc]], { tr: -1, tc: -1 } as MoveFull)) {
+      text += ' ⊘';
+      s.taken.void.push({ t: v.type, c: v.color });
+      s.voidLost[v.color as Color]++;
+    }
   } else {
     const a = act.m;
     const info = doMove(s, a);
@@ -874,8 +1076,23 @@ export function placeQueen(s0: Core, r: number, c: number, pending: { text: stri
 function finish(s: Core, me: Color, text: string, cls: HistoryEntry['cls']): Core {
   const op = other(me),
     chk = inCheck(s, op);
+  text = s.note + text;
+  s.note = '';
+  if (s.double && !s.over) {
+    s.double = false;
+    const again = allActions(s, me);
+    if (again.moves.length) {
+      // Même camp, même joueur : il lui reste un coup.
+      s.history.push({ c: me, t: text, cls });
+      return s;
+    }
+  }
+  s.double = false;
   s.turn = op;
   s.rot[me]++;
+  s.cardPlayed = false;
+  s.shield[op] = null;
+  s.frozen[me] = null;
   if (!s.over) {
     const acts = allActions(s, op);
     const stuck = !acts.moves.length && !acts.flips.length && !acts.swaps.length;
@@ -893,19 +1110,22 @@ function finish(s: Core, me: Color, text: string, cls: HistoryEntry['cls']): Cor
   return s;
 }
 
-export function secretView(s: Core, c: Color): SecretView {
+export function secretView(s: Core, c: Color, hidden?: boolean[][]): SecretView {
   const sec = s.secrets[c];
   return {
     constraints: sec.constraints.map((k) => k.text),
     mission: sec.mission?.text ?? null,
     progress: missionProgress(s, c),
     done: sec.done,
+    tier: sec.mission ? (MDEF[sec.mission.key]!.tier ?? 2) : null,
+    cancelled: sec.cancelled,
+    options: sec.options?.map((m) => ({ text: m.text, tier: MDEF[m.key]!.tier ?? 2 })) ?? null,
     traitors: sec.traitors.map((id) => {
       const pos = findPiece(s, id);
       const used = sec.used.includes(id);
       if (!pos) return { id, label: used ? 'traître retourné, puis tombé' : 'traître éliminé avant d’avoir servi', used, alive: false };
       const p = s.board[pos[0]][pos[1]];
-      return { id, label: `${PNAME[p.type as PieceType]} en ${sq(pos[0], pos[1])}`, used, alive: true };
+      return { id, label: `${PNAME[p.type as PieceType]} ${hidden?.[pos[0]]?.[pos[1]] ? 'caché dans le brouillard' : 'en ' + sq(pos[0], pos[1])}`, used, alive: true };
     }),
   };
 }

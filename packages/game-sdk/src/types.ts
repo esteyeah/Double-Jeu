@@ -38,6 +38,8 @@ export interface GameSetting {
   choices: { value: string | number | boolean; label: string; hint?: string }[];
   /** `multi` : plusieurs choix cochables (la valeur est alors un tableau). */
   kind?: 'single' | 'multi';
+  /** Masque l'option quand elle n'a pas de sens avec les autres réglages. */
+  showIf?: (config: Record<string, unknown>) => boolean;
   /** Bornes du nombre de choix cochés (options `multi`). */
   min?: number;
   max?: number;

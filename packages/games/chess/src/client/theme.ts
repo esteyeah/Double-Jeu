@@ -120,6 +120,25 @@ export const CHESS_CSS = `
 .ch.dark[data-board="wood"]{--sq-l:#f0d9b5;--sq-d:#b58863}
 .ch-men{position:absolute;inset:0;pointer-events:none;z-index:3}
 .ch-board{position:relative}
+.ch-cell.fog{background:repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 1.2cqi,transparent 1.2cqi 2.4cqi),color-mix(in srgb,var(--sq) 32%,#39424f)}
+.ch-cell.guard::before,.ch-cell.ice::before{content:"";position:absolute;inset:.5cqi;border-radius:22%;z-index:1;pointer-events:none}
+.ch-cell.guard::before{border:.75cqi solid #f2c14e;box-shadow:0 0 1.6cqi #f2c14e}
+.ch-cell.ice::before{background:rgba(120,205,255,.5);border:.4cqi solid #c9efff}
+.ch-cell.tgt.aim::after{width:11cqi;height:11cqi;background:transparent;border:.8cqi solid var(--ch-accent);opacity:.9}
+.ch-options{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.ch-options button{padding:12px 14px;border-radius:11px;border:2px solid var(--ch-line);background:var(--ch-surface2);color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.ch-options button:hover,.ch-options button:focus-visible{border-color:var(--ch-accent);outline:none}
+.ch-hand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ch-hand button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:86px;padding:10px 4px;border-radius:11px;border:2px solid var(--ch-line);background:var(--ch-surface2);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.ch-hand button span{font-size:28px;line-height:1.1}
+.ch-hand button:not(:disabled):hover,.ch-hand button[aria-pressed=true]{border-color:var(--ch-accent)}
+.ch-hand button:disabled{opacity:.5;cursor:default}
+.ch-hand button:focus-visible{outline:3px solid var(--ch-accent);outline-offset:1px}
+.ch-tier{margin-left:6px;font-size:12.5px;color:var(--ch-muted)}
+.ch-guess details{margin-top:12px;border-top:1px solid var(--ch-line);padding-top:10px}
+.ch-guess summary{cursor:pointer;font-weight:600;font-size:14px}
+.ch-guess select{width:100%;margin:10px 0;padding:9px 10px;border-radius:10px;border:1px solid var(--ch-line);background:var(--ch-surface2);color:inherit;font:inherit;font-size:14px}
+.ch-hist .card{color:var(--ch-accent)}
 .ch-man{position:absolute;left:0;top:0;width:12.5%;height:12.5%;display:grid;place-items:center;line-height:1;font-family:'Noto Sans Symbols 2','Segoe UI Symbol','DejaVu Sans',serif;font-size:10.4cqi;transition:transform .2s cubic-bezier(.3,.7,.3,1);will-change:transform}
 .ch-man .ch-pc{display:block;line-height:1;transform:translateY(-.06em)}
 .ch-man .ch-img{display:block;margin:auto}

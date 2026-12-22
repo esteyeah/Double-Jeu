@@ -17,7 +17,9 @@ export function SettingsForm({
   if (!settings?.length) return null;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {settings.map((setting) =>
+      {settings
+        .filter((setting) => setting.showIf?.(config) ?? true)
+        .map((setting) =>
         setting.kind === 'multi' ? (
           <MultiSetting
             key={setting.key}

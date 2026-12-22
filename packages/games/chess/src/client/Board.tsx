@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent, type ReactElement } from 'react';
 import type { BoardProps } from '@arcade/game-sdk';
 import { sfx } from '@arcade/tabletop';
-import { premoveTargets } from '../core';
+import { MISSION_LIST, premoveTargets } from '../core';
 import {
+  CARDS,
   FILES,
   NAMES,
   PNAME,
@@ -13,6 +14,7 @@ import {
   has,
   other,
   sq,
+  type CardKind,
   type ChessMove,
   type ChessView,
   type Color,
@@ -71,6 +73,8 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
   const [flipped, setFlipped] = useState(view.me === 'b');
   const [sel, setSel] = useState<Sq | null>(null);
   const [swapMode, setSwapMode] = useState(false);
+  /** Carte en cours de pose (elle attend une cible). */
+  const [card, setCard] = useState<CardKind | null>(null);
   const [promo, setPromo] = useState<LegalMove | null>(null);
   const [premove, setPremove] = useState<{ fr: number; fc: number; tr: number; tc: number } | null>(null);
   const [reveal, setReveal] = useState(mode === 'online');
@@ -118,6 +122,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
   useEffect(() => {
     setSel(null);
     setSwapMode(false);
+    setCard(null);
     setPromo(null);
     setArrows([]);
     setCircles([]);
@@ -140,7 +145,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
   function act(sel: Sq | null, r: number, c: number) {
     const p = view.board[r]?.[c] ?? null;
     if (view.phase === 'pick') {
-      if (!view.me || view.picked[view.me] || !actingAs) return;
+      if (!view.needTraitors || !actingAs) return;
       if (!p || p.color === view.me || p.type === 'k') return;
       if (p.type === 'p') setPick((x) => ({ ...x, pawn: x.pawn === p.id ? null : p.id }));
       else setPick((x) => ({ ...x, piece: x.piece === p.id ? null : p.id }));
@@ -162,6 +167,19 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
     if (!legal) return;
     if (view.phase === 'place') {
       if (legal.place.some((t) => same(t, [r, c]))) sendMove({ t: 'place', r, c });
+      return;
+    }
+    if (card) {
+      const own = p?.color === actColor;
+      if (card === 'shield' || card === 'freeze') {
+        if (p && p.type !== 'k' && own === (card === 'shield')) {
+          sendMove({ t: 'card', k: card, fr: r, fc: c });
+          setCard(null);
+        }
+      } else if (card === 'revive') {
+        if (!p) sendMove({ t: 'card', k: card, tr: r, tc: c });
+      } else if (p && own && p.type !== 'k' && p.type !== 'p') setSel([r, c]);
+      else if (!p && sel) sendMove({ t: 'card', k: card, fr: sel[0], fc: sel[1], tr: r, tc: c });
       return;
     }
     if (swapMode) {
@@ -199,7 +217,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
   /** Pièce que l'on peut prendre en main : la sienne, à son tour ou pour un prémove. */
   const canGrab = (r: number, c: number) => {
     const p = view.board[r]?.[c];
-    if (!p || blind || view.phase !== 'play') return false;
+    if (!p || blind || view.phase !== 'play' || (card && card !== 'teleport')) return false;
     return premoveOn ? p.color === view.me : !!legal && p.color === actColor;
   };
   const [drag, setDrag] = useState<{ from: Sq; x: number; y: number; over: Sq | null } | null>(null);
@@ -301,10 +319,24 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
   // ───── Plateau ─────
   const targets: [number, number, string][] = [];
   if (view.phase === 'place' && legal) legal.place.forEach(([r, c]) => targets.push([r, c, 'plc']));
-  else if (view.phase === 'pick' && view.me && !view.picked[view.me] && actingAs) {
+  else if (view.phase === 'pick' && view.needTraitors && actingAs) {
     view.board.forEach((row, r) =>
       row.forEach((p, c) => {
         if (p && p.color !== view.me && p.type !== 'k' && p.id !== pick.pawn && p.id !== pick.piece) targets.push([r, c, 'pick']);
+      }),
+    );
+  } else if (card && legal) {
+    const home = (r: number) => (actColor === 'w' ? r >= 6 : r <= 1);
+    view.board.forEach((row, r) =>
+      row.forEach((p, c) => {
+        const own = p?.color === actColor;
+        const hit =
+          card === 'shield' ? p && own && p.type !== 'k'
+          : card === 'freeze' ? p && !own && p.type !== 'k'
+          : card === 'revive' ? !p && !view.holes[r]?.[c] && home(r)
+          : sel ? !p && !view.holes[r]?.[c]
+          : p && own && p.type !== 'k' && p.type !== 'p';
+        if (hit) targets.push([r, c, p ? 'aim' : 'plc']);
       }),
     );
   } else if (sel && premoveOn) premoveTargets(view, sel[0], sel[1]).forEach(([r, c]) => targets.push([r, c, 'pre']));
@@ -329,6 +361,9 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
       const visits = shown.visits[r]?.[c] ?? 0;
       const cl = ['ch-cell', (r + c) % 2 ? 'dk' : 'lt'];
       if (hole) cl.push('hole');
+      if (shown === view && view.fog?.[r]?.[c]) cl.push('fog');
+      if (shown === view && view.shielded.some((x) => same(x, [r, c]))) cl.push('guard');
+      if (shown === view && view.frozen.some((x) => same(x, [r, c]))) cl.push('ice');
       if (canGrab(r, c)) cl.push('mine');
       if (drag?.over && same(drag.over, [r, c])) cl.push('over');
       const lm = shown.lastMove;
@@ -376,6 +411,8 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
     has(cfg, 'vanish') && <span key="v" className="ch-chip" style={{ ['--cc' as string]: 'var(--vanish)' }}>Effondrement{cfg.walled ? ' · roi enfermé = défaite' : ''}</span>,
     has(cfg, 'imposter') && <span key="i" className="ch-chip" style={{ ['--cc' as string]: 'var(--imposter)' }}>Imposteur</span>,
     has(cfg, 'swap') && <span key="s" className="ch-chip" style={{ ['--cc' as string]: 'var(--swap)' }}>Échange</span>,
+    has(cfg, 'cards') && <span key="c" className="ch-chip" style={{ ['--cc' as string]: 'var(--ch-accent)' }}>Cartes</span>,
+    has(cfg, 'fog') && <span key="g" className="ch-chip">Brouillard</span>,
     has(cfg, 'blind') && <span key="b" className="ch-chip">À l’aveugle</span>,
   ].filter(Boolean);
 
@@ -396,7 +433,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
       check={view.check && view.turn === c && view.phase !== 'over'}
       winner={view.over?.winner === c}
       captured={shown.taken[c]}
-      lead={c === 'w' ? edge : -edge}
+      lead={shown === view && view.fog ? 0 : c === 'w' ? edge : -edge}
       clock={view.clock}
       seat={c === 'w' ? 0 : 1}
       running={clockOn && view.turn === c}
@@ -432,7 +469,27 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
           </div>
           <div className="ch-panel">
             <TurnLine view={view} actColor={actColor} mode={mode} myTurn={myTurn} />
-            {view.phase === 'pick' && view.me && actingAs && !view.picked[view.me] && (
+            {view.phase === 'pick' && view.mine?.options && actingAs && (
+              <>
+                <p className="ch-sub">
+                  Choisis ta mission. Les {NAMES[other(view.me!)]} choisissent la leur parmi d’autres, de même difficulté ({TIERS[view.mine.options[0]!.tier]}).
+                </p>
+                <div className="ch-options">
+                  {view.mine.options.map((o, i) => (
+                    <button key={o.text} type="button" onClick={() => sendMove({ t: 'mission', i })}>
+                      {o.text}
+                    </button>
+                  ))}
+                </div>
+                {view.mine.constraints.length > 0 && (
+                  <>
+                    <p className="ch-sub" style={{ marginBottom: 8 }}>Tes contraintes pour cette partie :</p>
+                    <Secrets s={{ ...view.mine, mission: null }} cfgMissions cfgImposter={false} />
+                  </>
+                )}
+              </>
+            )}
+            {view.phase === 'pick' && view.me && view.needTraitors && !view.mine?.options && actingAs && (
               <>
                 <p className="ch-sub">Touche un pion et une pièce des {NAMES[other(view.me)]} (pas le roi). Ce seront tes traîtres secrets.</p>
                 <ul className="ch-list" style={{ marginTop: 10 }}>
@@ -446,7 +503,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
                 </div>
               </>
             )}
-            {view.phase === 'pick' && !(view.me && actingAs && !view.picked[view.me]) && <p className="ch-sub">Les joueurs choisissent leurs traîtres en secret…</p>}
+            {view.phase === 'pick' && !(view.me && actingAs && !view.picked[view.me]) && <p className="ch-sub">L’autre camp fait ses choix en secret…</p>}
             {view.phase === 'place' && (
               <p className="ch-note warn">
                 Mission accomplie : « {view.placing} ». {myTurn ? 'Touche une case marquée pour poser ta nouvelle dame (elle ne peut pas donner échec).' : 'La dame va être posée…'}
@@ -459,6 +516,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
                   : 'Tu peux préparer un prémove : touche une de tes pièces, puis sa case d’arrivée.'}
               </p>
             )}
+            {view.double && view.phase === 'play' && <p className="ch-note warn">⏩ Double coup : {myTurn ? 'joue ton premier coup (sans donner échec), tu rejoueras aussitôt.' : 'deux coups arrivent.'}</p>}
             {legal?.lifted && <p className="ch-note warn">Aucun coup ne respecte tes contraintes : elles sont levées pour ce coup.</p>}
             {blind && myTurn && view.phase === 'play' && !swapMode && (
               <form className="ch-blind" onSubmit={submitTyped}>
@@ -527,6 +585,22 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
             </div>
           )}
 
+          {has(cfg, 'cards') && view.phase === 'play' && (
+            <Cards
+              view={view}
+              side={viewerColor}
+              active={!!legal && !view.double}
+              card={card}
+              choose={(k) => {
+                setSel(null);
+                setSwapMode(false);
+                if (k === 'double') sendMove({ t: 'card', k });
+                else setCard(k);
+              }}
+              hint={card === 'teleport' && sel ? 'Touche sa case d’arrivée.' : null}
+            />
+          )}
+
           {has(cfg, 'swap') && view.phase === 'play' && (
             <div className="ch-panel swap">
               <h3>Échanges</h3>
@@ -544,7 +618,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
                 (swapMode ? (
                   <button className="ch-btn" onClick={() => (setSwapMode(false), setSel(null))}>Annuler l’échange</button>
                 ) : (
-                  <button className="ch-btn swp" disabled={!legal.swaps.length} onClick={() => (setSwapMode(true), setSel(null))}>
+                  <button className="ch-btn swp" disabled={!legal.swaps.length} onClick={() => (setSwapMode(true), setCard(null), setSel(null))}>
                     Échanger au lieu de jouer
                   </button>
                 ))}
@@ -562,7 +636,7 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
             </div>
           )}
 
-          {view.mine && view.phase !== 'over' && (
+          {view.mine && view.phase !== 'over' && view.phase !== 'pick' && (
             <div className="ch-panel mission">
               <h3>Tes secrets</h3>
               {reveal ? (
@@ -577,6 +651,9 @@ function Game({ view, actingAs, mode, sendMove, dark, toggleTheme, boardTheme, s
                       ))}
                       <p className="ch-sub" style={{ margin: 0 }}>Retourner un traître remplace ton coup. Chaque traître ne sert qu’une fois.</p>
                     </div>
+                  )}
+                  {has(cfg, 'missions') && cfg.guess && view.me && (
+                    <Guess view={view} me={view.me} enabled={!!legal && view.phase === 'play'} send={(key) => sendMove({ t: 'guess', key })} />
                   )}
                   <div className="ch-row" style={{ marginTop: 12 }}>
                     <button className="ch-btn" onClick={() => setReveal(false)}>Cacher</button>
@@ -694,7 +771,7 @@ function labelOf(view: ChessView, id: number | null) {
 
 function TurnLine({ view, actColor, mode, myTurn }: { view: ChessView; actColor: Color | null; mode: string; myTurn: boolean }) {
   if (view.phase === 'over') return <div className="ch-turn">{view.over?.winner ? <><span className={`ch-sw ${view.over.winner}`} />Victoire des {NAMES[view.over.winner]}</> : 'Partie nulle'}</div>;
-  if (view.phase === 'pick') return <div className="ch-turn">Choix des traîtres</div>;
+  if (view.phase === 'pick') return <div className="ch-turn">Préparatifs secrets</div>;
   const name = view.players[view.turn].find((p) => p.id === view.current[view.turn])?.name ?? '?';
   return (
     <>
@@ -709,6 +786,78 @@ function TurnLine({ view, actColor, mode, myTurn }: { view: ChessView; actColor:
   );
 }
 
+const TIERS: Record<number, string> = { 1: 'facile', 2: 'moyenne', 3: 'difficile' };
+
+/** Cartes pouvoir en main, et celles qui restent à l'adversaire. */
+function Cards({ view, side, active, card, choose, hint }: { view: ChessView; side: Color | null; active: boolean; card: CardKind | null; choose: (k: CardKind | null) => void; hint: string | null }) {
+  const mine = side ?? view.turn;
+  const theirs = view.cards[other(mine)];
+  const AIM: Partial<Record<CardKind, string>> = {
+    shield: 'Touche la pièce à protéger.',
+    freeze: 'Touche la pièce adverse à geler.',
+    teleport: 'Touche la pièce à déplacer.',
+    revive: 'Touche une case libre de tes deux premières rangées.',
+  };
+  return (
+    <div className="ch-panel">
+      <h3>Tes cartes</h3>
+      {view.cards[mine].length === 0 && <p className="ch-sub" style={{ margin: 0 }}>Tu as joué toutes tes cartes.</p>}
+      <div className="ch-hand">
+        {view.cards[mine].map((k) => (
+          <button key={k} type="button" aria-pressed={card === k} disabled={!active || view.cardPlayed} title={CARDS[k].text} onClick={() => choose(card === k ? null : k)}>
+            <span>{CARDS[k].icon}</span>
+            {CARDS[k].name}
+          </button>
+        ))}
+      </div>
+      {card && (
+        <p className="ch-note warn">
+          {CARDS[card].text} <b>{hint ?? AIM[card]}</b>
+        </p>
+      )}
+      {view.cardPlayed && !card && <p className="ch-sub">Une seule carte par tour. À toi de jouer ton coup.</p>}
+      <p className="ch-sub">{theirs.length ? `Il reste à l’adversaire : ${theirs.map((k) => CARDS[k].name).join(', ')}.` : 'L’adversaire n’a plus de carte.'}</p>
+    </div>
+  );
+}
+
+/** Une tentative par camp pour deviner la mission adverse. */
+function Guess({ view, me, enabled, send }: { view: ChessView; me: Color; enabled: boolean; send: (key: string) => void }) {
+  const [key, setKey] = useState('');
+  const mine = view.guesses[me];
+  const theirs = view.guesses[other(me)];
+  const own = view.mine?.tier ?? 2;
+  return (
+    <div className="ch-guess">
+      {theirs && <p className="ch-note">L’adversaire a tenté « {theirs.text} » : {theirs.ok ? 'c’était juste, ta mission est annulée.' : 'c’était faux.'}</p>}
+      {view.exposed && <p className="ch-note warn">Il s’est trompé, tu découvres sa mission : « {view.exposed} ».</p>}
+      {mine ? (
+        <p className="ch-note">Tu as tenté « {mine.text} » : {mine.ok ? 'bien vu, sa mission est annulée !' : 'raté, il connaît maintenant la tienne.'}</p>
+      ) : (
+        <details>
+          <summary>Deviner la mission adverse</summary>
+          <p className="ch-sub">Une seule tentative. Juste : sa mission est annulée. Faux : il découvre la tienne. Sa mission est du même niveau que la tienne.</p>
+          <select value={key} onChange={(e) => setKey(e.target.value)} aria-label="Mission adverse supposée">
+            <option value="">Choisis une mission…</option>
+            {[own, ...[1, 2, 3].filter((t) => t !== own)].map((t) => (
+              <optgroup key={t} label={`Niveau ${TIERS[t]}`}>
+                {MISSION_LIST.filter((m) => m.tier === t).map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.text}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <button type="button" className="ch-btn" disabled={!key || !enabled} onClick={() => send(key)}>
+            {enabled ? 'Tenter' : 'À ton tour seulement'}
+          </button>
+        </details>
+      )}
+    </div>
+  );
+}
+
 function Secrets({ s, cfgMissions, cfgImposter }: { s: SecretView; cfgMissions: boolean; cfgImposter: boolean }) {
   return (
     <ul className="ch-list">
@@ -717,7 +866,8 @@ function Secrets({ s, cfgMissions, cfgImposter }: { s: SecretView; cfgMissions: 
         <li>
           <span className="ch-k goal">Mission</span>
           <span>
-            {s.mission} {s.progress && <span className="ch-prog">({s.progress})</span>}
+            {s.cancelled ? <s>{s.mission}</s> : s.mission} {s.progress && <span className="ch-prog">({s.progress})</span>}
+            {s.tier && <span className="ch-tier">{TIERS[s.tier]}</span>}
           </span>
         </li>
       )}

@@ -2,15 +2,24 @@ import type { GameMeta, GameModule, PlayerId, PlayerInfo } from '@arcade/game-sd
 import { clockDeadline, clockView, newClock, passTurn, timeSetting, timeoutReason, type Clock } from './clock';
 import { chessBot } from './bot';
 import {
+  MDEF,
+  MISSION_LIST,
   allActions,
+  checkCard,
+  dealCards,
   dealSecrets,
   findPiece,
+  foggyText,
   inCheck,
+  legalMoves,
+  simMove,
   newCore,
   placeQueen,
   placeSquares,
   play,
+  playFreeCard,
   secretView,
+  vision,
   type Core,
   type MoveFull,
 } from './core';
@@ -38,6 +47,8 @@ export interface ChessState {
   pending: { text: string; cls: HistoryEntry['cls'] } | null;
   drawOffer: Color | null;
   undoRequest: Color | null;
+  /** Devinettes : une tentative par camp. Hors de `core`, car un retour en arrière ne les efface pas. */
+  guesses: Record<Color, { text: string; ok: boolean } | null>;
   clock: Clock;
   /** États avant chaque action, pour revenir en arrière et revoir la partie. */
   stack: Core[];
@@ -49,8 +60,23 @@ const MODE_LABEL: Record<(typeof MODES)[number], { label: string; hint: string }
   vanish: { label: 'Cases effondrées', hint: 'Une case se fissure à chaque passage et s’effondre au 3e.' },
   imposter: { label: 'Imposteur', hint: 'Un pion et une pièce adverses peuvent passer dans ton camp.' },
   swap: { label: 'Échange', hint: '3 fois : échange une pièce avec une pièce adverse du même type.' },
+  cards: { label: 'Cartes pouvoir', hint: 'Trois cartes à usage unique : bouclier, gel, téléportation…' },
+  fog: { label: 'Brouillard', hint: 'Tu ne vois que les cases que tes pièces atteignent.' },
   blind: { label: 'À l’aveugle', hint: 'Les pièces sont invisibles : on joue de mémoire.' },
 };
+
+const DEFAULTS: ChessConfig = {
+  modes: [],
+  constraints: 2,
+  reward: 'win',
+  walled: true,
+  missionPick: 'choose',
+  guess: true,
+  bot: 'normal',
+  teams: 'balanced',
+  time: 'none',
+};
+const withMode = (m: (typeof MODES)[number]) => (config: Record<string, unknown>) => Array.isArray(config.modes) && config.modes.includes(m);
 
 export const chessMeta: GameMeta = {
   id: 'chess',
@@ -63,6 +89,15 @@ export const chessMeta: GameMeta = {
   supportsBots: true,
   settings: [
     timeSetting,
+    {
+      key: 'bot',
+      label: 'Niveau des bots',
+      choices: [
+        { value: 'easy', label: 'Facile', hint: 'Joue presque au hasard.' },
+        { value: 'normal', label: 'Moyen', hint: 'Ne laisse pas traîner ses pièces.' },
+        { value: 'hard', label: 'Difficile', hint: 'Réfléchit plusieurs coups à l’avance.' },
+      ],
+    },
     {
       key: 'teams',
       label: 'Équipes (à 3 joueurs ou plus)',
@@ -82,19 +117,40 @@ export const chessMeta: GameMeta = {
     {
       key: 'constraints',
       label: 'Contraintes par joueur (Missions secrètes)',
+      showIf: withMode('missions'),
       choices: [0, 1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) })),
     },
     {
       key: 'reward',
       label: 'Mission réussie',
+      showIf: withMode('missions'),
       choices: [
         { value: 'win', label: 'Victoire immédiate' },
         { value: 'queen', label: 'Une dame en renfort', hint: 'À poser sur une case vide, sans donner échec.' },
       ],
     },
     {
+      key: 'missionPick',
+      label: 'Choix de la mission',
+      showIf: withMode('missions'),
+      choices: [
+        { value: 'choose', label: 'À choisir parmi trois', hint: 'Chacun choisit en secret, toujours dans le même niveau.' },
+        { value: 'random', label: 'Tirée au hasard' },
+      ],
+    },
+    {
+      key: 'guess',
+      label: 'Deviner la mission adverse',
+      showIf: withMode('missions'),
+      choices: [
+        { value: true, label: 'Une tentative par camp', hint: 'Juste : sa mission est annulée. Faux : il découvre la tienne.' },
+        { value: false, label: 'Non' },
+      ],
+    },
+    {
       key: 'walled',
       label: 'Roi enfermé (Cases effondrées)',
+      showIf: withMode('vanish'),
       choices: [
         { value: true, label: 'Défaite', hint: 'Roi entouré de trous, ou plus aucun coup : défaite.' },
         { value: false, label: 'Pat classique (nulle)' },
@@ -108,11 +164,14 @@ export const chessMeta: GameMeta = {
     'Cases effondrées : chaque arrivée d’une pièce fissure la case ; au 3e passage elle s’effondre avec la pièce posée dessus. Les trous bloquent tours, fous, dames et pions ; seuls les cavaliers les sautent.',
     'Imposteur : au début, chacun désigne en secret un pion et une pièce adverses (pas le roi). À ton tour, au lieu de jouer, tu peux faire passer un traître dans ton camp. Chaque traître ne sert qu’une fois.',
     'Échange : trois fois par partie, au lieu de jouer, échange la place d’une de tes pièces avec une pièce adverse du même type (pas le roi), si ton roi n’est pas en échec ensuite.',
+    'Cartes pouvoir : les deux camps reçoivent les mêmes trois cartes, à usage unique. Une seule carte par tour. Bouclier, Gel et Double coup se jouent avant ton coup ; Téléportation et Résurrection le remplacent.',
+    'Brouillard : tu ne vois que tes pièces et les cases qu’elles peuvent atteindre. Les coups adverses restent secrets, sauf les prises. Tu es toujours prévenu si ton roi est en échec.',
+    'Deviner la mission : une fois par partie, à ton tour, tu peux désigner la mission adverse. Si tu as raison, elle est annulée. Si tu te trompes, l’adversaire découvre la tienne.',
     'À l’aveugle : les pièces sont invisibles. Tape tes coups (e2e4, O-O, e7e8=D) ou touche les cases.',
     'Équipes : à 3 joueurs ou plus, les joueurs d’un même camp jouent un coup chacun, à tour de rôle (2 contre 1, 2 contre 2, 4 contre 1…). L’équipe partage les mêmes secrets.',
     'En ligne : prémove (touche une pièce puis sa case pendant le tour adverse) et flèches au clic droit, comme sur les sites d’échecs.',
   ],
-  hotseatDefaults: { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced', time: 'none' },
+  hotseatDefaults: DEFAULTS,
 };
 
 const colorOf = (s: ChessState, id: PlayerId): Color | null =>
@@ -121,6 +180,16 @@ const colorOf = (s: ChessState, id: PlayerId): Color | null =>
 const current = (s: ChessState, c: Color) => s.players[c][s.core.rot[c] % s.players[c].length]!;
 const teamNames = (s: ChessState, c: Color) => s.players[c].map((p) => p.name).join(', ');
 const secretsOn = (cfg: ChessConfig) => has(cfg, 'missions') || has(cfg, 'imposter');
+/** L'écran ne doit être vu que par un camp. */
+const privateOn = (cfg: ChessConfig) => secretsOn(cfg) || has(cfg, 'fog');
+
+/** Préparatifs terminés pour ce camp : mission choisie, traîtres désignés. */
+const ready = (core: Core, c: Color) => !core.secrets[c].options && (!has(core.cfg, 'imposter') || core.secrets[c].traitors.length > 0);
+/** Passe à la partie quand les deux camps sont prêts. */
+function prepared(s: ChessState, core: Core): ChessState {
+  const picked = { w: ready(core, 'w'), b: ready(core, 'b') };
+  return { ...s, core, picked, phase: picked.w && picked.b ? 'play' : 'pick' };
+}
 
 function legalFor(s: ChessState, c: Color): Legal | null {
   if (s.phase === 'place' && s.core.turn === c) return { moves: [], flips: [], swaps: [], lifted: false, place: placeSquares(s.core, c) };
@@ -135,8 +204,14 @@ function legalFor(s: ChessState, c: Color): Legal | null {
   };
 }
 
-/** Coups à annuler : le sien, plus la réponse adverse si elle a déjà été jouée. */
-const undoDepth = (s: ChessState, c: Color) => (s.core.turn === c ? 2 : 1);
+/** Brouillard : on ne propose pas d'échange avec une pièce invisible… sauf s'il ne reste aucun autre coup. */
+function foggyLegal(legal: Legal, hides: (r: number, c: number) => boolean): Legal {
+  const swaps = legal.swaps.filter((a) => !hides(a.tr, a.tc));
+  return legal.moves.length || legal.flips.length || legal.place.length || swaps.length ? { ...legal, swaps } : legal;
+}
+
+/** Position à laquelle revenir : juste avant le dernier coup de ce camp (-1 s'il n'a pas encore joué). */
+const undoTo = (s: ChessState, c: Color) => s.stack.map((k) => k.turn).lastIndexOf(c);
 
 function end(s: ChessState, over: { winner: Color | null; reason: string }): ChessState {
   return { ...s, phase: 'over', drawOffer: null, core: { ...s.core, over } };
@@ -152,20 +227,41 @@ function applyInner(s: ChessState, by: PlayerId, mv: ChessMove): ChessState {
   if (mv.t === 'undo-request') return { ...s, undoRequest: c };
   if (mv.t === 'undo-decline') return { ...s, undoRequest: null };
   if (mv.t === 'undo-accept') {
-    const n = undoDepth(s, other(c));
-    const stack = s.stack.slice(0, s.stack.length - n);
-    return { ...s, core: s.stack[s.stack.length - n]!, stack, undoRequest: null, drawOffer: null, pending: null, phase: 'play' };
+    const i = undoTo(s, other(c));
+    const core = structuredClone(s.stack[i]!);
+    // Une mission devinée le reste.
+    for (const k of ['w', 'b'] as const) if (s.guesses[k]?.ok) core.secrets[other(k)].cancelled = true;
+    return { ...s, core, stack: s.stack.slice(0, i), undoRequest: null, drawOffer: null, pending: null, phase: 'play' };
   }
   if (mv.t === 'pick') {
     const core = structuredClone(s.core);
     core.secrets[c].traitors = [mv.pawn, mv.piece];
-    const picked = { ...s.picked, [c]: true };
-    return { ...s, core, picked, phase: picked.w && picked.b ? 'play' : 'pick' };
+    return prepared(s, core);
   }
+  if (mv.t === 'mission') {
+    const core = structuredClone(s.core);
+    core.secrets[c].mission = core.secrets[c].options![mv.i]!;
+    core.secrets[c].options = null;
+    return prepared(s, core);
+  }
+  if (mv.t === 'guess') {
+    const right = s.core.secrets[other(c)].mission?.key === mv.key;
+    const text = MISSION_LIST.find((m) => m.key === mv.key)!.text;
+    const core = structuredClone(s.core);
+    if (right) core.secrets[other(c)].cancelled = true;
+    return { ...s, core, guesses: { ...s.guesses, [c]: { text, ok: right } } };
+  }
+  if (mv.t === 'card' && mv.k !== 'teleport' && mv.k !== 'revive') return { ...s, core: playFreeCard(s.core, c, mv) };
   let core: Core;
   let pending: ChessState['pending'] = null;
   const stack = mv.t === 'place' ? s.stack : [...s.stack, s.core];
   if (mv.t === 'place') core = placeQueen(s.core, mv.r, mv.c, s.pending!);
+  else if (mv.t === 'card') {
+    const to = { tr: mv.tr!, tc: mv.tc! };
+    const out = play(s.core, mv.k === 'teleport' ? { t: 'teleport', fr: mv.fr!, fc: mv.fc!, ...to } : { t: 'revive', ...to });
+    core = out.s;
+    pending = out.pending;
+  }
   else {
     const a = allActions(s.core, c);
     let out;
@@ -188,7 +284,7 @@ function tick(prev: ChessState, next: ChessState, now: number): ChessState {
   if (next.phase === 'over') return { ...next, clock: passTurn(next.clock, seat(prev.core.turn), now, false) };
   if (next.phase === 'pick') return next;
   // Fin de la phase des traîtres, ou premier coup joué : la pendule démarre.
-  if (next.clock.turnStart === null) return prev.phase === 'pick' ? next : { ...next, clock: { ...next.clock, turnStart: now } };
+  if (next.clock.turnStart === null) return prev.phase === 'pick' || next.core.history.length === 0 ? next : { ...next, clock: { ...next.clock, turnStart: now } };
   if (next.core.turn !== prev.core.turn) return { ...next, clock: passTurn(next.clock, seat(prev.core.turn), now) };
   return next;
 }
@@ -196,7 +292,7 @@ function tick(prev: ChessState, next: ChessState, now: number): ChessState {
 export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = {
   meta: chessMeta,
   configSchema,
-  defaultConfig: { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced', time: 'none' },
+  defaultConfig: DEFAULTS,
   moveSchema,
 
   setup(players: PlayerInfo[], config, rng, extras) {
@@ -217,11 +313,14 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
         : [first, second];
     const core = newCore(config, rng);
     if (has(config, 'missions')) dealSecrets(core, rng);
+    if (has(config, 'cards')) dealCards(core, rng);
+    const picked = { w: ready(core, 'w'), b: ready(core, 'b') };
     return {
       players: { w: white, b: black },
       core,
-      phase: has(config, 'imposter') ? 'pick' : 'play',
-      picked: { w: false, b: false },
+      phase: picked.w && picked.b ? 'play' : 'pick',
+      picked,
+      guesses: { w: null, b: null },
       pending: null,
       drawOffer: null,
       undoRequest: null,
@@ -246,7 +345,7 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
     if (mv.t === 'undo-request') {
       if (s.phase !== 'play') return 'Pas maintenant.';
       if (s.undoRequest || s.drawOffer) return 'Une demande est déjà en attente.';
-      return s.stack.length >= undoDepth(s, c) ? null : 'Aucun de tes coups à annuler.';
+      return undoTo(s, c) >= 0 ? null : 'Aucun de tes coups à annuler.';
     }
     if (mv.t === 'undo-accept' || mv.t === 'undo-decline') return s.undoRequest === other(c) ? null : 'Aucune demande d’annulation.';
     if (mv.t === 'draw-decline') return s.drawOffer === other(c) ? null : 'Aucune nulle proposée.';
@@ -254,7 +353,7 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
     if (s.undoRequest || s.drawOffer) return 'Une demande attend la réponse de l’adversaire.';
     if (mv.t === 'draw-offer') return s.phase !== 'play' ? 'La partie n’a pas commencé.' : s.drawOffer === c ? 'Nulle déjà proposée.' : null;
     if (mv.t === 'pick') {
-      if (s.phase !== 'pick' || s.picked[c]) return 'Pas de traître à choisir maintenant.';
+      if (s.phase !== 'pick' || !has(s.core.cfg, 'imposter') || s.core.secrets[c].traitors.length) return 'Pas de traître à choisir maintenant.';
       const pawn = findPiece(s.core, mv.pawn),
         piece = findPiece(s.core, mv.piece);
       const pp = pawn && s.core.board[pawn[0]][pawn[1]],
@@ -263,6 +362,7 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
       if (!pc || pc.color === c || pc.type === 'p' || pc.type === 'k') return 'Choisis une pièce adverse (pas le roi).';
       return null;
     }
+    if (mv.t === 'mission') return s.phase === 'pick' && s.core.secrets[c].options?.[mv.i] ? null : 'Pas de mission à choisir.';
     if (s.core.turn !== c) return 'Ce n’est pas ton tour.';
     if (current(s, c).id !== by) return `C’est à ${current(s, c).name} de jouer ce coup pour ton équipe.`;
     if (mv.t === 'place') {
@@ -270,10 +370,23 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
       return placeSquares(s.core, c).some(([r, cc]) => r === mv.r && cc === mv.c) ? null : 'Pose la dame sur une case vide, sans donner échec.';
     }
     if (s.phase !== 'play') return 'Pas maintenant.';
+    if (mv.t === 'guess') {
+      const op = s.core.secrets[other(c)];
+      if (!has(s.core.cfg, 'missions') || !s.core.cfg.guess) return 'On ne devine pas les missions dans cette partie.';
+      if (s.guesses[c]) return 'Tu as déjà tenté ta chance.';
+      if (op.done || !op.mission) return 'Trop tard : sa mission est déjà réussie.';
+      return Object.hasOwn(MDEF, mv.key) ? null : 'Mission inconnue.';
+    }
+    if (mv.t === 'card') {
+      if (mv.k === 'freeze' && has(s.core.cfg, 'fog') && !vision(s.core, c)[mv.fr ?? 0]?.[mv.fc ?? 0]) return 'Tu ne vois pas cette case.';
+      return checkCard(s.core, c, mv);
+    }
     const a = allActions(s.core, c);
     if (mv.t === 'move') {
       const m = a.moves.find((x) => x.fr === mv.fr && x.fc === mv.fc && x.tr === mv.tr && x.tc === mv.tc);
       if (m) return null;
+      if (s.core.double && legalMoves(s.core, c).some((x) => x.fr === mv.fr && x.fc === mv.fc && x.tr === mv.tr && x.tc === mv.tc && inCheck(simMove(s.core, x), other(c))))
+        return 'Le premier coup d’un Double coup ne peut pas donner échec.';
       const anyLegal = allActions({ ...s.core, cfg: { ...s.core.cfg, modes: s.core.cfg.modes.filter((x) => x !== 'missions') } }, c).moves.some(
         (x) => x.fr === mv.fr && x.fc === mv.fc && x.tr === mv.tr && x.tc === mv.tc,
       );
@@ -303,31 +416,54 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
     const me = viewer ? colorOf(s, viewer) : null;
     const core = s.core;
     // Sans information secrète, l'écran partagé peut proposer les coups du joueur au trait.
-    const legalColor = me ? (current(s, me).id === viewer ? me : null) : secretsOn(core.cfg) ? null : core.turn;
+    const legalColor = me ? (current(s, me).id === viewer ? me : null) : privateOn(core.cfg) ? null : core.turn;
+    // Brouillard : chacun ne reçoit que ce que ses pièces voient. Sans camp (spectateur), on ne montre
+    // que les pièces repérées par l'adversaire, sinon un second onglet suffirait pour tricher.
+    const foggy = has(core.cfg, 'fog') && s.phase !== 'over' && s.phase !== 'pick';
+    const seen = foggy ? { w: vision(core, 'w'), b: vision(core, 'b') } : null;
+    const hides = (r: number, c: number) => (seen ? (me ? !seen[me][r]![c] : !(seen.w[r]![c] && seen.b[r]![c])) : false);
+    const fog = seen ? Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => hides(r, c))) : null;
+    const board = seen ? core.board.map((row: ({ color: Color } | null)[], r: number) => row.map((p, c) => (p && (me === p.color || seen[other(p.color)][r]![c]) && (me === null || me === p.color || !hides(r, c)) ? p : null))) : core.board;
+    const visible = (q?: [number, number]) => (q && !hides(q[0], q[1]) ? q : undefined);
+    const legal = legalColor ? legalFor(s, legalColor) : null;
+    const spots = (ids: (number | null)[]) =>
+      ids.flatMap((id) => {
+        const pos = id === null ? null : findPiece(core, id);
+        return pos && !hides(pos[0], pos[1]) ? [pos] : [];
+      });
     return {
       phase: s.phase,
       players: s.players,
       current: { w: current(s, 'w').id, b: current(s, 'b').id },
       me,
       config: core.cfg,
-      board: core.board,
+      board,
+      fog,
+      cards: core.cards,
+      cardPlayed: core.cardPlayed,
+      double: core.double,
+      shielded: spots([core.shield.w, core.shield.b]),
+      frozen: spots([core.frozen.w, core.frozen.b]),
+      guesses: s.guesses,
+      exposed: me && s.guesses[other(me)]?.ok === false ? (core.secrets[other(me)].mission?.text ?? null) : null,
+      needTraitors: !!me && s.phase === 'pick' && has(core.cfg, 'imposter') && !core.secrets[me].traitors.length,
       turn: core.turn,
       holes: core.holes,
-      visits: core.visits,
-      lastMove: core.lastMove,
-      history: core.history,
+      visits: seen ? core.visits.map((row: number[], r: number) => row.map((v, c) => (hides(r, c) ? 0 : v))) : core.visits,
+      lastMove: seen ? (core.lastMove ? { from: visible(core.lastMove.from), to: visible(core.lastMove.to) } : null) : core.lastMove,
+      history: seen ? core.history.map((h) => (h.c === me ? h : foggyText(h))) : core.history,
       taken: core.taken,
       swapsLeft: core.swaps,
       check: s.phase !== 'over' && inCheck(core, core.turn),
       drawOffer: s.drawOffer,
       undoRequest: s.undoRequest,
       clock: clockView(s.clock),
-      canUndo: { w: s.phase === 'play' && s.stack.length >= undoDepth(s, 'w'), b: s.phase === 'play' && s.stack.length >= undoDepth(s, 'b') },
+      canUndo: { w: s.phase === 'play' && undoTo(s, 'w') >= 0, b: s.phase === 'play' && undoTo(s, 'b') >= 0 },
       frames: s.phase === 'over' ? [...s.stack, core].map((k) => ({ board: k.board, holes: k.holes, visits: k.visits, lastMove: k.lastMove, taken: k.taken })) : null,
       picked: s.picked,
       over: core.over,
-      mine: me && secretsOn(core.cfg) ? secretView(core, me) : null,
-      legal: legalColor ? legalFor(s, legalColor) : null,
+      mine: me && secretsOn(core.cfg) ? secretView(core, me, fog ?? undefined) : null,
+      legal: legal && seen ? foggyLegal(legal, hides) : legal,
       reveal: s.phase === 'over' && secretsOn(core.cfg) ? { w: secretView(core, 'w'), b: secretView(core, 'b') } : null,
       placing: s.phase === 'place' && s.core.secrets[core.turn].mission ? s.core.secrets[core.turn].mission!.text : null,
     };
@@ -348,6 +484,6 @@ export const chess: GameModule<ChessState, ChessMove, ChessView, ChessConfig> = 
   bot: chessBot,
 
   hotseat: {
-    needsPrivacy: (s) => secretsOn(s.core.cfg),
+    needsPrivacy: (s) => privateOn(s.core.cfg),
   },
 };

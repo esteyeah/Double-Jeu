@@ -251,11 +251,16 @@ export function playMoveSound(t: string, cls = '') {
     sfx.whoosh();
     sfx.pieceMove(0.16);
     sfx.pieceMove(0.27);
-  } else if (t.startsWith('O-O')) {
+  } else if (cls === 'card') {
+    sfx.whoosh();
+    sfx.chime(0.1);
+    sfx.pieceMove(0.2);
+  } else if (t.includes('O-O')) {
     sfx.pieceMove();
     sfx.pieceMove(0.13);
   } else if (t.includes('×')) sfx.pieceCapture();
   else sfx.pieceMove();
+  if (/[🛡❄⏩]/u.test(t)) sfx.chime(0.05);
   if (t.includes('⊘')) sfx.crack(0.12);
   if (cls === 'queen' || t.includes('=')) sfx.chime(0.15);
   if (/[+#]/.test(t)) sfx.beep(0.1, 740, 0.11);

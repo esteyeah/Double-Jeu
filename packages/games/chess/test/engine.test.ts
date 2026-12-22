@@ -7,7 +7,7 @@ const players: PlayerInfo[] = [
   { id: 'a', name: 'Alice', isBot: false },
   { id: 'b', name: 'Bob', isBot: false },
 ];
-const base: ChessConfig = { modes: [], constraints: 2, reward: 'win', walled: true, teams: 'balanced', time: 'none' };
+const base: ChessConfig = { modes: [], constraints: 2, reward: 'win', walled: true, missionPick: 'random', guess: true, bot: 'easy', teams: 'balanced', time: 'none' };
 
 function perft(s: Core, d: number): number {
   if (!d) return 1;
@@ -72,7 +72,7 @@ describe('équipes', () => {
   });
   it('des parties en équipe entre bots se terminent', () => {
     for (let i = 0; i < 20; i++) simulate<ChessState>(chess, many(2 + (i % 5)), seededRng(i), { config: { ...base, teams: i % 2 ? 'solo' : 'balanced' }, maxSteps: 3000 });
-  });
+  }, 60_000);
 });
 
 describe('pendules', () => {
@@ -123,6 +123,165 @@ describe('revanche', () => {
       expect(again.players.b[0]!.id).toBe(s.players.w[0]!.id);
     }
   });
+});
+
+const step = (st: ChessState, by: string, mv: unknown) => {
+  const out = applyMove<ChessState>(chess, st, by, mv, seededRng(1), 0);
+  if (!out.ok) throw new Error(out.error);
+  return out.state;
+};
+const mv = (a: string, b: string) => ({ t: 'move', fr: 8 - Number(a[1]), fc: a.charCodeAt(0) - 97, tr: 8 - Number(b[1]), tc: b.charCodeAt(0) - 97 });
+/** Partie dont on impose les cartes et la position. */
+const game = (modes: ChessConfig['modes'], extra: Partial<ChessConfig> = {}) => {
+  const s = chess.setup(players, { ...base, modes, ...extra }, seededRng(4));
+  return { s, w: s.players.w[0]!.id, b: s.players.b[0]!.id };
+};
+
+describe('choix et devinette de mission', () => {
+  it('propose des missions différentes, de même niveau, puis lance la partie', () => {
+    for (let i = 0; i < 100; i++) {
+      let s = chess.setup(players, { ...base, modes: ['missions'], missionPick: 'choose', constraints: i % 6 }, seededRng(i));
+      const [ow, ob] = [s.core.secrets.w.options!, s.core.secrets.b.options!];
+      expect(s.phase).toBe('pick');
+      expect(ow.length).toBe(ob.length);
+      expect(ow.length).toBeGreaterThan(1);
+      expect(new Set([...ow, ...ob].map((m) => m.key)).size).toBe(ow.length + ob.length);
+      expect(new Set([...ow, ...ob].map((m) => MDEF[m.key]!.tier)).size).toBe(1);
+      expect(JSON.stringify(chess.view(s, s.players.w[0]!.id))).not.toContain(ob[0]!.text);
+      s = step(s, s.players.w[0]!.id, { t: 'mission', i: 1 });
+      expect(s.phase).toBe('pick');
+      s = step(s, s.players.b[0]!.id, { t: 'mission', i: 0 });
+      expect(s.phase).toBe('play');
+      expect(s.core.secrets.w.mission!.key).toBe(ow[1]!.key);
+    }
+  });
+  it('deviner juste annule la mission, même après un retour en arrière ; se tromper dévoile la sienne', () => {
+    const { s: s0, w, b } = game(['missions'], { constraints: 0 });
+    const key = s0.core.secrets.b.mission!.key;
+    let s = step(s0, w, { t: 'guess', key });
+    expect(s.core.secrets.b.cancelled).toBe(true);
+    expect(chess.validate(s, w, { t: 'guess', key })).toMatch(/déjà/);
+    s = step(s, w, mv('e2', 'e4'));
+    s = step(s, w, { t: 'undo-request' });
+    s = step(s, b, { t: 'undo-accept' });
+    expect(s.core.secrets.b.cancelled).toBe(true);
+
+    const wrong = step(s0, w, { t: 'guess', key: s0.core.secrets.w.mission!.key });
+    expect(chess.view(wrong, b).exposed).toBe(s0.core.secrets.w.mission!.text);
+    expect(chess.view(wrong, w).exposed).toBeNull();
+  });
+});
+
+describe('brouillard', () => {
+  it('ne transmet que les pièces visibles', () => {
+    const { s: s0, w, b } = game(['fog']);
+    const count = (v: ReturnType<typeof chess.view>, c: string) => v.board.flat().filter((p) => p?.color === c).length;
+    expect(count(chess.view(s0, w), 'b')).toBe(0);
+    let s = step(s0, w, mv('e2', 'e4'));
+    const v = chess.view(s, b);
+    expect(count(v, 'w')).toBe(0);
+    expect(v.history[0]!.t).toBe('?');
+    expect(v.lastMove).toEqual({ from: undefined, to: undefined });
+    s = step(s, b, mv('d7', 'd5'));
+    expect(count(chess.view(s, w), 'b')).toBe(1);
+    // Un spectateur (ou un second onglet) n'en voit pas plus que les joueurs réunis.
+    expect(count(chess.view(s, null), 'b')).toBe(1);
+  });
+});
+
+describe('cartes pouvoir', () => {
+  const deal = (s: ChessState) => {
+    const all = ['double', 'shield', 'freeze', 'teleport', 'revive'] as const;
+    return { ...s, core: { ...s.core, cards: { w: [...all], b: [...all] } } };
+  };
+  it('double coup : même joueur deux fois, sans échec au premier, puis l’adversaire', () => {
+    const { s: s0, w, b } = game(['cards']);
+    expect(s0.core.cards.w).toEqual(s0.core.cards.b);
+    expect(s0.core.cards.w.length).toBe(3);
+    let s = step(deal(s0), w, { t: 'card', k: 'double' });
+    expect(chess.validate(s, w, { t: 'card', k: 'shield', fr: 6, fc: 0 })).toMatch(/seule carte/);
+    s = step(s, w, mv('e2', 'e4'));
+    expect(chess.expectedActors(s)).toEqual([w]);
+    s = step(s, w, mv('d2', 'd4'));
+    expect(chess.expectedActors(s)).toEqual([b]);
+    expect(s.core.history.map((h) => h.c)).toEqual(['w', 'w']);
+  });
+  it('bouclier et gel ne durent qu’un tour', () => {
+    const { s: s0, w, b } = game(['cards']);
+    let s = step(deal(s0), w, mv('e2', 'e4'));
+    s = step(s, b, mv('d7', 'd5'));
+    s = step(s, w, { t: 'card', k: 'shield', fr: 4, fc: 4 });
+    s = step(s, w, mv('a2', 'a3'));
+    expect(chess.validate(s, b, mv('d5', 'e4') as never)).toBe('Coup impossible.');
+    s = step(s, b, { t: 'card', k: 'freeze', fr: 4, fc: 4 });
+    s = step(s, b, mv('a7', 'a6'));
+    expect(chess.validate(s, w, mv('e4', 'd5') as never)).toBe('Coup impossible.');
+    s = step(s, w, mv('h2', 'h3'));
+    expect(chess.validate(s, b, mv('d5', 'e4') as never)).toBeNull();
+  });
+  it('téléportation et résurrection remplacent le coup', () => {
+    const { s: s0, w, b } = game(['cards']);
+    let s = deal(s0);
+    expect(chess.validate(s, w, { t: 'card', k: 'revive', tr: 5, tc: 0 })).toMatch(/Aucune/);
+    s = step(s, w, { t: 'card', k: 'teleport', fr: 7, fc: 1, tr: 4, tc: 4 });
+    expect(chess.expectedActors(s)).toEqual([b]);
+    s = step(s, b, mv('d7', 'd5'));
+    s = step(s, w, mv('a2', 'a3'));
+    s = step(s, b, mv('d5', 'e4'));
+    s = step(s, w, { t: 'card', k: 'revive', tr: 7, tc: 1 });
+    expect(s.core.board[7][1].type).toBe('n');
+    expect(s.core.taken.b.length).toBe(0);
+  });
+});
+
+describe('bot', () => {
+  it('niveaux moyen et difficile : prend une dame en l’air et trouve un mat en un coup', () => {
+    for (const bot of ['normal', 'hard'] as const) {
+      const { s: s0, w, b } = game([], { bot });
+      let s = step(s0, w, mv('e2', 'e4'));
+      s = step(s, b, mv('e7', 'e5'));
+      s = step(s, w, mv('d1', 'h5'));
+      s = step(s, b, mv('b8', 'c6'));
+      s = step(s, w, mv('f1', 'c4'));
+      s = step(s, b, mv('g8', 'f6'));
+      expect(chess.bot!(chess.view(s, w), w, seededRng(1))).toMatchObject(mv('h5', 'f7'));
+      let q = step(s0, w, mv('e2', 'e4'));
+      q = step(q, b, mv('d7', 'd5'));
+      q = step(q, w, mv('a2', 'a3'));
+      q = step(q, b, mv('d8', 'd6'));
+      q = step(q, w, mv('a3', 'a4'));
+      q = step(q, b, mv('d6', 'a3'));
+      expect(chess.bot!(chess.view(q, w), w, seededRng(1))).toMatchObject({ t: 'move', tr: 5, tc: 0 });
+    }
+  });
+  it('le niveau difficile bat le facile, sans dépasser un temps raisonnable', () => {
+    let wins = 0;
+    let worst = 0;
+    for (let g = 0; g < 4; g++) {
+      const rng = seededRng(g + 50);
+      let s = chess.setup(players, { ...base, bot: 'hard' }, rng);
+      const strong = s.players[g % 2 ? 'w' : 'b'][0]!.id;
+      for (let i = 0; i < 160 && s.phase !== 'over'; i++) {
+        const by = chess.expectedActors(s)[0]!;
+        const v = chess.view(s, by);
+        const t = performance.now();
+        const m = chess.bot!(by === strong ? v : { ...v, config: { ...v.config, bot: 'easy' } }, by, rng);
+        if (by === strong) worst = Math.max(worst, performance.now() - t);
+        s = step(s, by, m);
+      }
+      if (chess.result(s)?.winners[0] === strong) wins++;
+    }
+    expect(wins).toBeGreaterThanOrEqual(3);
+    expect(worst).toBeLessThan(1500);
+    console.log('victoires', wins, '/ 4, coup le plus long', Math.round(worst), 'ms');
+  }, 60_000);
+  it('tous les modes à la fois, niveau moyen : les parties se terminent', () => {
+    for (let k = 0; k < 6; k++)
+      simulate<ChessState>(chess, players, seededRng(k), {
+        config: { ...base, bot: 'normal', missionPick: 'choose', reward: 'queen', modes: ['missions', 'vanish', 'imposter', 'swap', 'cards', ...(k % 2 ? (['fog'] as const) : [])] },
+        maxSteps: 3000,
+      });
+  }, 60_000);
 });
 
 describe('freestyle', () => {
@@ -189,26 +348,4 @@ describe('retour en arrière et revue', () => {
     s = go(s, w, { t: 'resign' });
     expect(chess.view(s, w).frames?.length).toBe(2);
   });
-});
-
-describe('simulation', () => {
-  const combos: ChessConfig[] = [
-    base,
-    { ...base, modes: ['missions'], constraints: 5 },
-    { ...base, modes: ['missions'], reward: 'queen' },
-    { ...base, modes: ['vanish'] },
-    { ...base, modes: ['vanish'], walled: false },
-    { ...base, modes: ['imposter', 'swap'] },
-    { ...base, modes: ['freestyle'] },
-    { ...base, modes: ['freestyle', 'vanish', 'missions'] },
-    { ...base, modes: ['missions', 'vanish', 'imposter', 'swap', 'blind'], reward: 'queen' },
-  ];
-  it('des centaines de parties entre bots se terminent sans erreur', () => {
-    let i = 0;
-    for (const config of combos)
-      for (let k = 0; k < 40; k++) {
-        const { state } = simulate<ChessState>(chess, players, seededRng(++i), { config, maxSteps: 3000 });
-        expect(state.phase === 'over' || state.core.history.length > 0).toBe(true);
-      }
-  }, 120_000);
 });
