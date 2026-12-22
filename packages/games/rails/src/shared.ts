@@ -64,7 +64,7 @@ export interface MapData {
   missions: MissionData[];
 }
 
-export const MAP_IDS = ['europe', 'france', 'sud', 'rap', 'pop'] as const;
+export const MAP_IDS = ['europe', 'france', 'sud', 'rap', 'pop', 'jeux'] as const;
 export type MapId = (typeof MAP_IDS)[number];
 
 export const configSchema = z.object({ map: z.enum(MAP_IDS) });

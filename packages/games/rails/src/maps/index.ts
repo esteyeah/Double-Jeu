@@ -4,5 +4,6 @@ import { MAP as france } from './france';
 import { MAP as sud } from './sud';
 import { MAP as rap } from './rap';
 import { MAP as pop } from './pop';
+import { MAP as jeux } from './jeux';
 
-export const MAPS: Record<MapId, MapData> = { europe, france, sud, rap, pop };
+export const MAPS: Record<MapId, MapData> = { europe, france, sud, rap, pop, jeux };

@@ -57,7 +57,7 @@ export interface RailsState {
 export const railsMeta: GameMeta = {
   id: 'rails',
   name: 'Grandes Lignes',
-  tagline: 'Posez vos wagons, reliez vos destinations secrètes : Europe, France des stades, Pays du Sud, Rap Tour ou Pop Ville.',
+  tagline: 'Posez vos wagons, reliez vos destinations secrètes : Europe, France des stades, Pays du Sud, Rap Tour, Pop Ville ou Pixel Ville.',
   minPlayers: 2,
   maxPlayers: 5,
   durationMinutes: [30, 75],
@@ -73,6 +73,7 @@ export const railsMeta: GameMeta = {
         { value: 'sud', label: 'Pays du Sud', hint: 'La Ciotat, Ceyreste, Cassis et les Calanques.' },
         { value: 'rap', label: 'Rap Tour', hint: 'L’Archipel du Son : les artistes sont les gares, les clashs sont des tunnels.' },
         { value: 'pop', label: 'Pop Ville', hint: 'La ville de toutes les séries : de Central Perk à Poudlard, par la Voie 9¾.' },
+        { value: 'jeux', label: 'Pixel Ville', hint: 'La ville des jeux vidéo : de Bourg Palette au Nether, par le Battle Bus et le Tuyau vert.' },
       ],
     },
   ],

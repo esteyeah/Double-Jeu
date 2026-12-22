@@ -1,6 +1,6 @@
 /** Décor de Grandes Lignes : une ambiance par carte (Europe marine, France des stades, Pays du Sud carte postale). */
 export const RAILS_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&family=Baloo+2:wght@600;800&family=Pacifico&family=Bungee&family=Bangers&family=Permanent+Marker&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&family=Baloo+2:wght@600;800&family=Pacifico&family=Bungee&family=Bangers&family=Press+Start+2P&family=Permanent+Marker&display=swap');
 .rl{position:relative;min-height:100dvh;display:flex;flex-direction:column;isolation:isolate;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.45;color:var(--ink);background:var(--bg);
   --bg:#0f1a33;--ink:#eef2fa;--muted:#a9b6cf;--panel:#16264a;--panel2:#1d3160;--line:rgba(201,209,224,.22);--accent:#E9A15B;--accent-ink:#1a1206;--map:#14213D;--title:'Space Grotesk',sans-serif;
   --color-fg:var(--ink);--color-muted:var(--muted);--color-accent:var(--accent);--color-bg:var(--bg);--color-surface:var(--panel);--color-surface-2:var(--panel2);--color-line:var(--line);color-scheme:dark}
@@ -14,6 +14,14 @@ export const RAILS_CSS = `
 .rl.rap .rl-brand{font-weight:400}
 .rl.pop{--bg:#fff8e7;--ink:#23324a;--muted:#7a6a4c;--panel:#ffefc7;--panel2:#ffe3a3;--line:rgba(35,50,74,.2);--accent:#E03131;--accent-ink:#fff8e7;--map:#6CC3EA;--title:'Bangers',sans-serif;color-scheme:light}
 .rl.pop .rl-brand{font-weight:400;letter-spacing:1px}
+.rl.jeux{--bg:#fffdf6;--ink:#1f2340;--muted:#6b6470;--panel:#fff1d6;--panel2:#ffe2a8;--line:rgba(31,35,64,.2);--accent:#E4002B;--accent-ink:#fffdf6;--map:#2FB3EA;--title:'Press Start 2P',monospace;color-scheme:light}
+.rl.jeux .rl-brand{font-weight:400;font-size:13px;letter-spacing:0}
+.rl.jeux .rl-lastpop b{font-size:24px;line-height:1.4}
+.rl.jeux .rl-h{font-size:9px;letter-spacing:.04em;line-height:1.6}
+.rl.jeux .rl-pts{font-size:.78em}
+.rl.jeux .rl-dlg h3{font-size:14px;line-height:1.5}
+.rl.jeux .rl-last{font-size:11px}
+.rl.jeux .rl-offer h3{font-size:13px;line-height:1.5}
 .rl-mlabel{display:block;font-family:'Permanent Marker',cursive;font-size:11.5px;color:var(--accent);font-weight:400}
 .rl-p{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border-radius:999px;background:var(--panel2);border:2px solid transparent;font-size:12.5px;white-space:nowrap}
 .rl-p.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
